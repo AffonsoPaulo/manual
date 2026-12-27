@@ -348,6 +348,10 @@ final class DocumentScanner {
      * also identified by its contents. Otherwise a second save of the same size would go unnoticed.
      */
     private function fileVersion(SplFileInfo $file): string {
+        if (! $file->isFile()) {
+            return 'missing'; // A link to a file that no longer exists.
+        }
+
         $readable = $file->isReadable();
         $justSaved = $readable && time() - $file->getMTime() < 2;
 

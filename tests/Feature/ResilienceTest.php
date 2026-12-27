@@ -147,6 +147,17 @@ final class ResilienceTest extends TestCase {
             ->assertSuccessful();
     }
 
+    public function test_a_link_to_a_missing_file_does_not_affect_the_other_pages(): void {
+        $this->writeDoc('a.md', '# A');
+
+        if (! @symlink($this->docsPath . '/apagado.md', $this->docsPath . '/atalho.md')) {
+            $this->markTestSkipped('The filesystem does not allow symlink creation in this environment.');
+        }
+
+        // Some versions of Symfony Finder skip the link, others return it.
+        $this->get('/manual/a')->assertOk();
+    }
+
     public function test_build_reports_images_that_cannot_be_served(): void {
         $this->writeImage('ok.png');
         $this->files->copy($this->docsPath . '/_images/ok.png', $this->docsPath . '/solta.png');

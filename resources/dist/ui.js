@@ -114,7 +114,6 @@
         /* Every term must be found somewhere; where it is found decides the relevance. */
         function score(entry, terms) {
             var total = 0;
-            var section = null;
 
             for (var i = 0; i < terms.length; i++) {
                 var term  = terms[i];
@@ -123,13 +122,7 @@
                 if (entry.title.indexOf(term) === 0) { found = 100; }
                 else if (entry.title.indexOf(term) !== -1) { found = 60; }
 
-                entry.sections.forEach(function (candidate) {
-                    if (candidate.folded.indexOf(term) !== -1 && found < 30) {
-                        found = 30;
-                        section = section || candidate;
-                    }
-                });
-
+                if (found < 30 && entry.sections.some(function (section) { return section.folded.indexOf(term) !== -1; })) { found = 30; }
                 if (found < 15 && entry.description.indexOf(term) !== -1) { found = 15; }
                 if (!found && entry.content.indexOf(term) !== -1) { found = 5; }
                 if (!found) { return null; }
@@ -137,7 +130,23 @@
                 total += found;
             }
 
-            return { entry: entry, total: total, section: section };
+            return { entry: entry, total: total, section: bestSection(entry, terms) };
+        }
+
+        /* The section with the most terms. Terms in the title of the page already lead to the page itself. */
+        function bestSection(entry, terms) {
+            var best = null;
+            var most = 0;
+
+            entry.sections.forEach(function (section) {
+                var found = terms.filter(function (term) {
+                    return entry.title.indexOf(term) === -1 && section.folded.indexOf(term) !== -1;
+                }).length;
+
+                if (found > most) { most = found; best = section; }
+            });
+
+            return best;
         }
 
         /* The part of the content around the first term found. */
