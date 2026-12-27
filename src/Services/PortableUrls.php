@@ -45,7 +45,7 @@ final class PortableUrls {
 
         $request = $this->urlGenerator->getRequest();
         $port = (int) $request->getPort();
-        $root = rtrim($this->urlGenerator->to('/'), '/');
+        $root = rtrim($this->urlGenerator->formatRoot($this->urlGenerator->formatScheme()), '/');
 
         $content = str_replace(
             '//' . self::PLACEHOLDER_HOST,
@@ -55,16 +55,16 @@ final class PortableUrls {
 
         // Only in addresses: the text of a page may mention the same number.
         return preg_replace(
-            '~(://[^/?#\s"\'<>]+)' . self::PLACEHOLDER_PORT . '\b~',
+            '~(://[^/?#\s"\'<>]+)' . self::PLACEHOLDER_PORT . '(?!\d)~',
             '$1' . ($port === ($request->isSecure() ? 443 : 80) ? '' : ':' . $port),
             $content,
         ) ?? $content;
     }
 
     /**
-     * The only part of the current origin that still influences the cached URLs.
+     * What still influences the cached URLs: the scheme and the changes of URL::formatPathUsing().
      */
-    public function scheme(): string {
-        return $this->urlGenerator->formatScheme();
+    public function fingerprint(): string {
+        return $this->urlGenerator->formatScheme() . $this->generator()->to('/');
     }
 }

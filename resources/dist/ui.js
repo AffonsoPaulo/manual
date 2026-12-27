@@ -23,7 +23,7 @@
     /* Case and accent insensitive form. Keeps one output character per input character,
        so positions found in it are valid in the original text. */
     function fold(value) {
-        return Array.from(compose(value)).map(function (character) {
+        return Array.from(compose(value).replace(/’/g, "'")).map(function (character) {
             var folded = character.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             return folded.length === character.length ? folded : character;
         }).join('');

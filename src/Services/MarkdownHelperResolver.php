@@ -107,7 +107,7 @@ final class MarkdownHelperResolver {
             'named_routes' => [],
             'url_generator' => [
                 'defaults' => $this->normalizeValue($this->urlGenerator->getDefaultParameters()),
-                'scheme' => $this->portableUrls->scheme(),
+                'origin' => $this->portableUrls->fingerprint(),
             ],
         ];
 

@@ -179,6 +179,35 @@ final class ResilienceTest extends TestCase {
         $this->assertCount($entries, app(ManualCache::class)->trackedKeys());
     }
 
+    public function test_unknown_languages_never_create_cache_entries(): void {
+        config()->set('manual.locale', null);
+        $this->writeDoc('index.md', 'texto');
+        app()->setLocale('en');
+        $this->get('/manual')->assertSee('Home');
+        $entries = count(app(ManualCache::class)->trackedKeys());
+
+        foreach (['x1', 'x2'] as $locale) {
+            app()->setLocale($locale);
+            $this->get('/manual')->assertOk();
+        }
+
+        $this->assertCount($entries, app(ManualCache::class)->trackedKeys());
+
+        app()->setLocale('pt_BR');
+        $this->get('/manual')->assertSee('Início');
+    }
+
+    public function test_formatted_paths_are_not_shared_between_visitors(): void {
+        $this->writeDoc('a.md', '# A');
+        $this->writeDoc('b.md', "# B\n\n[a](a.md)");
+
+        foreach (['t1', 't2'] as $tenant) {
+            url()->formatPathUsing(fn(string $path): string => '/' . $tenant . $path);
+            app()->forgetInstance(ManualRepository::class);
+            $this->assertStringContainsString("href=\"http://localhost/{$tenant}/manual/a\"", app(ManualRepository::class)->page('b')->html);
+        }
+    }
+
     public function test_random_names_from_the_route_cache_keep_the_warm_cache(): void {
         $fingerprint = fn(): string => app(MarkdownHelperResolver::class)->cacheFingerprint();
         $before = $fingerprint();

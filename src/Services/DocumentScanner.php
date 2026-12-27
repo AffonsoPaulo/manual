@@ -332,7 +332,7 @@ final class DocumentScanner {
             (string) (int) $this->config->get('manual.search.enabled', true),
             trim((string) $this->config->get('manual.search.endpoint', '_manual/search.json'), '/'),
             $this->markdownHelperResolver->cacheFingerprint(),
-            ManualText::locale(),
+            ManualText::get('home_title'), // Not the locale, which a visitor may be able to choose.
             $this->markdownSettings(),
         ];
 
