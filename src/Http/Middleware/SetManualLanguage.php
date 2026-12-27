@@ -23,8 +23,10 @@ final class SetManualLanguage {
         $switcher = ManualLanguages::switcher();
 
         if ($request->routeIs('manual.document')) {
-            if ($switcher && $asked !== null) {
-                return $this->switchTo($asked, trim((string) $request->route('path'), '/'));
+            $path = trim((string) $request->route('path'), '/');
+
+            if ($switcher && $asked !== null && $this->belongsToManual($path)) {
+                return $this->switchTo($asked, $path);
             }
 
             $asked = null;
@@ -35,6 +37,23 @@ final class SetManualLanguage {
         $language = $asked ?? ($switcher ? ManualLanguages::find($request->cookie(ManualLanguages::PARAMETER)) : null);
 
         return ManualLanguages::using($language, fn(): Response => $next($request));
+    }
+
+    /**
+     * Without a prefix the manual receives every unknown address, and those get the 404 page of the application.
+     */
+    private function belongsToManual(string $path): bool {
+        if ($path === '' || trim((string) config('manual.route_prefix', 'manual'), '/') !== '') {
+            return true;
+        }
+
+        foreach (ManualLanguages::all() as $language) {
+            if (ManualLanguages::using($language, fn(): bool => app(ManualRepository::class)->has($path))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function switchTo(string $language, string $path): Response {

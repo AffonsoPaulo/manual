@@ -21,4 +21,12 @@ final class LanguageSwitcherWithoutWebTest extends TestCase {
         $this->get('/a?manual_language=en')->assertRedirect('/a')->assertPlainCookie('manual_language', 'en');
         $this->withUnencryptedCookie('manual_language', 'en')->get('/a')->assertOk()->assertSee('Page')->assertDontSee('Página');
     }
+
+    public function test_unknown_addresses_still_get_the_404_page_of_the_application(): void {
+        $this->writeDoc('pt_BR/a.md', '# Página');
+        $this->writeDoc('en/b.md', '# Page');
+
+        $this->get('/nada?manual_language=en')->assertNotFound()->assertCookieMissing('manual_language');
+        $this->get('/a?manual_language=en')->assertRedirect('/');
+    }
 }
