@@ -50,7 +50,7 @@ The Laravel cache store to use. `null` (the default) falls back to the applicati
 MANUAL_CACHE_STORE=redis
 ```
 
-Using a persistent store like Redis or Memcached in production means the cache survives deployments (until `manual:build` or `manual:clear` is run).
+With a persistent store like Redis or Memcached, the cache survives restarts and is shared by every server.
 
 ### `cache_ttl`
 
@@ -70,7 +70,7 @@ File changes are detected on every request, so local development needs no specia
 
 ### `manual:build`
 
-Scans the source directory, validates all routes, renders every page, and warms both cache layers. Run this after each deployment:
+Scans the source directory, validates every document, and renders the pages that are not in the cache yet. Run this after each deployment:
 
 ```bash
 php artisan manual:build
@@ -82,7 +82,7 @@ Output:
 Manual build complete: 15 documents scanned, 15 visible, 15 cached pages, 15 search documents.
 ```
 
-The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to Markdown files that do not exist, and images missing from the images folder, are listed as warnings.
+The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to pages or sections that do not exist, and images missing from the images folder, are listed as warnings.
 
 ### `manual:clear`
 
@@ -99,5 +99,5 @@ Use this when you want to force a full rebuild without waiting for the TTL to ex
 ## Recommended production setup
 
 1. Set `cache_store` to a persistent driver (`redis`, `memcached`, or `database`).
-2. Set `cache_ttl` to `null` so pages are only re-rendered when files change or `manual:build` is run.
+2. Set `cache_ttl` to `null` so pages are only re-rendered when files change.
 3. Add `php artisan manual:clear` and `php artisan manual:build` to your deployment script, so entries of previous versions are removed and the cache is warm after each release.
