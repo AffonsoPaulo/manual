@@ -133,7 +133,7 @@
             return { entry: entry, total: total, section: bestSection(entry, terms) };
         }
 
-        /* The section with the most terms. Terms in the title of the page already lead to the page itself. */
+        /* The section with the most terms and, among equals, the shortest title: "Notes" before "Cancel notes". Terms in the title of the page already lead to the page itself. */
         function bestSection(entry, terms) {
             var best = null;
             var most = 0;
@@ -143,7 +143,10 @@
                     return entry.title.indexOf(term) === -1 && section.folded.indexOf(term) !== -1;
                 }).length;
 
-                if (found > most) { most = found; best = section; }
+                if (found > most || (found && found === most && section.folded.length < best.folded.length)) {
+                    most = found;
+                    best = section;
+                }
             });
 
             return best;
@@ -216,7 +219,10 @@
 
         function search() {
             var query = input.value.trim();
-            var terms = fold(query).split(/\s+/).filter(Boolean);
+            /* Punctuation around a word does not hide the page: "front matter", logo? */
+            var terms = fold(query).split(/[\s"“”„«»]+/).map(function (term) {
+                return term.replace(/^[,;!?¿¡]+|[,;:.!?]+$/g, '');
+            }).filter(Boolean);
 
             results.textContent = '';
             setActive(-1);

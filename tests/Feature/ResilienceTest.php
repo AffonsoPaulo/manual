@@ -8,11 +8,13 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use RuntimeException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Services\MarkdownHelperResolver;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Tests\TestCase;
 
@@ -156,6 +158,19 @@ final class ResilienceTest extends TestCase {
 
         // Some versions of Symfony Finder skip the link, others return it.
         $this->get('/manual/a')->assertOk();
+    }
+
+    public function test_random_names_from_the_route_cache_keep_the_warm_cache(): void {
+        $fingerprint = fn(): string => app(MarkdownHelperResolver::class)->cacheFingerprint();
+        $before = $fingerprint();
+
+        Route::get('sem-nome', fn(): string => '')->name('generated::a1B2');
+        Route::getRoutes()->refreshNameLookups();
+        $this->assertSame($before, $fingerprint());
+
+        Route::get('com-nome', fn(): string => '')->name('com-nome');
+        Route::getRoutes()->refreshNameLookups();
+        $this->assertNotSame($before, $fingerprint());
     }
 
     public function test_build_reports_images_that_cannot_be_served(): void {

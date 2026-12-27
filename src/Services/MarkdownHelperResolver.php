@@ -112,6 +112,11 @@ final class MarkdownHelperResolver {
         ];
 
         foreach ($namedRoutes as $name => $route) {
+            // "route:cache" gives unnamed routes a new random name each time, which no helper refers to.
+            if (str_starts_with((string) $name, 'generated::')) {
+                continue;
+            }
+
             $methods = $route->methods();
             sort($methods);
 
