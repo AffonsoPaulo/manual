@@ -37,6 +37,24 @@ final class ManualLanguages {
     }
 
     /**
+     * Name in the format of ISO 15897, which Laravel uses for its language folders: "pt-br" becomes "pt_BR".
+     */
+    public static function canonical(string $language): string {
+        $parts = explode('_', str_replace('-', '_', trim($language)));
+
+        foreach ($parts as $position => $part) {
+            $parts[$position] = match (true) {
+                $position === 0 => strtolower($part),
+                strlen($part) === 2 => strtoupper($part), // Territory: "BR".
+                strlen($part) === 4 => ucfirst(strtolower($part)), // Script: "Hant".
+                default => $part,
+            };
+        }
+
+        return implode('_', $parts);
+    }
+
+    /**
      * Whether readers can choose the language in the manual itself.
      */
     public static function switcher(): bool {
@@ -100,7 +118,7 @@ final class ManualLanguages {
     }
 
     /**
-     * Accepts ['en', 'es'] and ['en' => 'English', 'es' => 'Español'].
+     * Names in the format of ISO 15897. Accepts ['en', 'es'] and ['en' => 'English', 'es' => 'Español'].
      *
      * @return array<string, string|null>
      */
@@ -108,7 +126,7 @@ final class ManualLanguages {
         $languages = [];
 
         foreach ((array) config('manual.languages', []) as $key => $value) {
-            $languages[is_string($key) ? $key : (string) $value] ??= is_string($key) ? (string) $value : null;
+            $languages[self::canonical(is_string($key) ? $key : (string) $value)] ??= is_string($key) ? (string) $value : null;
         }
 
         unset($languages['']);

@@ -26,6 +26,8 @@ docs/manual
     └── first-steps.md
 ```
 
+Languages and folders are named by ISO 15897, as in Laravel: the language alone (`es`) or with the country when it matters (`pt_BR`, `en_GB`). In the configuration `pt-br` also works and means `pt_BR`, but the folder must be `pt_BR`. `manual:build` warns about folders with another spelling.
+
 Pages outside these folders are ignored. When you turn the option on in an existing manual, move the pages to the folder of their language.
 
 ---

@@ -19,6 +19,7 @@ return [
 
     // Languages of the pages, such as ['en', 'es']: the pages of each one go in the folder with its name,
     // inside source_path. Readers see the language of the application, or the first of the list.
+    // Names follow ISO 15897, as in Laravel: 'pt_BR' and not 'pt-br'.
     // Use ['en' => 'English', 'es' => 'Español'] to choose the names shown to readers.
     // Empty for pages in a single language.
     'languages' => [],

@@ -54,10 +54,10 @@ final class ManualText {
      */
     public static function locale(): string {
         $locale = ManualLanguages::current() ?? ((string) config('manual.locale') ?: app()->getLocale());
-        $underscored = str_replace('-', '_', $locale);
-        $language = explode('_', $underscored)[0];
+        $canonical = ManualLanguages::canonical($locale);
+        $language = explode('_', $canonical)[0];
 
-        foreach ([$locale, $underscored, $language, self::VARIANTS[$language] ?? $language] as $candidate) {
+        foreach ([$locale, $canonical, $language, self::VARIANTS[$language] ?? $language] as $candidate) {
             if (app('translator')->hasForLocale('manual::ui', $candidate)) {
                 return $candidate;
             }

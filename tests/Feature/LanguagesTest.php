@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Tests\Feature;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class LanguagesTest extends TestCase {
@@ -154,5 +155,21 @@ final class LanguagesTest extends TestCase {
         $this->files->deleteDirectory($this->docsPath, preserve: true);
 
         $this->get('/manual')->assertNotFound()->assertSee('/pt_BR</code>', false);
+    }
+
+    public function test_languages_follow_iso_15897(): void {
+        config()->set('manual.languages', ['PT-br' => 'Brasil', 'en', 'en-gb', 'zh_hant_tw', 'es-419']);
+
+        $this->assertSame(['pt_BR', 'en', 'en_GB', 'zh_Hant_TW', 'es_419'], ManualLanguages::all());
+        $this->get('/manual')->assertOk()->assertSee('Boas-vindas')->assertSee('?manual_language=pt_BR', false);
+        $this->artisan('manual:make', ['name' => 'nova', '--language' => 'pt-br'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/pt_BR/nova.md');
+    }
+
+    public function test_build_warns_about_folders_with_another_spelling(): void {
+        config()->set('manual.languages', ['pt_BR', 'es_MX']);
+        $this->writeDoc('es-mx/index.md', '# Hola');
+
+        $this->artisan('manual:build')->expectsOutputToContain('Rename the folder "es-mx" to "es_MX"')->assertSuccessful();
     }
 }

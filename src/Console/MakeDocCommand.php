@@ -38,7 +38,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     protected $description = 'Create a page of the manual.';
 
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
-        $language = $this->option('language') ?? ManualLanguages::current();
+        $language = $this->option('language') === null ? ManualLanguages::current() : ManualLanguages::canonical((string) $this->option('language'));
 
         if ($this->option('language') !== null && ! in_array($language, ManualLanguages::all(), strict: true)) {
             $this->error(sprintf('The language "%s" is not in manual.languages.', $language));

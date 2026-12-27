@@ -70,7 +70,7 @@ The language of the interface. `null` follows the locale of the application. Set
 
 **Default:** `[]`
 
-The languages of the pages, such as `['en', 'es']`. The pages of each one go in the folder with its name inside `source_path`, and readers see the language of the application or the first of the list. Use `['en' => 'English', 'es' => 'Español']` to choose the names shown to readers. Leave it empty for pages in a single language. See [Several languages](../guides/languages.md).
+The languages of the pages, such as `['en', 'es']`. The pages of each one go in the folder with its name inside `source_path`, and readers see the language of the application or the first of the list. Names follow ISO 15897: `es`, `pt_BR`, `en_GB`. Use `['en' => 'English', 'es' => 'Español']` to choose the names shown to readers. Leave it empty for pages in a single language. See [Several languages](../guides/languages.md).
 
 ---
 

@@ -36,6 +36,16 @@ final class BuildManualCommand extends Command {
             $this->warn(sprintf('Pages in "%s" outside the folders of the languages are ignored.', $paths->rootPath()));
         }
 
+        foreach (glob($paths->rootPath() . '/*', GLOB_ONLYDIR) ?: [] as $folder) {
+            $name = basename($folder);
+            $expected = ManualLanguages::canonical($name);
+
+            // Windows and macOS find the folder anyway, but Linux does not.
+            if ($name !== $expected && in_array($expected, $languages, strict: true)) {
+                $this->warn(sprintf('Rename the folder "%s" to "%s", the ISO 15897 name of the language.', $name, $expected));
+            }
+        }
+
         return $status;
     }
 
