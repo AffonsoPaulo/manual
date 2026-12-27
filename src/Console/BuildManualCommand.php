@@ -36,7 +36,7 @@ final class BuildManualCommand extends Command {
         }
 
         if ($result['missing_images'] !== []) {
-            $this->warn(sprintf('Only images inside "%s" are served.', $paths->imagesPath()));
+            $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $paths->imagesPath()));
         }
 
         foreach ($result['errors'] as $error) {

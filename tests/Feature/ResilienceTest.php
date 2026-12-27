@@ -11,6 +11,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
+use Normalizer;
 use RuntimeException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Services\ManualCache;
@@ -267,6 +268,13 @@ final class ResilienceTest extends TestCase {
             ->expectsOutputToContain('Missing image in "guia/a.md": @image/nada.png')
             ->expectsOutputToContain('Only images inside')
             ->assertSuccessful();
+    }
+
+    public function test_build_reports_images_written_in_another_case(): void {
+        $this->writeImage('telas/ação.png');
+        $this->writeDoc('a.md', '![1](@image/telas/ação.png) ![2](@image/telas/' . Normalizer::normalize('ação', Normalizer::FORM_D) . '.png) ![3](@image/telas/ação.PNG) ![4](@image/Telas/ação.png)');
+
+        $this->assertSame(['a.md' => ['@image/telas/ação.PNG', '@image/Telas/ação.png']], app(ManualRepository::class)->build()['missing_images']);
     }
 
     public function test_browsers_only_download_again_what_changed(): void {

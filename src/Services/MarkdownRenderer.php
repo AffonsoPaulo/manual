@@ -282,7 +282,7 @@ final class MarkdownRenderer {
         $missing = [];
 
         foreach ($this->imageReferences($this->dom($this->markdown->toHtml($document->markdown)), $document) as [, , $written, , $path]) {
-            if ($this->images->find($path) === null) {
+            if ($this->images->find($path) === null || ! $this->images->hasExactName($path)) {
                 $missing[$written] = $written;
             }
         }

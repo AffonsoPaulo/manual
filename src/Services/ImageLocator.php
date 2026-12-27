@@ -66,6 +66,28 @@ final class ImageLocator {
     }
 
     /**
+     * Windows and macOS open "Photo.PNG" when the file is "photo.png". Most servers do not.
+     *
+     * @param  string  $path  Relative to the source folder.
+     */
+    public function hasExactName(string $path): bool {
+        $folder = $this->paths->sourcePath();
+
+        foreach (explode('/', $path) as $name) {
+            // A folder that cannot be listed says nothing about the name.
+            $names = @scandir($folder) ?: [$name];
+
+            if (! in_array(Normalizer::normalize($name), array_map(Normalizer::normalize(...), $names), strict: true)) {
+                return false;
+            }
+
+            $folder .= DIRECTORY_SEPARATOR . $name;
+        }
+
+        return true;
+    }
+
+    /**
      * Files that start with a comment or a blank line are not recognized by fileinfo.
      */
     private function isSvg(string $file): bool {
