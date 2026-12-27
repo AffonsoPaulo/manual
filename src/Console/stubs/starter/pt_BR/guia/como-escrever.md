@@ -38,6 +38,12 @@ Coloque as imagens na pasta `_images`. O texto entre aspas vira a legenda:
 ![Tela de login](@image/login.png "Tela de login")
 ```
 
+Se o nome tiver espaços, coloque o endereço entre `<` e `>`:
+
+```md
+![Tela de login](<@image/tela de login.png>)
+```
+
 ## Avisos
 
 ```md

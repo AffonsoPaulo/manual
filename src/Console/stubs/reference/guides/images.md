@@ -31,6 +31,12 @@ The recommended way to reference images is the `@image/` alias. It always resolv
 ![Next](@image/icons/arrow.svg)
 ```
 
+When the name has spaces, put the address of the image or page between `<` and `>`:
+
+```md
+![Login screen](<@image/login screen.png>)
+```
+
 `@images/` (plural) works identically:
 
 ```md

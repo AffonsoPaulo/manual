@@ -111,19 +111,32 @@
                 });
         }
 
+        /* 1 at the start of a word, 0.5 only inside one ("api" in "rapid"), 0 when missing. */
+        function match(value, term) {
+            var at = value.indexOf(term);
+            var found = at === -1 ? 0 : 0.5;
+
+            for (; at !== -1; at = value.indexOf(term, at + 1)) {
+                if (at === 0 || !/[\p{L}\p{N}]/u.test(value[at - 1])) { return 1; }
+            }
+
+            return found;
+        }
+
         /* Every term must be found somewhere; where it is found decides the relevance. */
         function score(entry, terms) {
             var total = 0;
 
             for (var i = 0; i < terms.length; i++) {
-                var term  = terms[i];
-                var found = 0;
+                var term    = terms[i];
+                var title   = match(entry.title, term);
+                var section = Math.max.apply(null, [0].concat(entry.sections.map(function (item) { return match(item.folded, term); })));
+                var found   = Math.max(
+                    entry.title.indexOf(term) === 0 ? 100 : [0, 25, 60][title * 2],
+                    [0, 12, 30][section * 2],
+                    entry.description.indexOf(term) !== -1 ? 15 : 0
+                );
 
-                if (entry.title.indexOf(term) === 0) { found = 100; }
-                else if (entry.title.indexOf(term) !== -1) { found = 60; }
-
-                if (found < 30 && entry.sections.some(function (section) { return section.folded.indexOf(term) !== -1; })) { found = 30; }
-                if (found < 15 && entry.description.indexOf(term) !== -1) { found = 15; }
                 if (!found && entry.content.indexOf(term) !== -1) { found = 5; }
                 if (!found) { return null; }
 
@@ -133,17 +146,21 @@
             return { entry: entry, total: total, section: bestSection(entry, terms) };
         }
 
-        /* The section with the most terms and, among equals, the shortest title: "Notes" before "Cancel notes". Terms in the title of the page already lead to the page itself. */
+        /* The section with the most terms and, among equals, the shortest title: "Notes" before "Cancel notes". */
         function bestSection(entry, terms) {
             var best = null;
             var most = 0;
 
             entry.sections.forEach(function (section) {
-                var found = terms.filter(function (term) {
-                    return entry.title.indexOf(term) === -1 && section.folded.indexOf(term) !== -1;
-                }).length;
+                var found = terms.reduce(function (sum, term) {
+                    var here = match(section.folded, term);
 
-                if (found > most || (found && found === most && section.folded.length < best.folded.length)) {
+                    /* What the title of the page matches as well only decides between equals. */
+                    return sum + (here > match(entry.title, term) ? here : here * 0.01);
+                }, 0);
+
+                if (found < 0.5) { return; }
+                if (found > most || (found === most && section.folded.length < best.folded.length)) {
                     most = found;
                     best = section;
                 }
@@ -221,7 +238,7 @@
             var query = input.value.trim();
             /* Punctuation around a word does not hide the page: "front matter", logo? */
             var terms = fold(query).split(/[\s"“”„«»]+/).map(function (term) {
-                return term.replace(/^[,;!?¿¡]+|[,;:.!?]+$/g, '');
+                return term.replace(/^[,;!?¿¡'‘`]+|[,;:.!?'’`]+$/g, '');
             }).filter(Boolean);
 
             results.textContent = '';

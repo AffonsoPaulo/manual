@@ -38,6 +38,12 @@ Put images in the `_images` folder. The text in quotes becomes the caption:
 ![Login screen](@image/login.png "Login screen")
 ```
 
+When the name has spaces, put the address between `<` and `>`:
+
+```md
+![Login screen](<@image/login screen.png>)
+```
+
 ## Callouts
 
 ```md

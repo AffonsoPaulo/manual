@@ -34,7 +34,7 @@ Append a `#` fragment to jump to a specific heading. The fragment is passed thro
 
 Headings receive auto-generated IDs based on their text (slugified). For example, `## Cache Configuration` gets the ID `cache-configuration`.
 
-If the name of the file has a `#`, write it as `%23` in the link: `[C#](C%23.md)`.
+If the name of the file has spaces, put the address between `<` and `>`: `[Steps](<first steps.md>)`. If it has a `#`, write it as `%23`: `[C#](C%23.md)`.
 
 ### What happens to broken links
 

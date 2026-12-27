@@ -60,7 +60,6 @@ final class ManualServiceProvider extends ServiceProvider {
 
         $this->app->singleton(PortableUrls::class, function (): PortableUrls {
             return new PortableUrls(
-                router: $this->app->make(Router::class),
                 urlGenerator: $this->app->make(UrlGenerator::class),
             );
         });

@@ -120,6 +120,12 @@ Put images in `_images` and use `@image/` from any page. The text in quotes beco
 ![Login screen](@image/login.png "Login screen")
 ```
 
+When the name has spaces, put the address of the image or page between `<` and `>`:
+
+```md
+![Login screen](<@image/login screen.png>)
+```
+
 Helpers write addresses that depend on the application. They are ignored inside code:
 
 | Helper                          | Address of                                    |

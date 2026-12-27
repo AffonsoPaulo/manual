@@ -160,11 +160,31 @@ final class ResilienceTest extends TestCase {
         $this->get('/manual/a')->assertOk();
     }
 
+    public function test_the_port_of_the_visitor_never_creates_cache_entries(): void {
+        Route::domain('admin.app.test')->get('painel', fn(): string => '')->name('painel');
+        Route::getRoutes()->refreshNameLookups();
+        $this->writeDoc('a.md', "# A\n\n[p]({{ route('painel') }}) [b](a.md) porta :8080 e :64739");
+
+        $this->get('http://localhost/manual/a')->assertSee('href="http://admin.app.test/painel"', false);
+        $entries = count(app(ManualCache::class)->trackedKeys());
+
+        foreach ([8080, 20001, 20002] as $port) {
+            $this->get("http://localhost:{$port}/manual/a")
+                ->assertOk()
+                ->assertSee("href=\"http://admin.app.test:{$port}/painel\"", false)
+                ->assertSee("href=\"http://localhost:{$port}/manual/a\"", false)
+                ->assertSee('porta :8080 e :64739');
+        }
+
+        $this->assertCount($entries, app(ManualCache::class)->trackedKeys());
+    }
+
     public function test_random_names_from_the_route_cache_keep_the_warm_cache(): void {
         $fingerprint = fn(): string => app(MarkdownHelperResolver::class)->cacheFingerprint();
         $before = $fingerprint();
 
         Route::get('sem-nome', fn(): string => '')->name('generated::a1B2');
+        Route::get('sem-nome-no-grupo', fn(): string => '')->name('admin.generated::c3D4');
         Route::getRoutes()->refreshNameLookups();
         $this->assertSame($before, $fingerprint());
 

@@ -107,13 +107,13 @@ final class MarkdownHelperResolver {
             'named_routes' => [],
             'url_generator' => [
                 'defaults' => $this->normalizeValue($this->urlGenerator->getDefaultParameters()),
-                'origin' => $this->portableUrls->originFingerprint(),
+                'scheme' => $this->portableUrls->scheme(),
             ],
         ];
 
         foreach ($namedRoutes as $name => $route) {
             // "route:cache" gives unnamed routes a new random name each time, which no helper refers to.
-            if (str_starts_with((string) $name, 'generated::')) {
+            if (str_contains((string) $name, 'generated::')) {
                 continue;
             }
 

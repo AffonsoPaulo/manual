@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
-use Illuminate\Routing\Router;
+use Illuminate\Http\Request;
 use Illuminate\Routing\UrlGenerator;
 
 /**
  * Keeps cached content independent of the host that produced it.
  *
- * URLs are generated against a placeholder host before being cached and expanded to the
+ * URLs are generated against a placeholder host and port before being cached and expanded to the
  * current origin when read, so an unknown Host header can never create new cache entries
  * and the cache warmed by "manual:build" is valid for every host.
  */
 final class PortableUrls {
     private const string PLACEHOLDER_HOST = 'manual-origin.invalid';
 
+    /** Laravel appends the port of the request to routes bound to a domain. */
+    private const string PLACEHOLDER_PORT = ':64739';
+
     public function __construct(
-        private readonly Router $router,
         private readonly UrlGenerator $urlGenerator,
     ) {
     }
@@ -26,48 +28,43 @@ final class PortableUrls {
     public function generator(): UrlGenerator {
         $generator = clone $this->urlGenerator;
 
-        // Drops the root, scheme and route generator memoized for the real origin.
-        $generator->setRequest($this->urlGenerator->getRequest());
+        $request = Request::create($this->urlGenerator->formatScheme() . self::PLACEHOLDER_HOST);
+        $request->headers->set('HOST', self::PLACEHOLDER_HOST . self::PLACEHOLDER_PORT);
+
+        // Also drops the root, scheme and route generator memoized for the real origin.
+        $generator->setRequest($request);
         $generator->useOrigin('http://' . self::PLACEHOLDER_HOST);
 
         return $generator;
     }
 
     public function expand(string $content): string {
-        if (! str_contains($content, self::PLACEHOLDER_HOST)) {
+        if (! str_contains($content, self::PLACEHOLDER_HOST) && ! str_contains($content, self::PLACEHOLDER_PORT)) {
             return $content;
         }
 
+        $request = $this->urlGenerator->getRequest();
+        $port = (int) $request->getPort();
         $root = rtrim($this->urlGenerator->to('/'), '/');
 
-        return str_replace(
+        $content = str_replace(
             '//' . self::PLACEHOLDER_HOST,
             (string) preg_replace('/^[a-z][a-z0-9+\-.]*:/i', '', $root),
             $content,
         );
+
+        // Only in addresses: the text of a page may mention the same number.
+        return preg_replace(
+            '~(://[^/?#\s"\'<>]+)' . self::PLACEHOLDER_PORT . '\b~',
+            '$1' . ($port === ($request->isSecure() ? 443 : 80) ? '' : ':' . $port),
+            $content,
+        ) ?? $content;
     }
 
     /**
-     * The parts of the current origin that still influence generated URLs.
-     *
-     * @return array{scheme: string, port: int|string|null}
+     * The only part of the current origin that still influences the cached URLs.
      */
-    public function originFingerprint(): array {
-        $request = $this->urlGenerator->getRequest();
-        $usesDomains = false;
-
-        foreach ($this->router->getRoutes()->getRoutesByName() as $route) {
-            if ($route->getDomain() !== null) {
-                $usesDomains = true;
-
-                break;
-            }
-        }
-
-        return [
-            'scheme' => $this->urlGenerator->formatScheme(),
-            // Laravel appends the request port to routes bound to a domain.
-            'port' => $usesDomains ? $request->getPort() : null,
-        ];
+    public function scheme(): string {
+        return $this->urlGenerator->formatScheme();
     }
 }
