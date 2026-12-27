@@ -74,6 +74,8 @@ final class PresentationTest extends TestCase {
 
             ![Tela](@image/a.png "Legenda")
 
+            [![Tela](@image/a.png "Ampliar")](@image/a.png)
+
             Texto com ![ícone](@image/a.png) no meio.
 
             ```php
@@ -90,6 +92,7 @@ final class PresentationTest extends TestCase {
             ->assertSee('<p class="manual-callout-title">Nota</p>', false)
             ->assertSee('<p>Citação [!NOTE] comum.</p>', false)
             ->assertSee('<figcaption>Legenda</figcaption>', false)
+            ->assertSee('</a><figcaption>Ampliar</figcaption></figure>', false)
             ->assertSee('<p>Texto com <img', false)
             ->assertSee('<div class="manual-code" data-language="php">', false)
             ->assertSee('data-broken-link', false);

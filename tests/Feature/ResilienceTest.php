@@ -8,6 +8,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Vite;
 use RuntimeException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Services\ManualCache;
@@ -115,7 +116,7 @@ final class ResilienceTest extends TestCase {
         $cache = app(ManualCache::class);
         $cache->remember('manual:antiga', fn(): string => 'a');
         cache()->store('array')->forever(
-            'manual:registry:' . sha1(base_path()),
+            'manual:registry:' . sha1((string) config('app.key')),
             ['manual:antiga' => time() - 1, 'manual:eterna' => true],
         );
         $cache->remember('manual:nova', fn(): string => 'b');
@@ -177,6 +178,44 @@ final class ResilienceTest extends TestCase {
         app()->setLocale('en');
 
         $this->get('/manual')->assertSee('Search the manual')->assertSee('lang="en"', false);
+    }
+
+    public function test_clear_removes_the_entries_of_previous_releases(): void {
+        config()->set('manual.cache_ttl', null);
+        $this->writeDoc('index.md', '# Home');
+        $this->artisan('manual:build')->assertSuccessful();
+        $keys = app(ManualCache::class)->trackedKeys();
+        $this->assertNotEmpty($keys);
+
+        $this->app->setBasePath(sys_get_temp_dir() . '/releases/2');
+
+        $this->assertSame(count($keys), app(ManualCache::class)->clear());
+    }
+
+    public function test_the_locale_accepts_a_hyphen(): void {
+        $this->writeDoc('index.md', '# Home');
+        config()->set('manual.locale', 'pt-BR');
+
+        $this->get('/manual')->assertSee('lang="pt-BR"', false)->assertSee('Buscar');
+    }
+
+    public function test_changed_callout_titles_reach_cached_pages(): void {
+        $this->writeDoc('index.md', "# Home\n\n> [!NOTE]\n> Texto");
+        $this->get('/manual')->assertSee('Nota</p>', false);
+
+        app('translator')->addLines(['ui.callout_note' => 'Observação'], 'pt_BR', 'manual');
+
+        $this->get('/manual')->assertSee('Observação</p>', false);
+    }
+
+    public function test_scripts_carry_the_nonce_of_the_content_security_policy(): void {
+        $this->writeDoc('index.md', '# Home');
+        config()->set('manual.assets.js', ['/extra.js']);
+        Vite::useCspNonce('abc');
+        $html = (string) $this->get('/manual')->getContent();
+
+        $this->assertSame(3, substr_count($html, '<script'));
+        $this->assertSame(3, substr_count($html, 'nonce="abc"'));
     }
 
     public function test_texts_without_a_translation_appear_in_english(): void {

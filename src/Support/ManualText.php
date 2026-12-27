@@ -23,6 +23,18 @@ final class ManualText {
     }
 
     /**
+     * Texts that become part of the rendered content, and so of the cached pages.
+     *
+     * @return list<string>
+     */
+    public static function inContent(): array {
+        return array_map(
+            fn(string $type): string => self::get('callout_' . $type),
+            ['note', 'tip', 'important', 'warning', 'caution'],
+        );
+    }
+
+    /**
      * Texts used by the bundled script.
      *
      * @return array<string, string>
@@ -36,7 +48,13 @@ final class ManualText {
     public static function locale(): string {
         $locale = (string) config('manual.locale', 'pt_BR');
 
-        return $locale === '' ? app()->getLocale() : $locale;
+        $locale = $locale === '' ? app()->getLocale() : $locale;
+        $underscored = str_replace('-', '_', $locale);
+
+        // "pt-BR" is the web form of "pt_BR", unless a translation uses that very name.
+        return app('translator')->hasForLocale('manual::ui', $locale) || ! app('translator')->hasForLocale('manual::ui', $underscored)
+            ? $locale
+            : $underscored;
     }
 
     public static function htmlLang(): string {

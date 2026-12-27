@@ -182,12 +182,14 @@ final class MarkdownRenderer {
     }
 
     /**
-     * An image alone in its paragraph becomes a figure, captioned by the Markdown title.
+     * An image alone in its paragraph, with or without a link, becomes a figure captioned by the Markdown title.
      */
     private function wrapFigures(DOMDocument $dom): void {
         foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
             $image->setAttribute('loading', 'lazy');
-            $paragraph = $image->parentNode;
+            $parent = $image->parentNode;
+            $content = $parent instanceof DOMElement && $parent->tagName === 'a' && $parent->childNodes->length === 1 ? $parent : $image;
+            $paragraph = $content->parentNode;
 
             if (! $paragraph instanceof DOMElement || $paragraph->tagName !== 'p' || $paragraph->childNodes->length !== 1) {
                 continue;
@@ -195,7 +197,7 @@ final class MarkdownRenderer {
 
             $figure = $dom->createElement('figure');
             $paragraph->parentNode?->replaceChild($figure, $paragraph);
-            $figure->appendChild($image);
+            $figure->appendChild($content);
 
             if ($image->hasAttribute('title')) {
                 $caption = $dom->createElement('figcaption');
@@ -225,20 +227,49 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Links to Markdown files that do not exist, as written by the author.
+     * Links to Markdown files or sections that do not exist, as written by the author.
      *
      * @return list<string>
      */
     public function brokenLinks(DocumentDescriptor $document, ManualManifest $manifest): array {
         $broken = [];
 
-        foreach ($this->localReferences($this->dom($this->markdown->toHtml($document->markdown)), 'a', 'href') as [, $path]) {
-            if (str_ends_with(strtolower($path), '.md') && $this->resolveLinkedDocument($manifest, $document, $path) === null) {
-                $broken[$path] = $path;
+        $dom = $this->dom($this->markdown->toHtml($document->markdown));
+
+        foreach ($this->localReferences($dom, 'a', 'href') as [, $path, $suffix]) {
+            $target = $this->resolveLinkedDocument($manifest, $document, $path);
+
+            if ($target === null && str_ends_with(strtolower($path), '.md')) {
+                $broken[] = $path;
+            } elseif ($target !== null && ! $this->hasSection($target, $suffix)) {
+                $broken[] = $path . rawurldecode($suffix);
             }
         }
 
-        return array_values($broken);
+        foreach ($dom->getElementsByTagName('a') as $link) {
+            $reference = $link->getAttribute('href');
+
+            if (str_starts_with($reference, '#') && ! $this->hasSection($document, $reference)) {
+                $broken[] = rawurldecode($reference);
+            }
+        }
+
+        return array_values(array_unique($broken));
+    }
+
+    /**
+     * @param  string  $suffix  Query and fragment of a link.
+     */
+    private function hasSection(DocumentDescriptor $document, string $suffix): bool {
+        $anchor = rawurldecode((string) parse_url('x' . $suffix, PHP_URL_FRAGMENT));
+
+        if (in_array($anchor, ['', 'top', 'manual-content'], strict: true)
+            || in_array($anchor, array_column($document->headings, 'anchor'), strict: true)) {
+            return true;
+        }
+
+        // Extensions and raw HTML may create other anchors.
+        return preg_match('/\b(?:id|name)="' . preg_quote(e($anchor), '/') . '"/', $this->markdown->toHtml($document->markdown)) === 1;
     }
 
     /**

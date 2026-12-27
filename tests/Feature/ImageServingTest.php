@@ -73,6 +73,14 @@ final class ImageServingTest extends TestCase {
         $this->get('/manual/fora.png')->assertNotFound();
     }
 
+    public function test_accents_in_image_names_match_in_either_form(): void {
+        $this->writeImage("instituic\u{327}a\u{303}o.png");
+        $this->writeImage('ação.png');
+
+        $this->assertNotNull(app(ImageLocator::class)->find('_images/instituição.png'));
+        $this->assertNotNull(app(ImageLocator::class)->find("_images/ac\u{327}a\u{303}o.png"));
+    }
+
     #[DataProvider('svgs')]
     public function test_every_valid_svg_is_served(string $start): void {
         $this->writeImage('a.svg', $start . '<svg xmlns="http://www.w3.org/2000/svg"/>');

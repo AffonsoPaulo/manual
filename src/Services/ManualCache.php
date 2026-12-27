@@ -129,8 +129,11 @@ final class ManualCache {
         return (array) $this->store()->get($this->registryKey(), []);
     }
 
+    /**
+     * The same for every release of an application, even when each one has its own folder.
+     */
     private function registryKey(): string {
-        return 'manual:registry:' . sha1(base_path());
+        return 'manual:registry:' . sha1((string) $this->config->get('app.key'));
     }
 
     private function logFailure(Throwable $exception, ?string $key = null): void {

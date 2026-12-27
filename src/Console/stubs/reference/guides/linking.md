@@ -36,7 +36,7 @@ Headings receive auto-generated IDs based on their text (slugified). For example
 
 ### What happens to broken links
 
-If a relative `.md` link does not resolve to any known document, the page still renders with the original address. To help you find it, `manual:build` lists every broken link, and the link is underlined in red on the page while `app.debug` is `true`.
+If a relative `.md` link does not resolve to any known document, the page still renders with the original address. To help you find it, `manual:build` lists every broken link, and the link is underlined in red on the page while `app.debug` is `true`. The command also lists links to a `#section` that does not exist.
 
 ---
 

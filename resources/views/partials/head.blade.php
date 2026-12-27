@@ -10,7 +10,7 @@
 @if ($assetsEnabled)
 @if (ManualAssets::themeToggle())
 {{-- Blocking on purpose: applies the saved theme before the first paint. --}}
-<script src="{{ ManualAssets::url('theme.js') }}"></script>
+<script src="{{ ManualAssets::url('theme.js') }}" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
 @endif
 <link rel="stylesheet" href="{{ ManualAssets::url('fonts.css') }}">
 <link rel="stylesheet" href="{{ ManualAssets::url('layout.css') }}">
@@ -23,9 +23,9 @@
 <link rel="stylesheet" href="{{ $href }}">
 @endforeach
 @if ($assetsEnabled)
-<script src="{{ ManualAssets::url('ui.js') }}" defer></script>
+<script src="{{ ManualAssets::url('ui.js') }}" defer @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
 @endif
 @foreach (ManualAssets::custom('js') as $src)
-<script src="{{ $src }}" defer></script>
+<script src="{{ $src }}" defer @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
 @endforeach
 @stack('manual-head')

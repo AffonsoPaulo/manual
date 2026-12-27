@@ -29,6 +29,13 @@ final class ContentEdgeCasesTest extends TestCase {
         yield 'unclosed fence in a quote' => ["> ```\n> {{ route('nada') }}\n\nFim"];
     }
 
+    public function test_build_reports_links_to_sections_that_do_not_exist(): void {
+        $this->writeDoc('b.md', "# B\n\n## Código\n\n##### Fundo\n\n## 日本");
+        $this->writeDoc('a.md', "# A\n\n## Aqui\n\n[1](b.md#codigo) [2](b.md#fundo) [3](b.md#日本) [4](#aqui) [5](b.md?x=1#codigo) [6](b.md#) [7](b) [8](https://x.dev/#y)\n\n[a](b.md#código) [b](b#nada) [c](#nada) [d](c.md#x)");
+
+        $this->assertSame(['a.md' => ['b.md#código', 'b#nada', 'c.md', '#nada']], app(ManualRepository::class)->build()['broken_links']);
+    }
+
     public function test_fields_left_blank_are_the_same_as_missing_ones(): void {
         $document = $this->document("---\ntitle:\nslug:\nurl:\norder:\ndescription:\nkey:\nhidden:\n---\n# Página");
 

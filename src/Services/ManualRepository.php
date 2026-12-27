@@ -250,7 +250,7 @@ final class ManualRepository {
             $document->relativePath,
             (string) (int) $this->config->get('manual.images.enabled', true),
             (string) $this->config->get('manual.images.path', '_images'),
-            ManualText::locale(),
+            ...ManualText::inContent(),
         );
 
         return $this->cache->remember($key, function () use ($document, $manifest): string {

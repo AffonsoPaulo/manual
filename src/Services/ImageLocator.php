@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Services;
 
 use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Normalizer;
 
 /**
  * Finds the images that may be served. The image route and "manual:build" share these rules.
@@ -44,7 +45,12 @@ final class ImageLocator {
 
         // The real paths are compared, so a symbolic link cannot lead out of the images folder.
         $folder = realpath($this->paths->imagesPath());
-        $file = realpath($this->paths->sourcePath() . DIRECTORY_SEPARATOR . $path);
+        $file = false;
+
+        // The same accent can be written in two ways, and macOS often uses the other one in file names.
+        foreach (array_filter([$path, Normalizer::normalize($path), Normalizer::normalize($path, Normalizer::FORM_D)]) as $candidate) {
+            $file = $file ?: realpath($this->paths->sourcePath() . DIRECTORY_SEPARATOR . $candidate);
+        }
 
         if ($folder === false || $file === false || ! is_file($file) || ! str_starts_with($file, $folder . DIRECTORY_SEPARATOR)) {
             return null;

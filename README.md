@@ -138,7 +138,7 @@ It reads a JSON index at `/manual/_manual/search.json`, which you can use for yo
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `manual:init`          | Creates the first pages. `--reference` creates the complete package reference. `--force` overwrites. |
 | `manual:make {name}`   | Creates a page. Accepts `--title`, `--description`, `--order`, `--slug`, `--url`, `--key`, `--hidden` and `--force`. |
-| `manual:build`         | Validates every page, lists broken links and missing images, and warms the cache. Fails on invalid pages.|
+| `manual:build`         | Validates every page, lists broken links (also to sections) and missing images, and warms the cache. Fails on invalid pages.|
 | `manual:clear`         | Removes the cache of the manual.                                                                   |
 
 ## Configuration
