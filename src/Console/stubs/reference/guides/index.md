@@ -32,3 +32,7 @@ Callouts, code blocks, tables and task lists.
 ## [Images](./images.md)
 
 How to add images to your pages using the `@image/` alias or relative paths, and how the package serves them through the same middleware as your documents.
+
+## [Several languages](./languages.md)
+
+Pages in more than one language, each in its own folder, and what readers see when a translation is missing.

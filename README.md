@@ -33,6 +33,7 @@ Open `/manual`. That is all: styles, scripts and fonts are served by the package
 - [Front matter](#front-matter)
 - [URLs and navigation](#urls-and-navigation)
 - [Links and images](#links-and-images)
+- [Several languages](#several-languages)
 - [Search](#search)
 - [Commands](#commands)
 - [Configuration](#configuration)
@@ -134,6 +135,29 @@ Helpers write addresses that depend on the application. They are ignored inside 
 | `{{ doc('guides.first') }}`     | The page with `key: guides.first`             |
 | `{{ doc_public('guides') }}`    | The page at that path, relative to the prefix |
 
+## Several languages
+
+The pages can exist in more than one language. List them in the configuration, and keep the pages of each one in a folder with its name:
+
+```php
+'languages' => ['en', 'es'],
+```
+
+```
+docs/manual
+├── _images/                  images of every language
+├── en/
+│   └── first-steps.md        /manual/first-steps
+└── es/
+    └── first-steps.md        /manual/first-steps
+```
+
+- Readers see the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
+- **Give the translations the same file name.** The address is the same in every language, and only the content changes.
+- A page without a translation is shown in a language that has it. `manual:build` checks every language and lists what is not translated.
+- To translate an image, put a file with the same name in `es/_images`.
+- `manual:init` creates the first pages in every language. `manual:make --language=es` chooses the language of the page.
+
 ## Search
 
 The search box opens with `Ctrl K` (`⌘ K` on a Mac). It ignores case and accents, and ranks page titles first, then section titles, descriptions and content. The start of a word comes before the middle of one.
@@ -145,7 +169,7 @@ It reads a JSON index at `/manual/_manual/search.json`, which you can use for yo
 | Command                | What it does                                                                                       |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `manual:init`          | Creates the first pages. `--reference` creates the complete package reference. `--force` overwrites. |
-| `manual:make {name}`   | Creates a page. Accepts `--title`, `--description`, `--order`, `--slug`, `--url`, `--key`, `--hidden` and `--force`. |
+| `manual:make {name}`   | Creates a page. Accepts `--title`, `--description`, `--order`, `--slug`, `--url`, `--key`, `--language`, `--hidden` and `--force`. |
 | `manual:build`         | Validates every page, lists broken links (also to sections) and missing images, and warms the cache. Fails on invalid pages.|
 | `manual:clear`         | Removes the cache of the manual.                                                                   |
 
@@ -162,6 +186,7 @@ php artisan vendor:publish --tag=manual-config
 | `middleware`        | `['web']`                    | Applied to pages, images and search. Add `'auth'` to restrict the manual                 |
 | `site_title`        | `APP_NAME`                   | Title in the sidebar and in the browser tab                                              |
 | `locale`            | `MANUAL_LOCALE` or `null`    | `null` follows the application. Set `'en'`, `'pt_BR'` or your own [translation](#translations) to fix it |
+| `languages`         | `[]`                         | Languages of the pages. See [Several languages](#several-languages)                      |
 | `links`             | `[]`                         | Links below the navigation: `'Label' => 'URL or path'`                                   |
 | `edit_url`          | `MANUAL_EDIT_URL`            | "Edit this page" link, e.g. `https://github.com/you/app/edit/main/docs/manual/{path}`    |
 | `theme.mode`        | `'auto'`                     | `auto` follows the system. `light` and `dark` set the initial theme                      |
@@ -221,7 +246,7 @@ To add a language, or change any text, publish the texts and copy the folder `en
 php artisan vendor:publish --tag=manual-lang
 ```
 
-For Spanish, translate the values of `lang/vendor/manual/es/ui.php` and set `APP_LOCALE=es`. Texts left out appear in English. If your application changes the language for each visitor with `App::setLocale()`, the interface of the manual changes with it. The pages stay in the language you write them in.
+For Spanish, translate the values of `lang/vendor/manual/es/ui.php` and set `APP_LOCALE=es`. Texts left out appear in English. If your application changes the language for each visitor with `App::setLocale()`, the interface of the manual changes with it. For the pages, see [Several languages](#several-languages).
 
 ## Cache and deploy
 

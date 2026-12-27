@@ -79,7 +79,7 @@ php artisan manual:build
 Output:
 
 ```
-Manual build complete: 15 documents scanned, 15 visible, 15 cached pages, 15 search documents.
+Manual build complete: 16 documents scanned, 16 visible, 16 cached pages, 16 search documents.
 ```
 
 The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to pages or sections that do not exist, and images missing from the images folder, are listed as warnings.

@@ -1,0 +1,61 @@
+---
+title: Several languages
+description: Write the pages in more than one language.
+order: 7
+key: guides.languages
+---
+
+# Several languages
+
+By default the pages have a single language. To offer more, list them in `config/manual.php`:
+
+```php
+'languages' => ['en', 'es'],
+```
+
+Then keep the pages of each language in a folder with its name:
+
+```
+docs/manual
+├── _images/                  ← images of every language
+├── en/
+│   ├── index.md
+│   └── first-steps.md
+└── es/
+    ├── index.md
+    └── first-steps.md
+```
+
+Pages outside these folders are ignored. When you turn the option on in an existing manual, move the pages to the folder of their language.
+
+---
+
+## Which language readers see
+
+The manual shows the language of the application, that is, `APP_LOCALE` or whatever `App::setLocale()` sets for the request. A variant also works: `es_MX` shows `es`. If the language is not on the list, the first one is used.
+
+The manual has no language switcher of its own. If the application lets people choose a language, add its middleware to the `middleware` key and the manual follows it.
+
+---
+
+## Addresses and missing translations
+
+The address is the same in every language, so give the translations the same file name and translate the title inside the page.
+
+A page without a translation is shown in a language that has it, instead of a 404 error, with the whole screen in that language. The navigation and the search never mix languages.
+
+---
+
+## Links and images
+
+Links work inside each language: write `[First steps](first-steps.md)` as usual. A link or `doc()` to a page that is not translated is reported by `manual:build`.
+
+Images in `_images` are shared by every language. To translate one, put a file with the same name in the folder of the language, such as `es/_images/login.png`.
+
+---
+
+## Commands
+
+- `manual:init` creates the first pages in every language.
+- `manual:make "First steps" --language=es` chooses the language. Without the option, the page is created in the language of the application.
+- `manual:build` checks every language and lists the pages that are not translated.

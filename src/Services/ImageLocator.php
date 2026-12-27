@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Normalizer;
+use ServeraCloud\Manual\Support\ManualLanguages;
 
 /**
  * Finds the images that may be served. The image route and "manual:build" share these rules.
@@ -43,16 +44,13 @@ final class ImageLocator {
             return null;
         }
 
-        // The real paths are compared, so a symbolic link cannot lead out of the images folder.
-        $folder = realpath($this->paths->imagesPath());
-        $file = false;
+        $file = null;
 
-        // The same accent can be written in two ways, and macOS often uses the other one in file names.
-        foreach (array_filter([$path, Normalizer::normalize($path), Normalizer::normalize($path, Normalizer::FORM_D)]) as $candidate) {
-            $file = $file ?: realpath($this->paths->sourcePath() . DIRECTORY_SEPARATOR . $candidate);
+        foreach ($this->roots() as $root) {
+            $file ??= $this->fileInside($root, $path);
         }
 
-        if ($folder === false || $file === false || ! is_file($file) || ! str_starts_with($file, $folder . DIRECTORY_SEPARATOR)) {
+        if ($file === null) {
             return null;
         }
 
@@ -71,8 +69,43 @@ final class ImageLocator {
      * @param  string  $path  Relative to the source folder.
      */
     public function hasExactName(string $path): bool {
-        $folder = $this->paths->sourcePath();
+        foreach ($this->roots() as $root) {
+            if ($this->fileInside($root, $path) !== null) {
+                return $this->isExactName($root, $path);
+            }
+        }
 
+        return false;
+    }
+
+    /**
+     * The folder of the current language, the shared one, and the other languages, whose pages
+     * are shown while they are not translated.
+     *
+     * @return list<string>
+     */
+    private function roots(): array {
+        $languages = array_map($this->paths->languagePath(...), ManualLanguages::byPreference());
+
+        return array_values(array_unique([$languages[0], $this->paths->rootPath(), ...$languages]));
+    }
+
+    private function fileInside(string $root, string $path): ?string {
+        // The real paths are compared, so a symbolic link cannot lead out of the images folder.
+        $folder = realpath($root . DIRECTORY_SEPARATOR . $this->paths->imagesFolder());
+        $file = false;
+
+        // The same accent can be written in two ways, and macOS often uses the other one in file names.
+        foreach (array_filter([$path, Normalizer::normalize($path), Normalizer::normalize($path, Normalizer::FORM_D)]) as $candidate) {
+            $file = $file ?: realpath($root . DIRECTORY_SEPARATOR . $candidate);
+        }
+
+        return $folder !== false && $file !== false && is_file($file) && str_starts_with($file, $folder . DIRECTORY_SEPARATOR)
+            ? $file
+            : null;
+    }
+
+    private function isExactName(string $folder, string $path): bool {
         foreach (explode('/', $path) as $name) {
             // A folder that cannot be listed says nothing about the name.
             $names = @scandir($folder) ?: [$name];

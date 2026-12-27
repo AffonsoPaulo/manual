@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Console;
 
 use Illuminate\Console\Command;
-use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualLanguages;
 
 final class BuildManualCommand extends Command {
     protected $signature = 'manual:build';
@@ -15,16 +15,54 @@ final class BuildManualCommand extends Command {
     protected $description = 'Validate every document and warm the cache of the manual.';
 
     public function handle(ManualRepository $manual, ManualPathResolver $paths): int {
-        try {
-            $result = $manual->build();
-        } catch (ManualException $exception) {
-            $this->error($exception->getMessage());
+        $languages = ManualLanguages::all();
+        $status = self::SUCCESS;
+        $routes = [];
 
-            return self::FAILURE;
+        foreach ($languages ?: [null] as $language) {
+            $result = ManualLanguages::using($language, fn(): array => $manual->build());
+
+            if ($language !== null) {
+                $this->line(sprintf('<comment>%s</comment>', $language));
+                $routes[$language] = $result['routes'];
+            }
+
+            $status = max($status, $this->report($result, $paths->languagePath($language), $paths->imagesPath()));
         }
 
+        $this->reportTranslations($routes);
+
+        if ($languages !== [] && glob($paths->rootPath() . '/*.md')) {
+            $this->warn(sprintf('Pages in "%s" outside the folders of the languages are ignored.', $paths->rootPath()));
+        }
+
+        return $status;
+    }
+
+    /**
+     * @param  array<string, array<string, string>>  $routes  Files by route, for each language.
+     */
+    private function reportTranslations(array $routes): void {
+        $known = [];
+
+        foreach ($routes as $language => $files) {
+            // Not array_merge(), which renumbers addresses such as "2024".
+            $known += array_map(fn(string $file): string => $language . '/' . $file, $files);
+        }
+
+        foreach ($routes as $language => $files) {
+            foreach (array_diff_key($known, $files) as $file) {
+                $this->line(sprintf('Not translated to "%s": %s', $language, $file));
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    private function report(array $result, string $sourcePath, string $imagesPath): int {
         if ($result['documents'] === 0 && $result['errors'] === []) {
-            $this->warn(sprintf('No documents found in "%s". Check manual.source_path.', $paths->sourcePath()));
+            $this->warn(sprintf('No documents found in "%s". Check manual.source_path.', $sourcePath));
         }
 
         foreach (['Broken link' => 'broken_links', 'Missing image' => 'missing_images'] as $label => $problem) {
@@ -36,7 +74,7 @@ final class BuildManualCommand extends Command {
         }
 
         if ($result['missing_images'] !== []) {
-            $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $paths->imagesPath()));
+            $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
         }
 
         foreach ($result['errors'] as $error) {

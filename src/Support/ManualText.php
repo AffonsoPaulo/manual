@@ -49,11 +49,11 @@ final class ManualText {
     }
 
     /**
-     * The configured language, or the one of the application. Without a translation for that very name,
+     * The language of the pages, the configured one, or the one of the application. Without a translation for that very name,
      * another variant of the same language is used: "pt-BR", "pt" and "pt_PT" lead to "pt_BR".
      */
     public static function locale(): string {
-        $locale = (string) config('manual.locale') ?: app()->getLocale();
+        $locale = ManualLanguages::current() ?? ((string) config('manual.locale') ?: app()->getLocale());
         $underscored = str_replace('-', '_', $locale);
         $language = explode('_', $underscored)[0];
 

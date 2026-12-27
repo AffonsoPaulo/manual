@@ -66,6 +66,14 @@ The language of the interface. `null` follows the locale of the application. Set
 
 ---
 
+## `languages`
+
+**Default:** `[]`
+
+The languages of the pages, such as `['en', 'es']`. The pages of each one go in the folder with its name inside `source_path`, and readers see the language of the application or the first of the list. Leave it empty for pages in a single language. See [Several languages](../guides/languages.md).
+
+---
+
 ## `theme`
 
 | Key | Default | Description |

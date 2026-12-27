@@ -14,6 +14,7 @@ use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\NumberedName;
@@ -30,12 +31,25 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         {--order= : Position in the navigation}
         {--description= : One-line summary shown on the page and in the search}
         {--key= : Stable identifier for the doc() helper}
+        {--language= : Language of the page, one of manual.languages}
         {--hidden : Leave the page out of the navigation and the search}
         {--force : Overwrite the document if it already exists}';
 
     protected $description = 'Create a page of the manual.';
 
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
+        $language = $this->option('language') ?? ManualLanguages::current();
+
+        if ($this->option('language') !== null && ! in_array($language, ManualLanguages::all(), strict: true)) {
+            $this->error(sprintf('The language "%s" is not in manual.languages.', $language));
+
+            return self::FAILURE;
+        }
+
+        return ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner));
+    }
+
+    private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
             [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
             $target = $paths->resolveDocumentPath($this->inNumberedFolders($name, $paths->sourcePath()));

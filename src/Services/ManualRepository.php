@@ -16,6 +16,7 @@ use ServeraCloud\Manual\Data\NavigationNode;
 use ServeraCloud\Manual\Data\RenderedManualPage;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Support\FileLabel;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 
@@ -94,9 +95,9 @@ final class ManualRepository {
     }
 
     /**
-     * Validates every document and warms the cache.
+     * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, errors: list<DocumentError>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         $manifest = $this->scanner->scanPortable();
@@ -120,6 +121,7 @@ final class ManualRepository {
             'broken_links' => array_filter($brokenLinks),
             'missing_images' => array_filter($missingImages),
             'errors' => $manifest->errors,
+            'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
         ];
     }
 
@@ -298,9 +300,11 @@ final class ManualRepository {
     private function editUrl(DocumentDescriptor $document): ?string {
         $pattern = (string) $this->config->get('manual.edit_url', '');
 
+        $path = ltrim(ManualLanguages::current() . '/' . $document->relativePath, '/');
+
         return $pattern === '' ? null : str_replace(
             '{path}',
-            implode('/', array_map(rawurlencode(...), explode('/', $document->relativePath))),
+            implode('/', array_map(rawurlencode(...), explode('/', $path))),
             $pattern,
         );
     }

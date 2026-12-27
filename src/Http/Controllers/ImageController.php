@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Http\Controllers;
 
 use Illuminate\Http\Request;
 use ServeraCloud\Manual\Services\ImageLocator;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ImageController {
@@ -27,7 +28,7 @@ final class ImageController {
         // before reusing one, because authors replace files without changing the name.
         $response->setPrivate()->headers->addCacheControlDirective('no-cache');
         // The date alone misses a file replaced by an older one.
-        $response->setEtag(sha1(filemtime($image['path']) . '-' . filesize($image['path'])));
+        $response->setEtag(sha1(ManualLanguages::current() . '-' . filemtime($image['path']) . '-' . filesize($image['path'])));
         $response->isNotModified($request);
 
         return $response;

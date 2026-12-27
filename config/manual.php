@@ -17,6 +17,11 @@ return [
     // Interface language: 'en', 'pt_BR' or any published translation. null follows the locale of the application.
     'locale' => env('MANUAL_LOCALE'),
 
+    // Languages of the pages, such as ['en', 'es']: the pages of each one go in the folder with its name,
+    // inside source_path. Readers see the language of the application, or the first of the list.
+    // Empty for pages in a single language.
+    'languages' => [],
+
     // Links shown below the navigation, as 'Label' => 'URL or path'.
     'links' => [],
 

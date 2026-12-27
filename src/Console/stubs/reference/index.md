@@ -45,6 +45,7 @@ Deeper explanations of every authoring feature:
 - [Linking](./guides/linking.md) — relative links, hash fragments, and dynamic helpers.
 - [Images](./guides/images.md) — add images to your pages.
 - [Writing](./guides/writing.md) — callouts, code blocks, tables and task lists.
+- [Several languages](./guides/languages.md) — pages in more than one language.
 
 ## Advanced
 

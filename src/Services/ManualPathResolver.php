@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use ServeraCloud\Manual\Data\ResolvedDocumentPath;
 use ServeraCloud\Manual\Exceptions\InvalidDocumentPathException;
+use ServeraCloud\Manual\Support\ManualLanguages;
 
 final class ManualPathResolver {
     public function __construct(
@@ -14,7 +15,21 @@ final class ManualPathResolver {
     ) {
     }
 
+    /**
+     * Folder with the pages of the current language.
+     */
     public function sourcePath(): string {
+        return $this->languagePath(ManualLanguages::current());
+    }
+
+    public function languagePath(?string $language): string {
+        return $this->rootPath() . ($language === null ? '' : DIRECTORY_SEPARATOR . $language);
+    }
+
+    /**
+     * Folder of the configuration, which holds one folder for each language when there are several.
+     */
+    public function rootPath(): string {
         $configured = (string) $this->config->get('manual.source_path', 'docs/manual');
 
         if ($this->isAbsolutePath($configured)) {
@@ -24,12 +39,15 @@ final class ManualPathResolver {
         return rtrim(base_path($configured), DIRECTORY_SEPARATOR);
     }
 
+    /**
+     * Folder of the images, shared by every language.
+     */
     public function imagesPath(): string {
-        return $this->sourcePath() . DIRECTORY_SEPARATOR . $this->imagesFolder();
+        return $this->rootPath() . DIRECTORY_SEPARATOR . $this->imagesFolder();
     }
 
     /**
-     * Folder of the images, relative to the source folder. Absolute paths are not supported.
+     * Name of the folder of the images. Absolute paths are not supported.
      */
     public function imagesFolder(): string {
         $configured = trim((string) $this->config->get('manual.images.path', '_images'));

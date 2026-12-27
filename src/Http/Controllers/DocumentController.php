@@ -9,15 +9,34 @@ use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use Symfony\Component\HttpFoundation\Response;
 
 final class DocumentController extends Controller {
     public function __invoke(Request $request, ManualRepository $manual, ?string $path = null): Response {
+        $path = trim($path ?? '', '/');
+
+        // A page without a translation is shown in a language that has it.
+        foreach (ManualLanguages::byPreference() as $language) {
+            $response = ManualLanguages::using($language, fn(): ?Response => $this->page($request, $manual, $path));
+
+            if ($response !== null) {
+                return $response;
+            }
+        }
+
+        return $this->notFound($request, $manual, $path === '');
+    }
+
+    private function page(Request $request, ManualRepository $manual, string $path): ?Response {
         try {
-            $page = $manual->page($path ?? '');
+            $page = $manual->page($path);
         } catch (DocumentNotFoundException) {
-            return $this->notFound($request, $manual, trim($path ?? '', '/') === '');
+            // Without a root index.md, the manual opens on its first page.
+            $firstPage = $path === '' ? $manual->firstPageUrl() : null;
+
+            return $firstPage === null ? null : redirect()->to($firstPage);
         } catch (ManualException $exception) {
             return $this->error($request, $manual, $exception);
         }
@@ -37,12 +56,6 @@ final class DocumentController extends Controller {
     }
 
     private function notFound(Request $request, ManualRepository $manual, bool $isHome): Response {
-        $firstPage = $isHome ? $manual->firstPageUrl() : null;
-
-        if ($firstPage !== null) {
-            return redirect()->to($firstPage);
-        }
-
         // Without a prefix this route catches every unknown URL of the application,
         // so the 404 page of the application is shown.
         if ($request->expectsJson() || (! $isHome && trim((string) config('manual.route_prefix', 'manual'), '/') === '')) {
@@ -53,7 +66,7 @@ final class DocumentController extends Controller {
             ...$manual->layout(),
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
             'homeUrl' => route('manual.document'),
-            'sourcePath' => (string) config('manual.source_path', 'docs/manual'),
+            'sourcePath' => rtrim(config('manual.source_path', 'docs/manual') . '/' . ManualLanguages::current(), '/'),
         ], 404);
     }
 
