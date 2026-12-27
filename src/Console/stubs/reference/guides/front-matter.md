@@ -154,7 +154,7 @@ The package validates front matter when scanning documents. A document with an i
 | Field | Validation |
 |---|---|
 | `title` | Must be text if present. Numbers such as `2024` or `1.10` are kept as written. |
-| `slug` | Must be a string if present. |
+| `slug` | Must be a string if present, without `{}` braces. |
 | `url` | Must be a string if present. |
 | `order` | Must be an integer (or a string that parses as one). |
 | `description` | Must be a string if present. |

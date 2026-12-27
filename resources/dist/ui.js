@@ -207,7 +207,7 @@
 
         function search() {
             var query = input.value.trim();
-            var terms = fold(query).split(/[\s-]+/).filter(Boolean);
+            var terms = fold(query).split(/\s+/).filter(Boolean);
 
             results.textContent = '';
             setActive(-1);

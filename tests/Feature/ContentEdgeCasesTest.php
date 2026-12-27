@@ -187,6 +187,19 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->assertStringContainsString("``a ` {{ doc_public('page') }}``", $markdown);
     }
 
+    public function test_braces_in_addresses_leave_only_that_page_out(): void {
+        $this->writeDoc('a.md', "# A\n\n![x](@image/{id}.png)");
+        $this->writeImage('{id}.png');
+        $this->writeDoc('usuarios/{id}.md', '# Usuário');
+        $this->writeDoc('b.md', "---\nslug: '{id}'\n---\n# B");
+
+        $this->get('/manual/a')->assertOk()->assertSee('usuarios/{id}.md');
+        $this->get('/manual/_manual/search.json')->assertOk();
+        $this->artisan('manual:build')
+            ->expectsOutputToContain('The URL "usuarios/{id}" of "usuarios/{id}.md" cannot contain braces.')
+            ->assertFailed();
+    }
+
     public function test_title_heading_is_shown_once(): void {
         $this->writeDoc('igual.md', "# Título & *cia*\n\nTexto.");
         $this->writeDoc('diferente.md', "---\ntitle: Curto\n---\n# Um título longo");

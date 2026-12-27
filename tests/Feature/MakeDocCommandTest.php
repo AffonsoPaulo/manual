@@ -177,6 +177,7 @@ final class MakeDocCommandTest extends TestCase {
         yield 'plain file name' => ['guias/notas', 'guias/notas.md', 'Notas'];
         yield 'acronym' => ['FAQ', 'FAQ.md', 'FAQ'];
         yield 'plural acronym' => ['FAQs', 'FAQs.md', 'FAQs'];
+        yield 'lone zero' => ['versao-2-0', 'versao-2-0.md', 'Versao 2 0'];
         yield 'words' => ['primeiros_passos-API', 'primeiros_passos-API.md', 'Primeiros Passos API'];
         yield 'home' => ['index', 'index.md', 'Início'];
     }

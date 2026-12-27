@@ -29,6 +29,11 @@ final class ImageLocator {
             return null;
         }
 
+        // Laravel cannot generate a URL with braces.
+        if (preg_match('/\{.*?\}/', $path) === 1) {
+            return null;
+        }
+
         foreach (explode('/', str_replace('\\', '/', $path)) as $segment) {
             if (in_array($segment, ['', '.', '..'], strict: true)) {
                 return null;

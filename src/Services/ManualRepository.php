@@ -270,7 +270,10 @@ final class ManualRepository {
             return null;
         }
 
-        return fn(string $path): string => $urls->route('manual.image', ['path' => $path]);
+        // Encoded braces lead to a missing image instead of an error in the whole page.
+        return fn(string $path): string => $urls->route('manual.image', [
+            'path' => str_replace(['{', '}'], ['%7B', '%7D'], $path),
+        ]);
     }
 
     private function documentUrl(string $routePath): string {
