@@ -39,6 +39,23 @@ final class NavigationNode {
         $node->documents[] = $document;
     }
 
+    /**
+     * @param  list<string>  $segments
+     */
+    public function descendant(array $segments): ?self {
+        $node = $this;
+
+        foreach ($segments as $segment) {
+            $node = $node->children[$segment] ?? null;
+
+            if ($node === null) {
+                return null;
+            }
+        }
+
+        return $node;
+    }
+
     public function label(): string {
         return $this->visibleIndex()->title ?? Str::headline($this->name);
     }

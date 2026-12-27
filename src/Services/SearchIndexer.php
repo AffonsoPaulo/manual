@@ -22,6 +22,10 @@ final class SearchIndexer {
                 'title' => $document->title,
                 'description' => $document->description,
                 'headings' => array_map(fn(Heading $heading): string => $heading->text, $document->headings),
+                'sections' => array_map(
+                    fn(Heading $heading): array => ['title' => $heading->text, 'anchor' => $heading->anchor],
+                    $document->headings,
+                ),
                 'excerpt' => Str::limit($document->description ?? $document->plainText, 220),
                 'content' => $document->plainText,
                 'path' => $document->routePath,

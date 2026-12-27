@@ -18,6 +18,8 @@ abstract class TestCase extends Orchestra {
     }
 
     protected function defineEnvironment($app): void {
+        // The shared folder of the testbench cannot be written by parallel runs on Windows.
+        $app['config']->set('view.compiled', $this->compiledViewsPath());
         $app['config']->set('cache.default', 'array');
         $app['config']->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
         $app['config']->set('app.debug', true);
@@ -65,6 +67,17 @@ abstract class TestCase extends Orchestra {
         $this->files->ensureDirectoryExists($this->docsPath);
 
         config()->set('manual.source_path', $configuredPath);
+    }
+
+    private function compiledViewsPath(): string {
+        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'manual-views-' . getmypid();
+
+        if (! is_dir($path)) {
+            mkdir($path, 0755, true);
+            register_shutdown_function(fn(): bool => (new Filesystem())->deleteDirectory($path));
+        }
+
+        return $path;
     }
 
     private function createTempDirectory(): string {

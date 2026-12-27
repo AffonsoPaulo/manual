@@ -1,100 +1,20 @@
+@extends('manual::layout')
 @use('ServeraCloud\Manual\Support\ManualText')
-<!DOCTYPE html>
-<html lang="{{ ManualText::htmlLang() }}">
 
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $siteTitle }} · {{ ManualText::get('error_title') }}</title>
-    @if (config('manual.assets.enabled', true))
-    <link rel="stylesheet" href="{{ asset('vendor/manual/fonts.css') }}">
+@section('title', ManualText::get($wholeManual ? 'error_title' : 'error_page_title') . ' · ' . $siteTitle)
+
+@section('content')
+<div class="manual-message">
+    <p class="manual-message-tag manual-message-tag-error">{{ ManualText::get('error_tag') }}</p>
+    <h1>{{ ManualText::get($wholeManual ? 'error_title' : 'error_page_title') }}</h1>
+    @if ($message)
+    <p>{{ ManualText::get('error_debug') }}</p>
+    <pre class="manual-message-detail" tabindex="0">{{ $message }}</pre>
+    @else
+    <p>{{ ManualText::get('error_public') }}</p>
     @endif
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 2rem;
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #f9fafb;
-            color: #111827;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        main {
-            width: min(640px, 100%);
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-            padding: 2.25rem 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
-        }
-
-        .error-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: #dc2626;
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            border-radius: 6px;
-            padding: 0.25rem 0.625rem;
-            margin-bottom: 1.125rem;
-        }
-
-        h1 {
-            font-family: 'Outfit', -apple-system, sans-serif;
-            font-size: clamp(1.375rem, 3vw, 1.75rem);
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            color: #111827;
-            margin-bottom: 0.625rem;
-            line-height: 1.2;
-        }
-
-        p {
-            font-size: 0.9375rem;
-            line-height: 1.7;
-            color: #6b7280;
-            margin-bottom: 1.25rem;
-        }
-
-        .error-code {
-            display: block;
-            margin-top: 0;
-            padding: 1rem 1.25rem;
-            border-radius: 8px;
-            background: #0d1117;
-            color: #e6edf3;
-            white-space: pre-wrap;
-            word-break: break-word;
-            font-family: 'JetBrains Mono', 'Fira Code', monospace;
-            font-size: 0.8125rem;
-            line-height: 1.6;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-    </style>
-</head>
-
-<body>
-    <main>
-        <span class="error-badge">
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
-                <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.25"/>
-                <path d="M5.5 3.25v2.5M5.5 7.25v.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
-            </svg>
-            {{ ManualText::get('error_badge') }}
-        </span>
-        <h1>{{ ManualText::get('error_title') }}</h1>
-        <p>{{ ManualText::get('error_text') }}</p>
-        <code class="error-code">{{ $message }}</code>
-    </main>
-</body>
-
-</html>
+    @if (! $wholeManual)
+    <a href="{{ $homeUrl }}" class="manual-button">{{ ManualText::get('home') }}</a>
+    @endif
+</div>
+@endsection

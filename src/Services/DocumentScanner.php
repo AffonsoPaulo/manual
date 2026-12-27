@@ -321,6 +321,7 @@ final class DocumentScanner {
             (string) (int) $this->config->get('manual.search.enabled', true),
             trim((string) $this->config->get('manual.search.endpoint', '_manual/search.json'), '/'),
             $this->markdownHelperResolver->cacheFingerprint(),
+            json_encode($this->config->get('manual.markdown'), JSON_PARTIAL_OUTPUT_ON_ERROR),
         ];
 
         foreach ($markdownFiles as $file) {

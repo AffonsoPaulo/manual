@@ -15,6 +15,10 @@ final class ManualText {
         return (string) trans('manual::ui.' . $key, $replace, self::locale());
     }
 
+    public static function choice(string $key, int $count): string {
+        return trans_choice('manual::ui.' . $key, $count, [], self::locale());
+    }
+
     /**
      * Texts used by the bundled script.
      *

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Services;
+
+use Illuminate\Filesystem\Filesystem;
+use ServeraCloud\Manual\Exceptions\DocumentStubNotFoundException;
+use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
+use Throwable;
+
+/**
+ * File operations shared by the commands that create documents.
+ */
+final class DocumentWriter {
+    public function __construct(
+        private readonly Filesystem $files,
+    ) {
+    }
+
+    /**
+     * A stub published to stubs/manual takes precedence over the bundled one.
+     */
+    public function stub(string $relativePath): string {
+        foreach ([base_path('stubs/manual/' . $relativePath), $this->bundledStub($relativePath)] as $path) {
+            if (is_file($path)) {
+                return $this->files->get($path);
+            }
+        }
+
+        throw new DocumentStubNotFoundException(sprintf('The manual stub "%s" could not be found.', $relativePath));
+    }
+
+    /**
+     * @return list<string>  Paths relative to the given directory of bundled stubs.
+     */
+    public function bundledFiles(string $directory): array {
+        $paths = array_map(
+            fn(\SplFileInfo $file): string => str_replace('\\', '/', substr($file->getPathname(), strlen($this->bundledStub($directory)) + 1)),
+            $this->files->allFiles($this->bundledStub($directory)),
+        );
+        sort($paths);
+
+        return $paths;
+    }
+
+    public function bundledDirectoryExists(string $directory): bool {
+        return is_dir($this->bundledStub($directory));
+    }
+
+    public function exists(string $path): bool {
+        if (is_dir($path)) {
+            throw new UnwritableDocumentException(sprintf('The target manual path "%s" is a directory.', $path));
+        }
+
+        return is_file($path);
+    }
+
+    public function write(string $path, string $contents): void {
+        $directory = dirname($path);
+
+        try {
+            $this->files->ensureDirectoryExists($directory);
+        } catch (Throwable $exception) {
+            throw new UnwritableDocumentException(sprintf('The directory "%s" could not be created.', $directory), previous: $exception);
+        }
+
+        try {
+            $written = $this->files->put($path, $contents);
+        } catch (Throwable $exception) {
+            throw new UnwritableDocumentException(sprintf('The manual document "%s" could not be written.', $path), previous: $exception);
+        }
+
+        if ($written === false) {
+            throw new UnwritableDocumentException(sprintf('The manual document "%s" could not be written.', $path));
+        }
+    }
+
+    private function bundledStub(string $relativePath): string {
+        return dirname(__DIR__) . '/Console/stubs/' . $relativePath;
+    }
+}

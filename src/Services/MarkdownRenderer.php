@@ -8,38 +8,46 @@ use Closure;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
+use DOMText;
 use DOMXPath;
 use Highlight\Highlighter;
 use Illuminate\Support\Str;
-use League\CommonMark\GithubFlavoredMarkdownConverter;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
+use ServeraCloud\Manual\Support\ManualText;
 use Throwable;
 
 final class MarkdownRenderer {
-    private readonly GithubFlavoredMarkdownConverter $converter;
+    /**
+     * GitHub style callouts: a quote starting with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION].
+     */
+    public const string CALLOUT_PATTERN = '/\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i';
+
+    /**
+     * Languages the highlighter does not know, mapped to the closest one. Null disables highlighting.
+     */
+    private const array LANGUAGES = [
+        'blade' => 'xml',
+        'dotenv' => 'ini',
+        'env' => 'ini',
+        'plain' => null,
+        'text' => null,
+        'txt' => null,
+        'vue' => 'xml',
+    ];
 
     private readonly Highlighter $highlighter;
 
-    public function __construct() {
-        $this->converter = self::converter();
-
+    public function __construct(
+        private readonly MarkdownEngine $markdown,
+    ) {
         $this->highlighter = new Highlighter();
-    }
-
-    /**
-     * The single Markdown configuration, shared with the metadata extractor.
-     */
-    public static function converter(): GithubFlavoredMarkdownConverter {
-        return new GithubFlavoredMarkdownConverter([
-            'html_input' => 'strip',
-            'allow_unsafe_links' => false,
-            'max_nesting_level' => 100,
-        ]);
+        // Guessing among every language is slow and unpredictable.
+        $this->highlighter->setAutodetectLanguages(['bash', 'css', 'ini', 'javascript', 'json', 'php', 'sql', 'xml', 'yaml']);
     }
 
     public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
-        $html = (string) $this->converter->convert($document->markdown);
+        $html = $this->markdown->toHtml($document->markdown);
 
         return $this->postProcessHtml($html, $document, $manifest, $urlGenerator, $imageUrlGenerator);
     }
@@ -57,6 +65,8 @@ final class MarkdownRenderer {
         $this->addHeadingIds($dom);
         $this->highlightCodeBlocks($dom);
         $this->wrapTables($dom);
+        $this->markCallouts($dom);
+        $this->wrapFigures($dom);
         $this->rewriteInternalLinks($dom, $document, $manifest, $urlGenerator);
 
         if ($imageUrlGenerator !== null) {
@@ -77,51 +87,64 @@ final class MarkdownRenderer {
     }
 
     private function highlightCodeBlocks(DOMDocument $dom): void {
-        $xpath = new DOMXPath($dom);
-        $nodes = $xpath->query('//pre/code');
+        foreach (iterator_to_array($dom->getElementsByTagName('pre')) as $pre) {
+            $code = $pre->firstChild;
 
-        if ($nodes === false) {
-            return;
-        }
-
-        foreach ($nodes as $node) {
-            if (! $node instanceof DOMElement) {
+            if (! $code instanceof DOMElement || $code->tagName !== 'code') {
                 continue;
             }
 
-            $code = $node->textContent;
-            $language = $this->languageFromClass($node->getAttribute('class'));
+            $written = preg_match('/(?:^|\s)language-(\S+)/', $code->getAttribute('class'), $matches) ? $matches[1] : null;
+            $language = $this->highlight($dom, $code, $written);
 
-            try {
-                $result = $language !== null
-                    ? $this->highlighter->highlight($language, $code)
-                    : $this->highlighter->highlightAuto($code);
+            $code->setAttribute('class', trim('hljs ' . ($language === null ? '' : 'language-' . $language)));
+            $pre->setAttribute('class', 'manual-code-block');
+            $pre->setAttribute('tabindex', '0');
 
-                $fragment = $dom->createDocumentFragment();
+            // The wrapper keeps the label and the copy button still while the code scrolls.
+            $wrapper = $dom->createElement('div');
+            $wrapper->setAttribute('class', 'manual-code');
+            $pre->parentNode?->replaceChild($wrapper, $pre);
+            $wrapper->appendChild($pre);
 
-                // Control characters are not valid XML; such blocks stay without highlighting.
-                if (@$fragment->appendXML($result->value)) {
-                    $node->textContent = '';
-                    $node->appendChild($fragment);
-                }
-
-                $classes = array_filter([
-                    $node->getAttribute('class'),
-                    'hljs',
-                    $result->language ? 'language-' . $result->language : null,
-                ]);
-
-                $node->setAttribute('class', implode(' ', array_unique($classes)));
-            } catch (Throwable) {
-                $classes = array_filter([$node->getAttribute('class'), 'hljs']);
-                $node->setAttribute('class', implode(' ', array_unique($classes)));
-            }
-
-            if ($node->parentNode instanceof DOMElement) {
-                $classes = array_filter([$node->parentNode->getAttribute('class'), 'manual-code-block']);
-                $node->parentNode->setAttribute('class', implode(' ', array_unique($classes)));
+            if ($written !== null) {
+                $wrapper->setAttribute('data-language', $written);
             }
         }
+    }
+
+    /**
+     * @return string|null  The language used, or null when the code was left as plain text.
+     */
+    private function highlight(DOMDocument $dom, DOMElement $code, ?string $written): ?string {
+        $language = $written === null ? null : strtolower($written);
+
+        if ($language !== null && array_key_exists($language, self::LANGUAGES)) {
+            $language = self::LANGUAGES[$language];
+
+            if ($language === null) {
+                return null;
+            }
+        }
+
+        try {
+            $result = $language === null
+                ? $this->highlighter->highlightAuto($code->textContent)
+                : $this->highlighter->highlight($language, $code->textContent);
+            $fragment = $dom->createDocumentFragment();
+
+            // Control characters are not valid XML; such blocks stay without highlighting.
+            if (! @$fragment->appendXML($result->value)) {
+                return null;
+            }
+        } catch (Throwable) {
+            return null; // Unknown language.
+        }
+
+        $code->textContent = '';
+        $code->appendChild($fragment);
+
+        return $result->language ?: null;
     }
 
     private function wrapTables(DOMDocument $dom): void {
@@ -130,8 +153,62 @@ final class MarkdownRenderer {
         foreach ($tables as $table) {
             $wrapper = $dom->createElement('div');
             $wrapper->setAttribute('class', 'manual-table-wrap');
+            $wrapper->setAttribute('tabindex', '0');
             $table->parentNode?->insertBefore($wrapper, $table);
             $wrapper->appendChild($table);
+        }
+    }
+
+    private function markCallouts(DOMDocument $dom): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('blockquote')) as $quote) {
+            $paragraph = $quote->getElementsByTagName('p')->item(0);
+            $marker = $paragraph?->firstChild;
+
+            if (! $paragraph instanceof DOMElement
+                || $paragraph->parentNode !== $quote
+                || ! $marker instanceof DOMText
+                || ! preg_match('/^\s*' . substr(self::CALLOUT_PATTERN, 1, -2) . '[ \t]*(?:\n|$)/i', $marker->data, $matches)) {
+                continue;
+            }
+
+            $type = strtolower($matches[1]);
+            $marker->data = substr($marker->data, strlen($matches[0]));
+
+            $title = $dom->createElement('p');
+            $title->setAttribute('class', 'manual-callout-title');
+            $title->appendChild($dom->createTextNode(ManualText::get('callout_' . $type)));
+
+            $quote->setAttribute('class', 'manual-callout manual-callout-' . $type);
+            $quote->insertBefore($title, $paragraph);
+
+            if (trim($paragraph->textContent) === '' && $paragraph->getElementsByTagName('*')->length === 0) {
+                $quote->removeChild($paragraph);
+            }
+        }
+    }
+
+    /**
+     * An image alone in its paragraph becomes a figure, captioned by the Markdown title.
+     */
+    private function wrapFigures(DOMDocument $dom): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
+            $image->setAttribute('loading', 'lazy');
+            $paragraph = $image->parentNode;
+
+            if (! $paragraph instanceof DOMElement || $paragraph->tagName !== 'p' || $paragraph->childNodes->length !== 1) {
+                continue;
+            }
+
+            $figure = $dom->createElement('figure');
+            $paragraph->parentNode?->replaceChild($figure, $paragraph);
+            $figure->appendChild($image);
+
+            if ($image->hasAttribute('title')) {
+                $caption = $dom->createElement('figcaption');
+                $caption->appendChild($dom->createTextNode($image->getAttribute('title')));
+                $figure->appendChild($caption);
+                $image->removeAttribute('title');
+            }
         }
     }
 
@@ -141,6 +218,8 @@ final class MarkdownRenderer {
 
             if ($target !== null) {
                 $node->setAttribute('href', $urlGenerator($target->routePath) . $suffix);
+            } elseif (str_ends_with(strtolower($path), '.md')) {
+                $node->setAttribute('data-broken-link', '');
             }
         }
     }
@@ -167,7 +246,7 @@ final class MarkdownRenderer {
     public function brokenLinks(DocumentDescriptor $document, ManualManifest $manifest): array {
         $broken = [];
 
-        foreach ($this->localReferences($this->dom((string) $this->converter->convert($document->markdown)), 'a', 'href') as [, $path]) {
+        foreach ($this->localReferences($this->dom($this->markdown->toHtml($document->markdown)), 'a', 'href') as [, $path]) {
             if (str_ends_with(strtolower($path), '.md') && $this->resolveLinkedDocument($manifest, $document, $path) === null) {
                 $broken[$path] = $path;
             }
@@ -218,20 +297,6 @@ final class MarkdownRenderer {
         $base = str_starts_with($path, '/') ? '' : $document->sourceDirectoryPath() . '/';
 
         return ManualPathResolver::normalizeRoutePath($base . $path);
-    }
-
-    private function languageFromClass(string $classList): ?string {
-        foreach (preg_split('/\s+/', trim($classList)) ?: [] as $className) {
-            if (str_starts_with($className, 'language-')) {
-                return substr($className, 9);
-            }
-
-            if (str_starts_with($className, 'lang-')) {
-                return substr($className, 5);
-            }
-        }
-
-        return null;
     }
 
     private function dom(string $html): DOMDocument {

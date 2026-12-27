@@ -10,6 +10,8 @@ final readonly class RenderedManualPage {
      * @param  list<BreadcrumbItem>  $breadcrumbs
      * @param  array<string, string>|null  $previous
      * @param  array<string, string>|null  $next
+     * @param  list<array{title: string, description: string|null, url: string}>  $children  Pages of the section, for index documents.
+     * @param  list<DocumentError>  $problems  Invalid documents, only while app.debug is on.
      */
     public function __construct(
         public DocumentDescriptor $document,
@@ -20,7 +22,24 @@ final readonly class RenderedManualPage {
         public ?array $next,
         public string $siteTitle,
         public ?string $searchEndpoint,
+        public array $children = [],
+        public ?string $editUrl = null,
+        public array $problems = [],
     ) {
+    }
+
+    /**
+     * Headings listed in the table of contents, or none when the page is too short to need one.
+     *
+     * @return list<Heading>
+     */
+    public function tableOfContents(): array {
+        $headings = array_values(array_filter(
+            $this->document->headings,
+            fn(Heading $heading): bool => $heading->level >= 2 && $heading->level <= 4,
+        ));
+
+        return count($headings) < 2 ? [] : $headings;
     }
 
     /**

@@ -11,7 +11,7 @@ use ServeraCloud\Manual\Services\ManualRepository;
 final class BuildManualCommand extends Command {
     protected $signature = 'manual:build';
 
-    protected $description = 'Scans documentation, validates routes, warms page cache and builds the search index.';
+    protected $description = 'Validate every document and warm the cache of the manual.';
 
     public function handle(ManualRepository $manual): int {
         try {
@@ -26,6 +26,14 @@ final class BuildManualCommand extends Command {
             foreach ($links as $link) {
                 $this->warn(sprintf('Broken link in "%s": %s', $document, $link));
             }
+        }
+
+        foreach ($result['errors'] as $error) {
+            $this->error($error->message);
+        }
+
+        if ($result['errors'] !== []) {
+            return self::FAILURE;
         }
 
         $this->info(sprintf(

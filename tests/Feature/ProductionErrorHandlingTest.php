@@ -21,7 +21,7 @@ final class ProductionErrorHandlingTest extends TestCase {
         $this->get('/manual')
             ->assertStatus(500)
             ->assertSee('Erro ao carregar o manual')
-            ->assertSee('O manual não pode ser carregado agora.')
+            ->assertSee('Tente de novo mais tarde.')
             ->assertDontSee('Invalid YAML front matter')
             ->assertDontSee('broken.md');
     }

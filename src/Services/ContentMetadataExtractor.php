@@ -11,24 +11,22 @@ use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerInterface;
-use League\CommonMark\Parser\MarkdownParser;
 use ServeraCloud\Manual\Data\Heading;
 
 /**
  * Reads headings and searchable text from the same syntax tree used to render the page.
  */
 final class ContentMetadataExtractor {
-    private readonly MarkdownParser $parser;
-
-    public function __construct() {
-        $this->parser = new MarkdownParser(MarkdownRenderer::converter()->getEnvironment());
+    public function __construct(
+        private readonly MarkdownEngine $markdown,
+    ) {
     }
 
     /**
      * @return array{headings: list<Heading>, plainText: string}
      */
     public function extract(string $markdown): array {
-        $document = $this->parser->parse($markdown);
+        $document = $this->markdown->parse($markdown);
         $anchors = new HeadingAnchors();
         $headings = [];
 
@@ -48,7 +46,9 @@ final class ContentMetadataExtractor {
     }
 
     private function text(Node $node): string {
-        return trim((string) preg_replace('/\s+/u', ' ', $this->collect($node)));
+        $text = preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', $this->collect($node));
+
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $text));
     }
 
     private function collect(Node $node): string {

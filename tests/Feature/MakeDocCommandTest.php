@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FrontMatterParser;
 use ServeraCloud\Manual\Tests\TestCase;
 
@@ -15,13 +17,8 @@ final class MakeDocCommandTest extends TestCase {
 
         $this->assertFileExists($this->docsPath . '/foo.md');
 
-        $parsed = app(FrontMatterParser::class)->parse($this->readDoc('foo.md'), 'foo.md');
-
-        $this->assertSame('Foo', $parsed->attributes['title']);
-        $this->assertStringContainsString('# Foo', $parsed->body);
-        $this->assertStringContainsString('# slug: my-slug', $this->readDoc('foo.md'));
-        $this->assertStringContainsString('# url: custom/path', $this->readDoc('foo.md'));
-        $this->assertStringContainsString('# key: my.doc.key', $this->readDoc('foo.md'));
+        $this->assertSame("---\n# description: Resumo de uma linha, exibido na página e na busca\n# order: 1\n---\n\n# Foo\n\nEscreva aqui o conteúdo da página.\n", $this->readDoc('foo.md'));
+        $this->get('/manual/foo')->assertOk()->assertSee('<h1>Foo</h1>', false);
     }
 
     public function test_it_creates_a_nested_document_and_accepts_the_md_extension(): void {
@@ -37,7 +34,6 @@ final class MakeDocCommandTest extends TestCase {
 
         $parsed = app(FrontMatterParser::class)->parse($this->readDoc('guides/index.md'), 'guides/index.md');
 
-        $this->assertSame('Guides', $parsed->attributes['title']);
         $this->assertStringContainsString('# Guides', $parsed->body);
     }
 
@@ -55,8 +51,7 @@ final class MakeDocCommandTest extends TestCase {
 
         $parsed = app(FrontMatterParser::class)->parse($this->readDoc('guides/safe.md'), 'guides/safe.md');
 
-        $this->assertSame([
-            'title' => 'Safe "Guide": Intro',
+        $this->assertEquals([
             'slug' => 'safe-guide',
             'url' => 'guides/custom-safe',
             'order' => 7,
@@ -88,7 +83,7 @@ final class MakeDocCommandTest extends TestCase {
 
         $parsed = app(FrontMatterParser::class)->parse($this->readDoc('guides/existing.md'), 'guides/existing.md');
 
-        $this->assertSame('Updated', $parsed->attributes['title']);
+        $this->assertStringContainsString('# Updated', $parsed->body);
     }
 
     public function test_it_rejects_path_traversal_inputs(): void {
@@ -149,6 +144,43 @@ final class MakeDocCommandTest extends TestCase {
         } finally {
             @unlink($this->docsPath . '/shared');
             $this->files->deleteDirectory($outside);
+        }
+    }
+
+    #[DataProvider('titles')]
+    public function test_a_title_can_be_used_as_the_name(string $name, string $file, string $title): void {
+        $this->artisan('manual:make', ['name' => $name])->assertSuccessful();
+
+        $this->assertFileExists($this->docsPath . '/' . $file);
+        $this->assertSame($title, app(DocumentScanner::class)->scan()->documentForRelativePath($file)?->title);
+    }
+
+    public static function titles(): iterable {
+        yield 'spaces and accents' => ['guias/Emissão de notas', 'guias/emissao-de-notas.md', 'Emissão de notas'];
+        yield 'extension' => ['Emissão.md', 'emissao.md', 'Emissão'];
+        yield 'markdown characters' => ['Usar *tudo* e __init__', 'usar-tudo-e-init.md', 'Usar *tudo* e __init__'];
+        yield 'plain file name' => ['guias/notas', 'guias/notas.md', 'Notas'];
+        yield 'home' => ['index', 'index.md', 'Início'];
+    }
+
+    public function test_it_tells_when_the_new_page_does_not_work(): void {
+        $this->writeDoc('a.md', "---\nurl: usado\n---\n# A");
+
+        $this->artisan('manual:make', ['name' => 'b', '--url' => 'usado'])
+            ->expectsOutputToContain('Duplicate manual route')
+            ->assertFailed();
+    }
+
+    public function test_a_published_stub_replaces_the_bundled_one(): void {
+        $stub = base_path('stubs/manual/make-doc.md');
+        $this->files->ensureDirectoryExists(dirname($stub));
+        $this->files->put($stub, "# {{ title }}\n\nModelo da empresa.\n");
+
+        try {
+            $this->artisan('manual:make', ['name' => 'foo'])->assertSuccessful();
+            $this->assertSame("# Foo\n\nModelo da empresa.\n", $this->readDoc('foo.md'));
+        } finally {
+            $this->files->deleteDirectory(dirname($stub));
         }
     }
 }

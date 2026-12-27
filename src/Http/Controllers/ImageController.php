@@ -35,7 +35,7 @@ final class ImageController {
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $allowedExtensions = array_map(
             strtolower(...),
-            (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico']),
+            (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']),
         );
 
         if (! in_array($extension, $allowedExtensions, strict: true)) {
@@ -71,15 +71,15 @@ final class ImageController {
         }
 
         $headers = [
-            'Content-Type'  => $mimeType,
+            'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         ];
 
-        if ($extension === 'svg') {
-            $response = response()->download($absolutePath, basename($absolutePath), $headers);
-        } else {
-            $response = response()->file($absolutePath, $headers);
-        }
+        // SVG can carry scripts. The detected type decides, whatever the extension says.
+        $response = $extension === 'svg' || str_starts_with($mimeType, 'image/svg')
+            ? response()->download($absolutePath, basename($absolutePath), $headers)
+            : response()->file($absolutePath, $headers);
 
         // Images may sit behind authentication, so only the browser itself may store them.
         $response->setPrivate()->setMaxAge(31536000);

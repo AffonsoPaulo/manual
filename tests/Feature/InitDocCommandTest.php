@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class InitDocCommandTest extends TestCase {
@@ -13,9 +15,9 @@ final class InitDocCommandTest extends TestCase {
             ->assertSuccessful();
 
         $this->assertFileExists($this->docsPath . '/index.md');
-        $this->assertFileExists($this->docsPath . '/getting-started/installation.md');
-        $this->assertFileExists($this->docsPath . '/guides/linking.md');
-        $this->assertFileExists($this->docsPath . '/advanced/customization.md');
+        $this->assertFileExists($this->docsPath . '/guia/index.md');
+        $this->assertFileExists($this->docsPath . '/guia/como-escrever.md');
+        $this->assertDirectoryExists($this->docsPath . '/_images');
     }
 
     public function test_it_creates_the_default_manual_scaffold_in_a_relative_source_path(): void {
@@ -28,7 +30,7 @@ final class InitDocCommandTest extends TestCase {
                 ->assertSuccessful();
 
             $this->assertFileExists($this->docsPath . '/index.md');
-            $this->assertFileExists($this->docsPath . '/guides/front-matter.md');
+            $this->assertFileExists($this->docsPath . '/guia/como-escrever.md');
         } finally {
             $this->files->deleteDirectory($this->docsPath);
         }
@@ -49,15 +51,27 @@ final class InitDocCommandTest extends TestCase {
             ->expectsOutputToContain('overwritten')
             ->assertSuccessful();
 
-        $this->assertStringContainsString('Manual', $this->readDoc('index.md'));
+        $this->assertStringNotContainsString('Custom Home', $this->readDoc('index.md'));
         $this->assertSame("# Keep Me\n", $this->readDoc('custom.md'));
     }
 
-    public function test_generated_scaffold_builds_successfully(): void {
-        $this->artisan('manual:init')->assertSuccessful();
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    #[DataProvider('scaffolds')]
+    public function test_every_scaffold_builds_without_broken_links(string $locale, array $options, string $page): void {
+        config()->set('manual.locale', $locale);
 
-        $this->artisan('manual:build')
-            ->expectsOutputToContain('Manual build complete')
-            ->assertSuccessful();
+        $this->artisan('manual:init', $options)->expectsOutputToContain('/manual')->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/' . $page);
+        $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
+        $this->artisan('manual:build')->expectsOutputToContain('Manual build complete')->assertSuccessful();
+    }
+
+    public static function scaffolds(): iterable {
+        yield 'portuguese' => ['pt_BR', [], 'guia/como-escrever.md'];
+        yield 'english' => ['en', [], 'guide/writing-pages.md'];
+        yield 'language without a starter' => ['fr', [], 'guide/writing-pages.md'];
+        yield 'reference' => ['pt_BR', ['--reference' => true], 'advanced/customization.md'];
     }
 }

@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Tests\Feature;
+
+use League\CommonMark\Extension\Footnote\FootnoteExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Tests\TestCase;
+
+final class PresentationTest extends TestCase {
+    public function test_bundled_assets_work_without_being_published(): void {
+        $this->writeDoc('index.md', '# Home');
+        $html = (string) $this->get('/manual')->assertOk()->getContent();
+
+        $this->assertSame(5, preg_match_all('~(?:href|src)="([^"]+/_manual/assets/[^"]+)"~', $html, $matches));
+
+        foreach ($matches[1] as $url) {
+            $this->get(html_entity_decode($url))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+
+        $this->get('/manual/_manual/assets/fonts/outfit-latin-wght-normal.woff2')->assertOk()->assertHeader('Content-Type', 'font/woff2');
+    }
+
+    #[DataProvider('unknownAssets')]
+    public function test_only_bundled_files_are_served_as_assets(string $path): void {
+        $this->get('/manual/_manual/assets/' . $path)->assertNotFound();
+    }
+
+    public static function unknownAssets(): iterable {
+        yield 'missing' => ['nada.css'];
+        yield 'traversal' => ['../../composer.json'];
+        yield 'encoded traversal' => ['..%2F..%2Fcomposer.json'];
+        yield 'other type' => ['fonts/OFL-Outfit.txt'];
+    }
+
+    public function test_appearance_is_configurable(): void {
+        config()->set('manual.theme', [
+            'mode' => 'dark',
+            'toggle' => false,
+            'logo' => 'img/logo.svg',
+            'tokens' => ['accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter', 'bad name' => 'x', 'bg' => 'red;}</style><script>'],
+        ]);
+        config()->set('manual.assets.css', ['css/manual.css']);
+        config()->set('manual.assets.js', ['https://cdn.test/a.js']);
+        config()->set('manual.links', ['Sistema' => '/painel']);
+        config()->set('manual.edit_url', 'https://git.test/edit/{path}');
+        $this->writeDoc('guia/olá mundo.md', '# Olá');
+
+        $this->get('/manual/guia/olá mundo')
+            ->assertOk()
+            ->assertSee('data-theme="dark"', false)
+            ->assertSee('src="http://localhost/img/logo.svg"', false)
+            ->assertSee(':root{--accent:light-dark(#0f766e,#2dd4bf);--font:Inter;--bg:red/stylescript;}', false)
+            ->assertSee('href="http://localhost/css/manual.css"', false)
+            ->assertSee('src="https://cdn.test/a.js"', false)
+            ->assertSee('href="http://localhost/painel"', false)
+            ->assertSee('href="https://git.test/edit/guia/ol%C3%A1%20mundo.md"', false)
+            ->assertDontSee('data-theme-toggle', false);
+    }
+
+    public function test_markdown_can_be_extended(): void {
+        $this->writeDoc('index.md', "# Home\n\nTexto[^1].\n\n[^1]: Nota de rodapé.");
+        $this->get('/manual')->assertOk()->assertDontSee('class="footnotes"', false);
+
+        config()->set('manual.markdown.extensions', [FootnoteExtension::class]);
+        $this->app->forgetInstance(\ServeraCloud\Manual\Services\MarkdownEngine::class);
+        $this->app->forgetInstance(\ServeraCloud\Manual\Services\MarkdownRenderer::class);
+        $this->app->forgetInstance(\ServeraCloud\Manual\Services\ContentMetadataExtractor::class);
+        $this->app->forgetInstance(\ServeraCloud\Manual\Services\DocumentScanner::class);
+        $this->app->forgetInstance(\ServeraCloud\Manual\Services\ManualRepository::class);
+
+        $this->get('/manual')->assertOk()->assertSee('class="footnotes"', false);
+    }
+
+    public function test_callouts_figures_and_code_have_their_own_markup(): void {
+        $this->writeImage('a.png');
+        $this->writeDoc('index.md', <<<'MD'
+            # Home
+
+            > [!WARNING]
+            > Cuidado com *isto*.
+
+            > [!NOTE]
+            >
+            > Separado.
+
+            > Citação [!NOTE] comum.
+
+            ![Tela](@image/a.png "Legenda")
+
+            Texto com ![ícone](@image/a.png) no meio.
+
+            ```php
+            echo 1;
+            ```
+
+            [quebrado](nada.md)
+            MD);
+
+        $this->get('/manual')
+            ->assertOk()
+            ->assertSee('<p class="manual-callout-title">Atenção</p>', false)
+            ->assertSee('<p>Cuidado com <em>isto</em>.</p>', false)
+            ->assertSee('<p class="manual-callout-title">Nota</p>', false)
+            ->assertSee('<p>Citação [!NOTE] comum.</p>', false)
+            ->assertSee('<figcaption>Legenda</figcaption>', false)
+            ->assertSee('<p>Texto com <img', false)
+            ->assertSee('<div class="manual-code" data-language="php">', false)
+            ->assertSee('data-broken-link', false);
+
+        $this->assertStringNotContainsString(
+            '[!WARNING]',
+            $this->getJson('/manual/_manual/search.json')->json('documents.0.content'),
+        );
+    }
+
+    public function test_a_section_index_without_text_lists_its_pages(): void {
+        $this->writeDoc('guia/index.md', "---\ndescription: Resumo\n---\n# Guia");
+        $this->writeDoc('guia/a.md', "---\ndescription: Sobre A\n---\n# Página A");
+        $this->writeDoc('guia/sub/b.md', '# Página B');
+        $this->writeDoc('guia/oculta.md', "---\nhidden: true\n---\n# Oculta");
+
+        $this->get('/manual/guia')
+            ->assertOk()
+            ->assertSeeInOrder(['class="manual-children"', 'Página A', 'Sobre A', 'Sub'], false)
+            ->assertDontSee('Oculta');
+
+        $this->writeDoc('guia/index.md', "# Guia\n\nTexto do autor.");
+        $this->get('/manual/guia')->assertOk()->assertDontSee('manual-children', false);
+    }
+
+    public function test_an_empty_manual_explains_how_to_start(): void {
+        $this->get('/manual')->assertNotFound()->assertSee('php artisan manual:init');
+
+        config()->set('app.debug', false);
+        $this->get('/manual')->assertNotFound()->assertDontSee('artisan')->assertSee('ainda não tem páginas');
+    }
+
+    public function test_a_manual_without_a_home_page_opens_the_first_one(): void {
+        $this->writeDoc('guia/a.md', '# A');
+
+        $this->get('/manual')->assertRedirect('/manual/guia/a');
+    }
+
+    public function test_error_screens_keep_the_navigation(): void {
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc('ruim.md', "---\norder: x\n---\n# Ruim");
+
+        $this->get('/manual/nada')->assertNotFound()->assertSee('class="manual-nav"', false)->assertSee('data-manual-search', false);
+        $this->get('/manual/ruim')->assertStatus(500)->assertSee('class="manual-nav"', false);
+        $this->get('/manual')->assertOk()->assertSee('1 documento com problema')->assertSee('ruim.md');
+
+        config()->set('app.debug', false);
+        $this->get('/manual')->assertOk()->assertDontSee('ruim.md');
+        $this->get('/manual/ruim')->assertStatus(500)->assertDontSee('order');
+    }
+
+    public function test_a_disguised_svg_is_downloaded_instead_of_displayed(): void {
+        $this->files->ensureDirectoryExists($this->docsPath . '/_images');
+        $this->files->put($this->docsPath . '/_images/a.png', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $this->writeImage('b.png');
+
+        $this->assertStringStartsWith(
+            'attachment',
+            (string) $this->get('/manual/_images/a.png')->assertOk()->headers->get('Content-Disposition'),
+        );
+        $this->assertStringContainsString(
+            'sandbox',
+            (string) $this->get('/manual/_images/b.png')->assertOk()->headers->get('Content-Security-Policy'),
+        );
+    }
+}

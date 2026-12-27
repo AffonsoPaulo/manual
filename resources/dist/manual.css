@@ -1,8 +1,5 @@
 /*
- * affonsopaulo/manual — publishable compiled stylesheet
- * Host applications may override these rules after publishing this file.
- *
- * Syntax highlighting theme for highlight.php (hljs) — Atom One Dark inspired,
+ * affonsopaulo/manual — syntax highlighting theme for highlight.php (hljs) — Atom One Dark inspired,
  * warm-adjusted to complement the package's charcoal code background (#111827).
  */
 
@@ -15,14 +12,13 @@
 /* ── Comments & quotes ─────────────────────────────────────────────────────── */
 .hljs-comment,
 .hljs-quote {
-    color: #5c6370;
+    color: #8b95a5;
     font-style: italic;
 }
 
 /* ── Keywords & tags ───────────────────────────────────────────────────────── */
 .hljs-keyword,
 .hljs-selector-tag,
-.hljs-addition,
 .hljs-doctag,
 .hljs-formula {
     color: #c678dd;
@@ -45,6 +41,7 @@
 
 /* ── Strings, regexps, additions ───────────────────────────────────────────── */
 .hljs-string,
+.hljs-addition,
 .hljs-regexp,
 .hljs-attribute,
 .hljs-meta .hljs-string {

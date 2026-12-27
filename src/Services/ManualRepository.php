@@ -11,10 +11,13 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\BreadcrumbItem;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
+use ServeraCloud\Manual\Data\DocumentError;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Data\NavigationNode;
 use ServeraCloud\Manual\Data\RenderedManualPage;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
+use ServeraCloud\Manual\Exceptions\ManualException;
+use ServeraCloud\Manual\Support\ManualText;
 
 final class ManualRepository {
     public function __construct(
@@ -50,7 +53,39 @@ final class ManualRepository {
             next: $this->linkPayload($manifest->nextVisibleDocument($document)),
             siteTitle: (string) $this->config->get('manual.site_title', 'Documentation'),
             searchEndpoint: $this->searchEndpointUrl(),
+            children: $document->isIndex ? $this->sectionPages($manifest, $document) : [],
+            editUrl: $this->editUrl($document),
+            problems: $this->problems($manifest),
         );
+    }
+
+    /**
+     * What the screens without a document need.
+     *
+     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>}
+     */
+    public function layout(): array {
+        try {
+            $manifest = $this->scanner->scan();
+        } catch (ManualException) {
+            $manifest = null; // Strict mode with an invalid document: there is nothing to navigate.
+        }
+
+        return [
+            'siteTitle' => (string) $this->config->get('manual.site_title', 'Documentation'),
+            'navigation' => $manifest === null ? [] : $this->navigation($manifest, null),
+            'searchEndpoint' => ($manifest->visibleDocuments ?? []) === [] ? null : $this->searchEndpointUrl(),
+            'problems' => $manifest === null ? [] : $this->problems($manifest),
+        ];
+    }
+
+    /**
+     * Where to send visitors of a manual without a root index.md.
+     */
+    public function firstPageUrl(): ?string {
+        $document = $this->scanner->scan()->visibleDocuments[0] ?? null;
+
+        return $document === null ? null : $this->documentUrl($document->routePath);
     }
 
     /**
@@ -65,10 +100,10 @@ final class ManualRepository {
     /**
      * Validates every document and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, errors: list<DocumentError>}
      */
     public function build(): array {
-        $manifest = $this->scanner->scanPortable(strict: true);
+        $manifest = $this->scanner->scanPortable(strict: false);
         $brokenLinks = [];
 
         foreach ($manifest->documents as $document) {
@@ -84,6 +119,7 @@ final class ManualRepository {
             'cached_pages' => count($manifest->documents),
             'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
             'broken_links' => array_filter($brokenLinks),
+            'errors' => $manifest->errors,
         ];
     }
 
@@ -94,7 +130,7 @@ final class ManualRepository {
     /**
      * @return list<array<string, mixed>>
      */
-    private function navigation(ManualManifest $manifest, DocumentDescriptor $current): array {
+    private function navigation(ManualManifest $manifest, ?DocumentDescriptor $current): array {
         $home = $manifest->navigationRoot->visibleIndex();
 
         return [
@@ -106,14 +142,14 @@ final class ManualRepository {
     /**
      * @return list<array<string, mixed>>
      */
-    private function sectionChildren(NavigationNode $node, DocumentDescriptor $current): array {
+    private function sectionChildren(NavigationNode $node, ?DocumentDescriptor $current): array {
         return array_map(function (DocumentDescriptor|NavigationNode $entry) use ($current): array {
             if ($entry instanceof DocumentDescriptor) {
                 return $this->documentNavigationItem($entry, $current);
             }
 
             $children = $this->sectionChildren($entry, $current);
-            $expanded = str_starts_with($current->sourceDirectoryPath() . '/', $entry->path . '/');
+            $expanded = $current !== null && str_starts_with($current->sourceDirectoryPath() . '/', $entry->path . '/');
             $index = $entry->visibleIndex();
 
             return $index !== null
@@ -134,14 +170,14 @@ final class ManualRepository {
      */
     private function documentNavigationItem(
         DocumentDescriptor $document,
-        DocumentDescriptor $current,
+        ?DocumentDescriptor $current,
         array $children = [],
         bool $expanded = false,
     ): array {
         return [
             'label' => $document->title,
             'url' => $this->documentUrl($document->routePath),
-            'active' => $document->relativePath === $current->relativePath,
+            'active' => $document->relativePath === $current?->relativePath,
             'expanded' => $expanded,
             'children' => $children,
         ];
@@ -210,6 +246,7 @@ final class ManualRepository {
             $document->relativePath,
             (string) (int) $this->config->get('manual.images.enabled', true),
             (string) $this->config->get('manual.images.path', '_images'),
+            ManualText::locale(),
         );
 
         return $this->cache->remember($key, function () use ($document, $manifest): string {
@@ -240,6 +277,42 @@ final class ManualRepository {
         return route('manual.document', [
             'path' => $routePath === '' ? null : $routePath,
         ]);
+    }
+
+    /**
+     * @return list<array{title: string, description: string|null, url: string}>
+     */
+    private function sectionPages(ManualManifest $manifest, DocumentDescriptor $index): array {
+        $section = $manifest->navigationRoot->descendant($index->directorySegments);
+
+        return array_map(function (DocumentDescriptor|NavigationNode $entry): array {
+            $isSection = $entry instanceof NavigationNode;
+            // A section without an index page leads to its first page.
+            $target = $isSection ? $entry->visibleDocuments()[0] : $entry;
+
+            return [
+                'title' => $isSection ? $entry->label() : $entry->title,
+                'description' => $isSection ? $entry->visibleIndex()?->description : $entry->description,
+                'url' => $this->documentUrl($target->routePath),
+            ];
+        }, $section?->entries() ?? []);
+    }
+
+    /**
+     * @return list<DocumentError>
+     */
+    private function problems(ManualManifest $manifest): array {
+        return (bool) $this->config->get('app.debug', false) ? $manifest->errors : [];
+    }
+
+    private function editUrl(DocumentDescriptor $document): ?string {
+        $pattern = (string) $this->config->get('manual.edit_url', '');
+
+        return $pattern === '' ? null : str_replace(
+            '{path}',
+            implode('/', array_map(rawurlencode(...), explode('/', $document->relativePath))),
+            $pattern,
+        );
     }
 
     private function searchEndpointUrl(): ?string {

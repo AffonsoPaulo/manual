@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ServeraCloud\Manual\Console\BuildManualCommand;
 use ServeraCloud\Manual\Console\ClearManualCommand;
+use ServeraCloud\Manual\Console\InitDocCommand;
+use ServeraCloud\Manual\Console\MakeDocCommand;
+use ServeraCloud\Manual\Http\Controllers\AssetController;
 use ServeraCloud\Manual\Http\Controllers\DocumentController;
 use ServeraCloud\Manual\Http\Controllers\ImageController;
 use ServeraCloud\Manual\Http\Controllers\SearchIndexController;
@@ -22,19 +25,20 @@ use ServeraCloud\Manual\Services\FrontMatterParser;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Services\MarkdownEngine;
 use ServeraCloud\Manual\Services\MarkdownHelperResolver;
 use ServeraCloud\Manual\Services\MarkdownRenderer;
 use ServeraCloud\Manual\Services\PortableUrls;
 use ServeraCloud\Manual\Services\SearchIndexer;
-use ServeraCloud\Manual\Console\InitDocCommand;
-use ServeraCloud\Manual\Console\MakeDocCommand;
+use ServeraCloud\Manual\Support\ManualAssets;
 
 final class ManualServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->mergeConfigFrom($this->packagePath('config/manual.php'), 'manual');
 
         $this->app->singleton(FrontMatterParser::class, fn(): FrontMatterParser => new FrontMatterParser());
-        $this->app->singleton(ContentMetadataExtractor::class, fn(): ContentMetadataExtractor => new ContentMetadataExtractor());
+        $this->app->singleton(MarkdownEngine::class);
+        $this->app->singleton(ContentMetadataExtractor::class);
         $this->app->singleton(ManualPathResolver::class, function (): ManualPathResolver {
             return new ManualPathResolver(
                 config: $this->app->make(ConfigRepository::class),
@@ -61,7 +65,7 @@ final class ManualServiceProvider extends ServiceProvider {
             );
         });
 
-        $this->app->singleton(MarkdownRenderer::class, fn(): MarkdownRenderer => new MarkdownRenderer());
+        $this->app->singleton(MarkdownRenderer::class);
 
         $this->app->singleton(MarkdownHelperResolver::class, function (): MarkdownHelperResolver {
             return new MarkdownHelperResolver(
@@ -109,6 +113,10 @@ final class ManualServiceProvider extends ServiceProvider {
         ], 'manual-lang');
 
         $this->publishes([
+            $this->packagePath('src/Console/stubs/make-doc.md') => base_path('stubs/manual/make-doc.md'),
+        ], 'manual-stubs');
+
+        $this->publishes([
             $this->packagePath('resources/dist') => public_path('vendor/manual'),
         ], 'manual-assets');
 
@@ -132,13 +140,18 @@ final class ManualServiceProvider extends ServiceProvider {
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
         $imagesEnabled = (bool) config('manual.images.enabled', true);
         $imagesPath = trim((string) config('manual.images.path', '_images'), '/\\');
-        $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico']);
+        $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']);
 
         if ($imagesPath === '' || $this->isAbsolutePath($imagesPath)) {
             $imagesPath = '_images';
         }
 
         $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
+
+        // Public files of the package itself: no session, no authentication.
+        Route::get(ltrim($prefix . '/_manual/assets/{file}', '/'), AssetController::class)
+            ->where('file', ManualAssets::FILE_PATTERN)
+            ->name('manual.asset');
 
         Route::middleware((array) config('manual.middleware', ['web']))
             ->as('manual.')

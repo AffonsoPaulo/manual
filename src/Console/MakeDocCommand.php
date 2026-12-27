@@ -5,145 +5,140 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
+use Illuminate\Contracts\Console\PromptsForMissingInput;
+use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\ResolvedDocumentPath;
 use ServeraCloud\Manual\Exceptions\DocumentAlreadyExistsException;
-use ServeraCloud\Manual\Exceptions\DocumentStubNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
+use ServeraCloud\Manual\Services\DocumentScanner;
+use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
+use ServeraCloud\Manual\Support\ManualText;
 use Symfony\Component\Yaml\Yaml;
-use Throwable;
 
-final class MakeDocCommand extends Command {
+final class MakeDocCommand extends Command implements PromptsForMissingInput {
     protected $aliases = ['make:manual'];
 
     protected $signature = 'manual:make
-        {name : Relative document path inside manual.source_path}
-        {--title= : The page title written to front matter and the H1 heading}
-        {--slug= : The slug front matter value}
-        {--url= : The url front matter value}
-        {--order= : The order front matter value}
-        {--description= : The description front matter value}
-        {--key= : The key front matter value}
-        {--hidden : Mark the generated document as hidden}
+        {name : Path inside manual.source_path, or the title of the page, e.g. "guides/First steps"}
+        {--title= : The page title}
+        {--slug= : Replace the last segment of the URL}
+        {--url= : Replace the whole URL path}
+        {--order= : Position in the navigation}
+        {--description= : One-line summary shown on the page and in the search}
+        {--key= : Stable identifier for the doc() helper}
+        {--hidden : Leave the page out of the navigation and the search}
         {--force : Overwrite the document if it already exists}';
 
-    protected $description = 'Create a new Markdown document inside the manual source directory.';
+    protected $description = 'Create a page of the manual.';
 
-    public function handle(Filesystem $files, ManualPathResolver $paths): int {
-        $target = null;
-
+    public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
-            $target = $paths->resolveDocumentPath((string) $this->argument('name'));
-            $existingFile = $files->exists($target->absolutePath);
+            [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
+            $target = $paths->resolveDocumentPath($name);
+            $exists = $writer->exists($target->absolutePath);
 
-            if (is_dir($target->absolutePath)) {
-                throw new UnwritableDocumentException(sprintf(
-                    'The target manual path "%s" is a directory.',
-                    $target->absolutePath,
-                ));
-            }
-
-            if ($existingFile && ! $this->option('force')) {
+            if ($exists && ! $this->option('force')) {
                 throw new DocumentAlreadyExistsException(sprintf(
                     'The manual document "%s" already exists. Use --force to overwrite it.',
                     $target->relativePath,
                 ));
             }
 
-            $contents = $this->buildDocumentContents($files, $target);
-            $this->writeFile($files, $target->absolutePath, $contents);
+            $writer->write($target->absolutePath, $this->contents(
+                $writer->stub('make-doc.md'),
+                $this->textOption('title') ?? $title ?? $this->defaultTitle($target),
+            ));
         } catch (ManualException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info(sprintf(
-            'Manual document %s: %s',
-            $existingFile ? 'overwritten' : 'created',
-            $target->absolutePath,
-        ));
+        $this->info(sprintf('Manual document %s: %s', $exists ? 'overwritten' : 'created', $target->absolutePath));
+
+        return $this->reportUrl($scanner, $target);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    protected function promptForMissingArgumentsUsing(): array {
+        return ['name' => ['What is the path or title of the page?', 'E.g. guides/First steps']];
+    }
+
+    /**
+     * A name written as a title becomes a clean file name: "guides/First steps" creates guides/first-steps.md.
+     *
+     * @return array{string, string|null}
+     */
+    private function fileNameAndTitle(string $name): array {
+        if (! preg_match('~^(.*?)([^/\\\\]+?)(?:\.md)?$~isu', trim($name), $matches)
+            || ! preg_match('/\s|[^\x00-\x7F]/', $matches[2])) {
+            return [$name, null];
+        }
+
+        $slug = Str::slug($matches[2]);
+
+        return $slug === '' ? [$name, null] : [$matches[1] . $slug, trim($matches[2])];
+    }
+
+    private function defaultTitle(ResolvedDocumentPath $target): string {
+        return $target->isIndex && $target->directorySegments === [] ? ManualText::get('stub.home') : $target->suggestedTitle();
+    }
+
+    private function contents(string $stub, string $title): string {
+        $title = trim((string) preg_replace('/\s+/u', ' ', $title));
+
+        $frontMatter = array_filter([
+            // The heading below is enough, unless Markdown would change the title.
+            'title' => preg_match('/[\\\\`*_\[\]<>&#|~{}]/', $title) ? $title : null,
+            'description' => $this->textOption('description'),
+            'order' => $this->orderOption(),
+            'slug' => $this->textOption('slug'),
+            'url' => $this->textOption('url'),
+            'key' => $this->textOption('key'),
+            'hidden' => $this->option('hidden') ? true : null,
+        ], fn(mixed $value): bool => $value !== null);
+
+        $lines = array_filter([
+            $frontMatter === [] ? null : trim(Yaml::dump($frontMatter, 10, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK)),
+            isset($frontMatter['description']) ? null : '# description: ' . ManualText::get('stub.description'),
+            isset($frontMatter['order']) ? null : '# order: 1',
+        ]);
+
+        return strtr($stub, [
+            '{{ front_matter }}' => implode("\n", $lines),
+            '{{ title }}' => $title,
+            '{{ content }}' => ManualText::get('stub.content'),
+        ]);
+    }
+
+    /**
+     * Reads the manual back, so the author knows at once whether the page really works.
+     */
+    private function reportUrl(DocumentScanner $scanner, ResolvedDocumentPath $target): int {
+        $manifest = $scanner->scanPortable(strict: false);
+
+        foreach ($manifest->errors as $error) {
+            if ($error->relativePath === $target->relativePath) {
+                $this->error($error->message);
+
+                return self::FAILURE;
+            }
+        }
+
+        $document = $manifest->documentForRelativePath($target->relativePath);
+
+        if ($document !== null) {
+            $this->line('See it at ' . route('manual.document', ['path' => $document->routePath === '' ? null : $document->routePath]));
+        }
 
         return self::SUCCESS;
     }
 
-    private function buildDocumentContents(Filesystem $files, ResolvedDocumentPath $target): string {
-        $stubPath = __DIR__ . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR . 'make-doc.md';
-
-        if (! $files->exists($stubPath)) {
-            throw new DocumentStubNotFoundException('The manual document stub "make-doc.md" could not be found.');
-        }
-
-        $title = $this->resolvedTitle($target);
-        $frontMatter = [
-            'title' => $title,
-        ];
-
-        $commentedExamples = [];
-
-        if (($slug = $this->optionalStringOption('slug')) !== null) {
-            $frontMatter['slug'] = $slug;
-        } else {
-            $commentedExamples[] = '# slug: my-slug';
-        }
-
-        if (($url = $this->optionalStringOption('url')) !== null) {
-            $frontMatter['url'] = $url;
-        } else {
-            $commentedExamples[] = '# url: custom/path';
-        }
-
-        if (($order = $this->resolvedOrder()) !== null) {
-            $frontMatter['order'] = $order;
-        } else {
-            $commentedExamples[] = '# order: 1';
-        }
-
-        if (($description = $this->optionalStringOption('description')) !== null) {
-            $frontMatter['description'] = $description;
-        } else {
-            $commentedExamples[] = '# description: Short description shown in search results.';
-        }
-
-        if (($docKey = $this->optionalStringOption('key')) !== null) {
-            $frontMatter['key'] = $docKey;
-        } else {
-            $commentedExamples[] = '# key: my.doc.key';
-        }
-
-        if ((bool) $this->option('hidden')) {
-            $frontMatter['hidden'] = true;
-        } else {
-            $commentedExamples[] = '# hidden: false';
-        }
-
-        $frontMatterYaml = trim(Yaml::dump($frontMatter, 10, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK));
-        $frontMatterBlock = implode("\n", array_filter([$frontMatterYaml, ...$commentedExamples]));
-
-        return str_replace(
-            ['{{ front_matter }}', '{{ title }}'],
-            [$frontMatterBlock, $this->headingTitle($title)],
-            $files->get($stubPath),
-        );
-    }
-
-    private function resolvedTitle(ResolvedDocumentPath $target): string {
-        $title = $this->optionalStringOption('title');
-
-        if ($title !== null) {
-            return $title;
-        }
-
-        return $target->suggestedTitle();
-    }
-
-    private function headingTitle(string $title): string {
-        return trim((string) preg_replace('/\s+/u', ' ', $title)) ?: 'Untitled';
-    }
-
-    private function optionalStringOption(string $name): ?string {
+    private function textOption(string $name): ?string {
         $value = $this->option($name);
 
         if (! is_string($value)) {
@@ -151,69 +146,23 @@ final class MakeDocCommand extends Command {
         }
 
         if (str_contains($value, "\0")) {
-            throw new UnwritableDocumentException(sprintf(
-                'The "--%s" option cannot contain null bytes.',
-                $name,
-            ));
+            throw new UnwritableDocumentException(sprintf('The "--%s" option cannot contain null bytes.', $name));
         }
 
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
+        return trim($value) === '' ? null : trim($value);
     }
 
-    private function resolvedOrder(): ?int {
-        $order = $this->option('order');
+    private function orderOption(): ?int {
+        $order = $this->textOption('order');
 
-        if ($order === null || $order === '') {
+        if ($order === null) {
             return null;
         }
 
-        if (! is_string($order) || ! preg_match('/^-?\d+$/', $order)) {
+        if (! preg_match('/^-?\d+$/', $order)) {
             throw new UnwritableDocumentException('The "--order" option must be an integer.');
         }
 
         return (int) $order;
-    }
-
-    private function writeFile(Filesystem $files, string $path, string $contents): void {
-        if (is_dir($path)) {
-            throw new UnwritableDocumentException(sprintf(
-                'The target manual path "%s" is a directory.',
-                $path,
-            ));
-        }
-
-        try {
-            $files->ensureDirectoryExists(dirname($path));
-        } catch (Throwable $exception) {
-            throw new UnwritableDocumentException(sprintf(
-                'The directory "%s" could not be created.',
-                dirname($path),
-            ), previous: $exception);
-        }
-
-        if (! is_dir(dirname($path)) || ! is_writable(dirname($path))) {
-            throw new UnwritableDocumentException(sprintf(
-                'The directory "%s" is not writable.',
-                dirname($path),
-            ));
-        }
-
-        try {
-            $written = $files->put($path, $contents);
-        } catch (Throwable $exception) {
-            throw new UnwritableDocumentException(sprintf(
-                'The manual document "%s" could not be written.',
-                $path,
-            ), previous: $exception);
-        }
-
-        if ($written === false) {
-            throw new UnwritableDocumentException(sprintf(
-                'The manual document "%s" could not be written.',
-                $path,
-            ));
-        }
     }
 }
