@@ -56,23 +56,4 @@ final class ManualCacheTest extends TestCase
 
         $this->assertSame(0, $result);
     }
-
-    public function test_remember_recomputes_when_cached_value_is_an_incomplete_class(): void
-    {
-        $cache = app(ManualCache::class);
-        $key = $cache->key('manifest', 'legacy-cache');
-
-        cache()->store('array')->put($key, unserialize('O:10:"GhostClass":0:{}'), 3600);
-
-        $calls = 0;
-        $value = $cache->remember($key, function () use (&$calls): array {
-            $calls++;
-
-            return ['rebuilt' => true];
-        });
-
-        $this->assertSame(['rebuilt' => true], $value);
-        $this->assertSame(1, $calls);
-        $this->assertSame(['rebuilt' => true], cache()->store('array')->get($key));
-    }
 }

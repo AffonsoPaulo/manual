@@ -11,7 +11,7 @@
 
         <header class="manual-page-header" @if ($page->titleAnchor()) id="{{ $page->titleAnchor() }}" @endif>
             <h1>{{ $document->title }}</h1>
-            @if ($document->description)
+            @if ($document->description !== null)
             <p class="manual-meta">{{ $document->description }}</p>
             @endif
         </header>

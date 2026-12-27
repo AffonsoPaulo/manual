@@ -38,7 +38,6 @@ Open `/manual`. That is all: styles, scripts and fonts are served by the package
 - [Configuration](#configuration)
 - [Customization](#customization)
 - [Cache and deploy](#cache-and-deploy)
-- [Updating from 1.x](#updating-from-1x)
 
 ## Writing pages
 
@@ -81,7 +80,7 @@ order: 2
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `title`       | Page title. Falls back to the first `# heading`, then to the file name.                                                       |
 | `description` | One-line summary shown below the title, in the search and in the list of pages of the section.                                |
-| `order`       | Position in the navigation. Pages without it come after, in alphabetical order, with "Step 2" before "Step 10".                 |
+| `order`       | Position in the navigation. Falls back to the two digits before the file name. Pages without either come after, in alphabetical order, with "Step 2" before "Step 10".                 |
 | `hidden`      | `true` removes the page from the navigation and the search. Anyone with the address can still open it.                        |
 | `slug`        | Replaces the last segment of the URL: `guides/installation.md` with `slug: setup` becomes `/manual/guides/setup`.             |
 | `url`         | Replaces the whole path of the URL: `url: reference/install` becomes `/manual/reference/install`.                             |
@@ -101,7 +100,8 @@ docs/manual
 ```
 
 - `index.md` is the page of its folder. If it has only a title, it lists the pages of the section.
-- To order a section, set `order` in its `index.md`.
+- To order pages and sections, start the name with two digits: `01-install.md`, `02-guides/`. The number does not appear in the address or in the menu, and links may leave it out.
+- `order` does the same without renaming the file, and wins over the number. For a section, set it in its `index.md`.
 - A folder without `index.md` still becomes a section, without a page of its own.
 - Without a root `index.md`, the manual opens on its first page.
 
@@ -138,7 +138,7 @@ Helpers write addresses that depend on the application. They are ignored inside 
 
 The search box opens with `Ctrl K` (`⌘ K` on a Mac). It ignores case and accents, and ranks page titles first, then section titles, descriptions and content. The start of a word comes before the middle of one.
 
-It reads a JSON index at `/manual/_manual/search.json`, which you can use for your own integrations. Each document has `title`, `description`, `headings`, `sections` (`title` and `anchor`), `excerpt`, `content`, `path` and `url`. Hidden pages are left out.
+It reads a JSON index at `/manual/_manual/search.json`, which you can use for your own integrations. Each document has `title`, `description`, `sections` (`title` and `anchor`), `content`, `path` and `url`. Hidden pages are left out.
 
 ## Commands
 
@@ -223,14 +223,6 @@ Add the build to your deploy, to warm the cache and stop when a page is invalid:
 ```bash
 php artisan manual:build
 ```
-
-## Updating from 1.x
-
-- **Assets** no longer need to be published. Unless you keep views published from 1.x, delete `public/vendor/manual`, or publish again with `--force` if you want the web server to deliver them.
-- **Published views** from 1.x keep working as long as all of them, and `public/vendor/manual`, stay in place. To get the new interface, delete both folders and publish only what you need to change.
-- **Invalid pages** no longer take the whole manual down. Set `strict` to `true` for the previous behavior.
-- **`manual:init`** creates a short starter. Use `--reference` for the previous pages.
-- **The interface** is in Brazilian Portuguese by default. Set `MANUAL_LOCALE=en` for English.
 
 ## License
 

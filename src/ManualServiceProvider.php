@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual;
 
-use Illuminate\Contracts\Cache\Factory as CacheFactory;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Routing\Router;
-use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ServeraCloud\Manual\Console\BuildManualCommand;
@@ -36,64 +31,23 @@ final class ManualServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->mergeConfigFrom($this->packagePath('config/manual.php'), 'manual');
 
-        $this->app->singleton(FrontMatterParser::class, fn(): FrontMatterParser => new FrontMatterParser());
-        $this->app->singleton(MarkdownEngine::class);
-        $this->app->singleton(ContentMetadataExtractor::class);
-        $this->app->singleton(ManualPathResolver::class, function (): ManualPathResolver {
-            return new ManualPathResolver(
-                config: $this->app->make(ConfigRepository::class),
-            );
-        });
-
-        $this->app->singleton(DocumentScanner::class, function (): DocumentScanner {
-            return new DocumentScanner(
-                files: $this->app->make(Filesystem::class),
-                config: $this->app->make(ConfigRepository::class),
-                pathResolver: $this->app->make(ManualPathResolver::class),
-                frontMatterParser: $this->app->make(FrontMatterParser::class),
-                contentMetadataExtractor: $this->app->make(ContentMetadataExtractor::class),
-                markdownHelperResolver: $this->app->make(MarkdownHelperResolver::class),
-                cache: $this->app->make(ManualCache::class),
-                portableUrls: $this->app->make(PortableUrls::class),
-            );
-        });
-
-        $this->app->singleton(PortableUrls::class, function (): PortableUrls {
-            return new PortableUrls(
-                urlGenerator: $this->app->make(UrlGenerator::class),
-            );
-        });
-
-        $this->app->singleton(MarkdownRenderer::class);
-
-        $this->app->singleton(MarkdownHelperResolver::class, function (): MarkdownHelperResolver {
-            return new MarkdownHelperResolver(
-                router: $this->app->make(Router::class),
-                urlGenerator: $this->app->make(UrlGenerator::class),
-                portableUrls: $this->app->make(PortableUrls::class),
-                markdown: $this->app->make(MarkdownEngine::class),
-            );
-        });
-
-        $this->app->singleton(ManualCache::class, function (): ManualCache {
-            return new ManualCache(
-                cacheFactory: $this->app->make(CacheFactory::class),
-                config: $this->app->make(ConfigRepository::class),
-            );
-        });
-
-        $this->app->singleton(SearchIndexer::class, fn(): SearchIndexer => new SearchIndexer());
-
-        $this->app->singleton(ManualRepository::class, function (): ManualRepository {
-            return new ManualRepository(
-                scanner: $this->app->make(DocumentScanner::class),
-                renderer: $this->app->make(MarkdownRenderer::class),
-                cache: $this->app->make(ManualCache::class),
-                searchIndexer: $this->app->make(SearchIndexer::class),
-                portableUrls: $this->app->make(PortableUrls::class),
-                config: $this->app->make(ConfigRepository::class),
-            );
-        });
+        // Built by the container that asks for them. Under Octane that is the one of the current request,
+        // with its own configuration and addresses.
+        foreach ([
+            FrontMatterParser::class,
+            MarkdownEngine::class,
+            ContentMetadataExtractor::class,
+            ManualPathResolver::class,
+            DocumentScanner::class,
+            PortableUrls::class,
+            MarkdownRenderer::class,
+            MarkdownHelperResolver::class,
+            ManualCache::class,
+            SearchIndexer::class,
+            ManualRepository::class,
+        ] as $service) {
+            $this->app->singleton($service);
+        }
     }
 
     public function boot(): void {
@@ -139,7 +93,8 @@ final class ManualServiceProvider extends ServiceProvider {
         $searchEnabled = (bool) config('manual.search.enabled', true);
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
         $imagesEnabled = (bool) config('manual.images.enabled', true);
-        $imagesPath = $this->app->make(ManualPathResolver::class)->imagesFolder();
+        // Not make(): the shared instance would keep the configuration of the boot for every request of Octane.
+        $imagesPath = $this->app->build(ManualPathResolver::class)->imagesFolder();
         $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']);
 
         $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';

@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Tests\Feature;
 
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
@@ -256,6 +257,36 @@ final class ResilienceTest extends TestCase {
         Route::get('com-nome', fn(): string => '')->name('com-nome');
         Route::getRoutes()->refreshNameLookups();
         $this->assertNotSame($before, $fingerprint());
+    }
+
+    /**
+     * Octane serves each request with a copy of the application.
+     */
+    public function test_services_follow_the_application_of_the_request(): void {
+        $this->writeDoc('a.md', '# A');
+        $worker = Container::getInstance();
+        $request = clone $worker;
+        $config = clone $worker->make('config');
+        $config->set('manual.source_path', $this->docsPath . '/other');
+        $request->instance('config', $config);
+        $request->instance('url', $urls = clone $worker->make('url'));
+        $urls->useOrigin('http://tenant.example');
+        $this->files->ensureDirectoryExists($this->docsPath . '/other');
+        $this->writeDoc('other/b.md', "# B\n\n[C](c.md)");
+        $this->writeDoc('other/c.md', '# C');
+
+        $request->instance('app', $request);
+        Container::setInstance($request);
+
+        try {
+            $page = $request->make(ManualRepository::class)->page('b');
+        } finally {
+            Container::setInstance($worker);
+        }
+
+        $this->assertSame('B', $page->document->title);
+        $this->assertStringContainsString('http://tenant.example/manual/c', $page->html);
+        $this->assertSame('A', $worker->make(ManualRepository::class)->page('a')->document->title);
     }
 
     public function test_build_reports_images_that_cannot_be_served(): void {

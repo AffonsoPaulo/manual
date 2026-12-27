@@ -39,17 +39,6 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         return implode('/', $this->directorySegments);
     }
 
-    /**
-     * @return list<string>
-     */
-    public function sourcePathSegments(): array {
-        if ($this->isIndex) {
-            return $this->directorySegments;
-        }
-
-        return [...$this->directorySegments, $this->basename];
-    }
-
     public function fallbackLabel(): string {
         if ($this->isIndex && $this->directorySegments !== []) {
             return FileLabel::of($this->directorySegments[count($this->directorySegments) - 1]);

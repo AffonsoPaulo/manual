@@ -89,7 +89,7 @@
                 .then(function (payload) {
                     index = payload.documents.map(function (item) {
                         item.title = compose(item.title);
-                        item.excerpt = compose(item.excerpt);
+                        item.description = compose(item.description || '');
                         item.content = compose(item.content);
 
                         return {
@@ -181,7 +181,7 @@
                 });
             }
 
-            if (position === -1) { return entry.item.excerpt || ''; }
+            if (position === -1) { return (entry.item.description || entry.item.content).slice(0, 220); }
 
             var start = Math.max(0, position - 40);
             if (start > 0) { start = entry.item.content.indexOf(' ', start) + 1 || position; }

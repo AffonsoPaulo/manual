@@ -17,7 +17,7 @@ final class ManualCache {
     /**
      * Bump whenever the shape of a cached payload changes.
      */
-    private const string FORMAT = '5';
+    private const string FORMAT = '6';
 
     public function __construct(
         private readonly CacheFactory $cacheFactory,
@@ -43,7 +43,7 @@ final class ManualCache {
             return $callback();
         }
 
-        if ($cached !== null && ! is_object($cached)) {
+        if ($cached !== null) {
             return $cached;
         }
 

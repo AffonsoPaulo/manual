@@ -3,7 +3,7 @@
     <li>
         <a href="{{ $child['url'] }}">
             <strong>{{ $child['title'] }}</strong>
-            @if ($child['description'])
+            @if ($child['description'] !== null)
             <span>{{ $child['description'] }}</span>
             @endif
         </a>

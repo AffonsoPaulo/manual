@@ -37,9 +37,7 @@ Each entry in the `documents` array contains:
 |---|---|
 | `title` | The document title (resolved from front matter, H1, or filename). |
 | `description` | The `description` front matter value, or `null` if not set. |
-| `headings` | An array of all heading texts in the document (H1–H6). |
-| `sections` | The same headings as objects with `title` and `anchor`, to link straight to the section. |
-| `excerpt` | The first 220 characters of the description, or the page's plain text if no description is set. |
+| `sections` | The headings of the document (H1–H6), as objects with `title` and `anchor`, to link straight to the section. |
 | `content` | The full plain text content of the document (Markdown stripped, code blocks included). |
 | `path` | The route path relative to the prefix (e.g. `guides/front-matter`). |
 | `url` | The absolute URL of the document. |
@@ -55,9 +53,7 @@ The response envelope also includes a `generated_at` ISO 8601 timestamp.
     {
       "title": "Front Matter",
       "description": "Reference for every YAML front matter field.",
-      "headings": ["Front Matter", "title", "slug", "url", "order"],
       "sections": [{ "title": "slug", "anchor": "slug" }],
-      "excerpt": "Reference for every YAML front matter field.",
       "content": "Front matter is an optional YAML block ...",
       "path": "guides/front-matter",
       "url": "https://example.com/manual/guides/front-matter"

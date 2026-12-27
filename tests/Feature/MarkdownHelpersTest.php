@@ -50,7 +50,7 @@ MD);
         $this->assertSame('Links', $documents['Links']['title']);
         $this->assertStringContainsString($loginUrl, $documents['Links']['content']);
         $this->assertStringNotContainsString('{{ route(', $documents['Links']['content']);
-        $this->assertContains('Portal ' . $loginUrl, $documents['Links']['headings']);
+        $this->assertContains('Portal ' . $loginUrl, array_column($documents['Links']['sections'], 'title'));
     }
 
     public function test_doc_public_helper_resolves_public_document_path(): void {
