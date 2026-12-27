@@ -136,7 +136,7 @@ Helpers write addresses that depend on the application. They are ignored inside 
 
 ## Search
 
-The search box opens with `Ctrl K` (`⌘ K` on a Mac). It ignores case and accents, and ranks page titles first, then section titles, descriptions and content. Whole words come before parts of words.
+The search box opens with `Ctrl K` (`⌘ K` on a Mac). It ignores case and accents, and ranks page titles first, then section titles, descriptions and content. The start of a word comes before the middle of one.
 
 It reads a JSON index at `/manual/_manual/search.json`, which you can use for your own integrations. Each document has `title`, `description`, `headings`, `sections` (`title` and `anchor`), `excerpt`, `content`, `path` and `url`. Hidden pages are left out.
 

@@ -209,6 +209,21 @@ final class ResilienceTest extends TestCase {
         }
     }
 
+    public function test_a_formatted_host_reaches_every_address(): void {
+        url()->formatHostUsing(fn(string $root): string => str_replace('://', '://docs.', $root));
+        $this->writeImage('a.png');
+        $this->writeDoc('a.md', '# A');
+        $this->writeDoc('b.md', "# B\n\n[a](a.md) ![i](@image/a.png) [s]({{ route('manual.search') }})");
+
+        $html = (string) $this->get('http://site.test:8080/manual/b')->getContent();
+
+        foreach (['a', '_images/a.png', '_manual/search.json'] as $path) {
+            $this->assertStringContainsString('="http://docs.site.test:8080/manual/' . $path . '"', $html);
+        }
+
+        $this->assertStringNotContainsString('.invalid', $html);
+    }
+
     public function test_a_prefix_sent_by_the_visitor_is_not_markup(): void {
         $this->writeDoc('a.md', '# A');
         $this->writeDoc('b.md', "# B\n\n[a](a.md)");

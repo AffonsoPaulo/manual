@@ -50,9 +50,10 @@ final class PortableUrls {
         // The content is ready HTML, and a proxy may pass on any prefix sent by the visitor.
         $root = strtr($root, ['"' => '%22', "'" => '%27', '<' => '%3C', '>' => '%3E']);
 
+        // Only the host is replaced: URL::formatHostUsing() may have put a subdomain before it.
         $content = str_replace(
-            '//' . self::PLACEHOLDER_HOST,
-            (string) preg_replace('/^[a-z][a-z0-9+\-.]*:/i', '', $root),
+            self::PLACEHOLDER_HOST,
+            (string) preg_replace('~^[a-z][a-z0-9+\-.]*://~i', '', $root),
             $content,
         );
 

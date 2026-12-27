@@ -7,7 +7,7 @@ key: advanced.search
 
 # Search
 
-The search box opens with `Ctrl K` (`⌘ K` on a Mac). Every word must be found, ignoring case and accents. Matches in the page title come first, then section titles, descriptions and content, and whole words come before parts of words.
+The search box opens with `Ctrl K` (`⌘ K` on a Mac). Every word must be found, ignoring case and accents. Matches in the page title come first, then section titles, descriptions and content, and the start of a word comes before the middle of one.
 
 Manual exposes a JSON endpoint that you can use to power client-side full-text search. No search server or external service is required.
 

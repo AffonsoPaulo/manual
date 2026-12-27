@@ -13,7 +13,8 @@ final class FrontMatterParser {
     private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key'];
 
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
-        if (! preg_match('/\A(?:[ \t]*\R)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
+        // BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å".
+        if (! preg_match('/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
             return new ParsedFrontMatter([], $contents);
         }
 

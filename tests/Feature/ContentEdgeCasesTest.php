@@ -136,6 +136,10 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->assertTrue($this->document("\xEF\xBB\xBF---\nhidden: true\n---\n# Segredo")->hidden);
     }
 
+    public function test_letters_are_not_taken_for_line_breaks(): void {
+        $this->assertSame('Успех---', $this->document("---\ndescription: Успех---\n---\n# A")->description);
+    }
+
     public function test_blank_lines_before_the_front_matter_do_not_expose_a_hidden_page(): void {
         $document = $this->document("\n \n---\nhidden: true\n---\n# Segredo");
 
