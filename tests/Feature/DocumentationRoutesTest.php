@@ -123,30 +123,16 @@ MD);
             ->assertSee('<a href="http://localhost/manual/guide/advanced">Avançado</a>', false);
     }
 
-    public function test_runtime_returns_explicit_error_when_manual_is_invalid(): void {
-        config()->set('manual.strict', true);
+    public function test_an_invalid_page_explains_the_problem_and_leaves_the_others_working(): void {
         $this->writeDoc('index.md', "# Home\n");
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 
-        $this->get('/manual')
+        $this->get('/manual/broken')
             ->assertStatus(500)
-            ->assertSee('Erro ao carregar o manual')
+            ->assertSee('Esta página não pode ser exibida')
             ->assertSee('Invalid YAML front matter')
             ->assertSee('broken.md');
-    }
-
-    public function test_search_endpoint_returns_explicit_json_error_when_manual_is_invalid(): void {
-        config()->set('manual.strict', true);
-        $this->writeDoc('index.md', "# Home\n");
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
-
-        $response = $this->getJson('/manual/_manual/search.json')
-            ->assertStatus(500);
-
-        $message = $response->json('message');
-
-        $this->assertIsString($message);
-        $this->assertStringContainsString('Invalid YAML front matter', $message);
-        $this->assertStringContainsString('broken.md', $message);
+        $this->get('/manual')->assertOk();
+        $this->getJson('/manual/_manual/search.json')->assertOk()->assertJsonCount(1, 'documents');
     }
 }

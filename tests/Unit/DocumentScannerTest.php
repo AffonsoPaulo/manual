@@ -7,49 +7,47 @@ namespace ServeraCloud\Manual\Tests\Unit;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteNameException;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
+use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class DocumentScannerTest extends TestCase {
-    protected function setUp(): void {
-        parent::setUp();
+    /**
+     * @param  class-string<ManualException>  $type
+     */
+    private function assertInvalid(string $type, string $message = ''): void {
+        $errors = app(DocumentScanner::class)->scan()->errors;
 
-        config()->set('manual.strict', true);
+        $this->assertCount(1, $errors);
+        $this->assertSame($type, $errors[0]->type);
+        $this->assertStringContainsString($message, $errors[0]->message);
     }
 
-    public function test_it_throws_for_invalid_yaml_front_matter(): void {
+    public function test_it_reports_invalid_yaml_front_matter(): void {
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 
-        $this->expectException(InvalidFrontMatterException::class);
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(InvalidFrontMatterException::class);
     }
 
-    public function test_it_throws_for_duplicate_resolved_routes(): void {
+    public function test_it_reports_duplicate_resolved_routes(): void {
         $this->writeDoc('guide/intro.md', "# Intro");
         $this->writeDoc('guide/other.md', "---\nurl: guide/intro\n---\n# Outro");
 
-        $this->expectException(DuplicateRouteException::class);
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(DuplicateRouteException::class);
     }
 
-    public function test_it_throws_for_duplicate_route_names(): void {
+    public function test_it_reports_duplicate_route_names(): void {
         $this->writeDoc('guide/intro.md', "---\nkey: guia.intro\n---\n# Intro");
         $this->writeDoc('guide/other.md', "---\nkey: guia.intro\n---\n# Outro");
 
-        $this->expectException(DuplicateRouteNameException::class);
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(DuplicateRouteNameException::class);
     }
 
     public function test_it_validates_route_name_front_matter(): void {
         $this->writeDoc('guide/intro.md', "---\nkey:\n  nested: true\n---\n# Intro");
 
-        $this->expectException(InvalidFrontMatterException::class);
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(InvalidFrontMatterException::class);
     }
 
     public function test_it_extracts_title_from_first_heading_when_front_matter_is_missing(): void {
@@ -62,34 +60,25 @@ final class DocumentScannerTest extends TestCase {
         $this->assertSame('Guia Principal', $document->title);
     }
 
-    public function test_it_throws_for_empty_url_front_matter(): void {
+    public function test_it_reports_empty_url_front_matter(): void {
         $this->writeDoc('guide/intro.md', "---\nurl: \"\"\n---\n# Intro");
 
-        $this->expectException(InvalidFrontMatterException::class);
-        $this->expectExceptionMessageMatches('/"url"/');
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(InvalidFrontMatterException::class, '"url"');
     }
 
-    public function test_it_throws_for_url_that_normalizes_to_root(): void {
+    public function test_it_reports_url_that_normalizes_to_root(): void {
         $this->writeDoc('guide/intro.md', "---\nurl: /\n---\n# Intro");
 
-        $this->expectException(InvalidFrontMatterException::class);
-        $this->expectExceptionMessageMatches('/"url"/');
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(InvalidFrontMatterException::class, '"url"');
     }
 
-    public function test_it_throws_for_slug_with_path_separator(): void {
+    public function test_it_reports_slug_with_path_separator(): void {
         $this->writeDoc('guide/intro.md', "---\nslug: api/v2\n---\n# Intro");
 
-        $this->expectException(InvalidFrontMatterException::class);
-        $this->expectExceptionMessageMatches('/"slug"/');
-
-        app(DocumentScanner::class)->scan();
+        $this->assertInvalid(InvalidFrontMatterException::class, '"slug"');
     }
 
-    public function test_it_throws_for_unreadable_documents(): void {
+    public function test_it_reports_unreadable_documents(): void {
         $path = $this->docsPath . '/secret.md';
         $this->writeDoc('secret.md', "# Segredo");
 
@@ -104,10 +93,8 @@ final class DocumentScannerTest extends TestCase {
             $this->markTestSkipped('Filesystem keeps the file readable for the current user.');
         }
 
-        $this->expectException(UnreadableDocumentException::class);
-
         try {
-            app(DocumentScanner::class)->scan();
+            $this->assertInvalid(UnreadableDocumentException::class);
         } finally {
             chmod($path, 0644);
         }

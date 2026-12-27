@@ -34,11 +34,9 @@ return [
     'not_found_text_no_search' => 'O endereço pode ter mudado. Confira se ele foi digitado corretamente.',
 
     'error_tag' => 'Erro',
-    'error_title' => 'Erro ao carregar o manual',
-    'error_page_title' => 'Esta página não pode ser exibida',
+    'error_title' => 'Esta página não pode ser exibida',
     'error_debug' => 'Corrija o problema abaixo e recarregue a página. Estes detalhes só aparecem com app.debug ativo.',
     'error_public' => 'Tente de novo mais tarde. Se o problema continuar, avise quem cuida deste manual.',
-    'error_public_search' => 'O índice de busca do manual não pode ser carregado agora.',
     'problems' => ':count documento com problema ficou fora do manual|:count documentos com problema ficaram fora do manual',
 
     'empty_title' => 'O manual ainda não tem páginas',

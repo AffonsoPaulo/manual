@@ -34,11 +34,9 @@ return [
     'not_found_text_no_search' => 'The address may have changed. Check that it was typed correctly.',
 
     'error_tag' => 'Error',
-    'error_title' => 'The manual could not be loaded',
-    'error_page_title' => 'This page cannot be displayed',
+    'error_title' => 'This page cannot be displayed',
     'error_debug' => 'Fix the problem below and reload the page. These details are only visible while app.debug is on.',
     'error_public' => 'Try again later. If the problem continues, let the people in charge of this manual know.',
-    'error_public_search' => 'The search index of the manual cannot be loaded right now.',
     'problems' => ':count document with a problem was left out of the manual|:count documents with problems were left out of the manual',
 
     'empty_title' => 'The manual has no pages yet',

@@ -58,10 +58,6 @@ final class DocumentController extends Controller {
     }
 
     private function error(Request $request, ManualRepository $manual, ManualException $exception): Response {
-        if ((bool) config('manual.strict', false)) {
-            report($exception); // Otherwise the scanner already reported it, once per change.
-        }
-
         $debug = (bool) config('app.debug', false);
 
         if ($request->expectsJson()) {
@@ -72,8 +68,6 @@ final class DocumentController extends Controller {
             ...$manual->layout(),
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
             'homeUrl' => route('manual.document'),
-            // In strict mode one invalid document takes the whole manual down.
-            'wholeManual' => (bool) config('manual.strict', false),
             'debug' => $debug,
             'message' => $debug ? $exception->getMessage() : ManualText::get('error_public'),
         ], 500);

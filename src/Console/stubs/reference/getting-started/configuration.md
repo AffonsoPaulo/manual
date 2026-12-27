@@ -117,14 +117,6 @@ MANUAL_EDIT_URL=https://github.com/you/app/edit/main/docs/manual/{path}
 
 ---
 
-## `strict`
-
-**Default:** `env('MANUAL_STRICT', false)`
-
-When `false`, an invalid document is reported to the application log and left out, and the rest of the manual keeps working. When `true`, any invalid document makes the whole manual return an error. `manual:build` fails on invalid documents in both modes.
-
----
-
 ## `cache_store`
 
 **Default:** `env('MANUAL_CACHE_STORE')` (falls back to the application's default cache store)

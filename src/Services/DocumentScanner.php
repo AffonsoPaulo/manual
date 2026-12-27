@@ -43,11 +43,9 @@ final class DocumentScanner {
     /**
      * The manifest as cached, with URLs still bound to the portable placeholder host.
      *
-     * In strict mode the first invalid document throws. Otherwise invalid documents are
-     * reported, left out of the manual and listed in the manifest errors.
+     * Invalid documents are reported, left out of the manual and listed in the manifest errors.
      */
-    public function scanPortable(?bool $strict = null): ManualManifest {
-        $strict ??= (bool) $this->config->get('manual.strict', false);
+    public function scanPortable(): ManualManifest {
         $sourcePath = $this->sourcePath();
 
         if (! $this->files->isDirectory($sourcePath)) {
@@ -67,19 +65,14 @@ final class DocumentScanner {
         $signature = $this->signature($sourcePath, $markdownFiles);
         $payload = $this->cache->remember(
             $this->cache->key('manifest', $signature),
-            fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles, $strict),
+            fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles),
         );
-        $errors = array_map(DocumentError::fromArray(...), $payload['errors']);
-
-        if ($strict && $errors !== []) {
-            throw $errors[0]->toException();
-        }
 
         return ManualManifest::fromDocuments(
             $sourcePath,
             $signature,
             array_map(DocumentDescriptor::fromArray(...), $payload['documents']),
-            $errors,
+            array_map(DocumentError::fromArray(...), $payload['errors']),
         );
     }
 
@@ -95,18 +88,14 @@ final class DocumentScanner {
      * @param  list<SplFileInfo>  $markdownFiles
      * @return array{documents: list<array<string, mixed>>, errors: list<array<string, string|null>>}
      */
-    private function loadDocuments(string $sourcePath, string $signature, array $markdownFiles, bool $strict): array {
+    private function loadDocuments(string $sourcePath, string $signature, array $markdownFiles): array {
         /** @var array<string, DocumentDescriptor> $byRoute */
         $byRoute = [];
         /** @var array<string, DocumentDescriptor> $byKey */
         $byKey = [];
         $errors = [];
 
-        $fail = function (ManualException $exception, string $relativePath, ?string $routePath) use (&$errors, $strict): void {
-            if ($strict) {
-                throw $exception;
-            }
-
+        $fail = function (ManualException $exception, string $relativePath, ?string $routePath) use (&$errors): void {
             report($exception);
             $errors[] = new DocumentError($relativePath, $routePath, $exception::class, $exception->getMessage());
         };

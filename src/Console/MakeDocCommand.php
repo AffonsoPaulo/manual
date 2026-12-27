@@ -148,7 +148,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      * Reads the manual back, so the author knows at once whether the page really works.
      */
     private function reportUrl(DocumentScanner $scanner, ResolvedDocumentPath $target): int {
-        $manifest = $scanner->scanPortable(strict: false);
+        $manifest = $scanner->scanPortable();
 
         foreach ($manifest->errors as $error) {
             // When two pages clash, the error may belong to the other one, which leaves the manual.

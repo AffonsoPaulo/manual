@@ -69,10 +69,6 @@ return [
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'],
     ],
 
-    // When false, an invalid document is reported and left out instead of taking the whole manual down.
-    // "manual:build" always fails on invalid documents.
-    'strict' => env('MANUAL_STRICT', false),
-
     // null uses the default cache store of the application.
     'cache_store' => env('MANUAL_CACHE_STORE'),
 

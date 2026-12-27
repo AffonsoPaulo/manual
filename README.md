@@ -178,7 +178,6 @@ php artisan vendor:publish --tag=manual-config
 | `images.enabled`    | `true`                       | Turns image serving on or off                                                            |
 | `images.path`       | `'_images'`                  | Folder inside `source_path`                                                              |
 | `images.extensions` | `jpg`, `png`, `svg`…         | Extensions that can be served                                                            |
-| `strict`            | `MANUAL_STRICT` or `false`   | `true` makes one invalid page take the whole manual down                                 |
 | `cache_store`       | `MANUAL_CACHE_STORE`         | `null` uses the default store                                                            |
 | `cache_ttl`         | `3600`                       | Seconds. `null` never expires. `0` or less turns the cache off. Changes are always noticed |
 

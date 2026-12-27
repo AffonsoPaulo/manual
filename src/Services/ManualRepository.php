@@ -15,7 +15,6 @@ use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Data\NavigationNode;
 use ServeraCloud\Manual\Data\RenderedManualPage;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
-use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
@@ -66,17 +65,13 @@ final class ManualRepository {
      * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>}
      */
     public function layout(): array {
-        try {
-            $manifest = $this->scanner->scan();
-        } catch (ManualException) {
-            $manifest = null; // Strict mode with an invalid document: there is nothing to navigate.
-        }
+        $manifest = $this->scanner->scan();
 
         return [
             'siteTitle' => (string) $this->config->get('manual.site_title', 'Documentation'),
-            'navigation' => $manifest === null ? [] : $this->navigation($manifest, null),
-            'searchEndpoint' => ($manifest->visibleDocuments ?? []) === [] ? null : $this->searchEndpointUrl(),
-            'problems' => $manifest === null ? [] : $this->problems($manifest),
+            'navigation' => $this->navigation($manifest, null),
+            'searchEndpoint' => $manifest->visibleDocuments === [] ? null : $this->searchEndpointUrl(),
+            'problems' => $this->problems($manifest),
         ];
     }
 
@@ -104,7 +99,7 @@ final class ManualRepository {
      * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, errors: list<DocumentError>}
      */
     public function build(): array {
-        $manifest = $this->scanner->scanPortable(strict: false);
+        $manifest = $this->scanner->scanPortable();
         $brokenLinks = [];
         $missingImages = [];
         $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
