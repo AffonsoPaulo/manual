@@ -60,9 +60,9 @@ The title shown in the browser tab and on 404/500 error pages. By default it rea
 
 ## `locale`
 
-**Default:** `env('MANUAL_LOCALE', 'pt_BR')`
+**Default:** `env('MANUAL_LOCALE')`, that is, `null`
 
-The language of the interface: `pt_BR`, `en` or any translation published with the `manual-lang` tag. `null` follows the locale of the application.
+The language of the interface. `null` follows the locale of the application. Set `en`, `pt_BR` or any translation published with the `manual-lang` tag to use a language different from the application.
 
 ---
 

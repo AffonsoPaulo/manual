@@ -15,7 +15,7 @@ A Laravel package that turns a directory of Markdown files into a searchable doc
 
 Requires PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
 
-The interface and the first pages are in Brazilian Portuguese. For English, set `MANUAL_LOCALE=en` in `.env` before running `manual:init`.
+The interface and the first pages follow the language of Laravel (`APP_LOCALE`). English and Brazilian Portuguese are included, and you can [add others](#translations).
 
 ```bash
 composer require affonsopaulo/manual
@@ -161,7 +161,7 @@ php artisan vendor:publish --tag=manual-config
 | `route_prefix`      | `'manual'`                   | Base URL. An empty string serves the manual at the root, replacing `Route::fallback()`   |
 | `middleware`        | `['web']`                    | Applied to pages, images and search. Add `'auth'` to restrict the manual                 |
 | `site_title`        | `APP_NAME`                   | Title in the sidebar and in the browser tab                                              |
-| `locale`            | `MANUAL_LOCALE` or `'pt_BR'` | `'pt_BR'`, `'en'` or a published translation. `null` follows the application             |
+| `locale`            | `MANUAL_LOCALE` or `null`    | `null` follows the application. Set `'en'`, `'pt_BR'` or your own [translation](#translations) to fix it |
 | `links`             | `[]`                         | Links below the navigation: `'Label' => 'URL or path'`                                   |
 | `edit_url`          | `MANUAL_EDIT_URL`            | "Edit this page" link, e.g. `https://github.com/you/app/edit/main/docs/manual/{path}`    |
 | `theme.mode`        | `'auto'`                     | `auto` follows the system. `light` and `dark` set the initial theme                      |
@@ -213,6 +213,16 @@ To go further, publish what you want to change. **Keep only the files you edit**
 The bundled interface supports Chrome and Edge 123, Firefox 121, Safari 17.5 and later. Your own views and styles can support older browsers.
 
 Run `php artisan manual:init --reference` in a test application to read the complete reference.
+
+### Translations
+
+To add a language, or change any text, publish the texts and copy the folder `en` with the name of the language:
+
+```bash
+php artisan vendor:publish --tag=manual-lang
+```
+
+For Spanish, translate the values of `lang/vendor/manual/es/ui.php` and set `APP_LOCALE=es`. Texts left out appear in English. If your application changes the language for each visitor with `App::setLocale()`, the interface of the manual changes with it. The pages stay in the language you write them in.
 
 ## Cache and deploy
 

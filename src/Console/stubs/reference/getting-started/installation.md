@@ -26,9 +26,9 @@ The service provider is discovered automatically.
 php artisan manual:init
 ```
 
-The command creates a home page, a section and a page with Markdown examples, in the language set by `manual.locale`, and prints the address of the manual. Open it: the manual is live.
+The command creates a home page, a section and a page with Markdown examples, in the language of the application, and prints the address of the manual. Open it: the manual is live.
 
-For English, set `MANUAL_LOCALE=en` in `.env` before running it.
+The starter exists in English and Brazilian Portuguese. Set `MANUAL_LOCALE` in `.env` before running it to use a language different from `APP_LOCALE`.
 
 Existing files are skipped. Use `--force` to overwrite them, or `--reference` to create these reference pages instead of the short starter.
 

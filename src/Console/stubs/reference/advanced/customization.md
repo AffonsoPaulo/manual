@@ -107,7 +107,7 @@ Edit `stubs/manual/make-doc.md`. The placeholders are `{{ front_matter }}`, `{{ 
 
 ## Translating the interface
 
-The interface ships in Brazilian Portuguese (default) and English. Set `MANUAL_LOCALE=en` to switch, or publish the texts to change them or add a language:
+The interface follows the locale of the application and ships in English and Brazilian Portuguese. Set `MANUAL_LOCALE` to fix a language, or publish the texts to change them or add a language:
 
 ```bash
 php artisan vendor:publish --tag=manual-lang

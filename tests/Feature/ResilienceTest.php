@@ -183,7 +183,6 @@ final class ResilienceTest extends TestCase {
     }
 
     public function test_unknown_languages_never_create_cache_entries(): void {
-        config()->set('manual.locale', null);
         $this->writeDoc('index.md', 'texto');
         app()->setLocale('en');
         $this->get('/manual')->assertSee('Home');
@@ -348,10 +347,11 @@ final class ResilienceTest extends TestCase {
 
         $this->get('/manual')->assertSee('Buscar no manual')->assertSee('lang="pt-BR"', false);
 
-        config()->set('manual.locale', null);
         app()->setLocale('en');
-
         $this->get('/manual')->assertSee('Search the manual')->assertSee('lang="en"', false);
+
+        config()->set('manual.locale', 'pt_BR');
+        $this->get('/manual')->assertSee('Buscar no manual');
     }
 
     public function test_clear_removes_the_entries_of_previous_releases(): void {
@@ -366,11 +366,17 @@ final class ResilienceTest extends TestCase {
         $this->assertSame(count($keys), app(ManualCache::class)->clear());
     }
 
-    public function test_the_locale_accepts_a_hyphen(): void {
-        $this->writeDoc('index.md', '# Home');
-        config()->set('manual.locale', 'pt-BR');
+    public function test_a_variant_of_the_same_language_comes_before_english(): void {
+        app('translator')->addLines(['ui.search_label' => 'Buscar en el manual'], 'es', 'manual');
 
-        $this->get('/manual')->assertSee('lang="pt-BR"', false)->assertSee('Buscar');
+        foreach (['pt-BR' => 'pt_BR', 'pt' => 'pt_BR', 'pt_PT' => 'pt_BR', 'en-GB' => 'en', 'es_MX' => 'es', 'fr' => 'fr'] as $locale => $used) {
+            app()->setLocale($locale);
+            $this->assertSame($used, ManualText::locale());
+        }
+
+        app()->setLocale('es_MX');
+        $this->assertSame('Buscar en el manual', ManualText::get('search_label'));
+        $this->assertSame('Search results', ManualText::get('search_results'));
     }
 
     public function test_changed_callout_titles_reach_cached_pages(): void {

@@ -14,6 +14,7 @@ final readonly class ManualManifest {
      * @param  array<string, DocumentDescriptor>  $documentsByRoute
      * @param  array<string, DocumentDescriptor>  $documentsByKey
      * @param  array<string, DocumentDescriptor>  $documentsByRelativePath
+     * @param  array<string, DocumentDescriptor>  $documentsByLooseName
      * @param  array<string, DocumentDescriptor>  $directoryIndexDocuments
      * @param  list<DocumentDescriptor>  $visibleDocuments
      * @param  array<string, int>  $visiblePositions
@@ -26,6 +27,7 @@ final readonly class ManualManifest {
         public array $documentsByRoute,
         public array $documentsByKey,
         public array $documentsByRelativePath,
+        private array $documentsByLooseName,
         public array $directoryIndexDocuments,
         public NavigationNode $navigationRoot,
         public array $visibleDocuments,
@@ -43,11 +45,13 @@ final readonly class ManualManifest {
         $byRoute = [];
         $byKey = [];
         $byRelativePath = [];
+        $byLooseName = [];
         $directoryIndexes = [];
 
         foreach ($documents as $document) {
             $byRoute[$document->routePath] = $document;
             $byRelativePath[$document->relativePath] = $document;
+            $byLooseName[self::looseName($document->relativePath)] ??= $document;
 
             if ($document->key !== null) {
                 $byKey[$document->key] = $document;
@@ -69,6 +73,7 @@ final readonly class ManualManifest {
             documentsByRoute: $byRoute,
             documentsByKey: $byKey,
             documentsByRelativePath: $byRelativePath,
+            documentsByLooseName: $byLooseName,
             directoryIndexDocuments: $directoryIndexes,
             navigationRoot: $root,
             visibleDocuments: $visible,
@@ -107,19 +112,9 @@ final readonly class ManualManifest {
     }
 
     public function documentForRelativePath(string $relativePath): ?DocumentDescriptor {
-        if (isset($this->documentsByRelativePath[$relativePath])) {
-            return $this->documentsByRelativePath[$relativePath];
-        }
-
-        $wanted = self::looseName($relativePath);
-
-        foreach ($this->documents as $document) {
-            if (self::looseName($document->relativePath) === $wanted) {
-                return $document;
-            }
-        }
-
-        return null;
+        return $this->documentsByRelativePath[$relativePath]
+            ?? $this->documentsByLooseName[self::looseName($relativePath)]
+            ?? null;
     }
 
     /**

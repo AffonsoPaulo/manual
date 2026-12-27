@@ -14,8 +14,8 @@ return [
 
     'site_title' => env('APP_NAME', 'Documentation'),
 
-    // Interface language: 'pt_BR', 'en' or any published translation. null follows the application locale.
-    'locale' => env('MANUAL_LOCALE', 'pt_BR'),
+    // Interface language: 'en', 'pt_BR' or any published translation. null follows the locale of the application.
+    'locale' => env('MANUAL_LOCALE'),
 
     // Links shown below the navigation, as 'Label' => 'URL or path'.
     'links' => [],

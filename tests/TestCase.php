@@ -23,6 +23,7 @@ abstract class TestCase extends Orchestra {
         $app['config']->set('cache.default', 'array');
         $app['config']->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
         $app['config']->set('app.debug', true);
+        $app['config']->set('app.locale', 'pt_BR');
         $app['config']->set('manual.cache_store', 'array');
         $app['config']->set('manual.site_title', 'Manual de Testes');
     }

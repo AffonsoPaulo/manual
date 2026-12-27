@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 /**
- * Interface texts of the manual, in the language set by "manual.locale". Texts missing from a
+ * Interface texts of the manual, in the language of the application or of "manual.locale". Texts missing from a
  * translation appear in English.
  */
 final class ManualText {
     private const string FALLBACK = 'en';
+
+    /** Bundled translations that have no plain version of the language. */
+    private const array VARIANTS = ['pt' => 'pt_BR'];
 
     /**
      * @param  array<string, string>  $replace
@@ -45,16 +48,22 @@ final class ManualText {
         return array_combine($keys, array_map(fn(string $key): string => self::get('script.' . $key), $keys));
     }
 
+    /**
+     * The configured language, or the one of the application. Without a translation for that very name,
+     * another variant of the same language is used: "pt-BR", "pt" and "pt_PT" lead to "pt_BR".
+     */
     public static function locale(): string {
-        $locale = (string) config('manual.locale', 'pt_BR');
-
-        $locale = $locale === '' ? app()->getLocale() : $locale;
+        $locale = (string) config('manual.locale') ?: app()->getLocale();
         $underscored = str_replace('-', '_', $locale);
+        $language = explode('_', $underscored)[0];
 
-        // "pt-BR" is the web form of "pt_BR", unless a translation uses that very name.
-        return app('translator')->hasForLocale('manual::ui', $locale) || ! app('translator')->hasForLocale('manual::ui', $underscored)
-            ? $locale
-            : $underscored;
+        foreach ([$locale, $underscored, $language, self::VARIANTS[$language] ?? $language] as $candidate) {
+            if (app('translator')->hasForLocale('manual::ui', $candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $locale;
     }
 
     public static function htmlLang(): string {
