@@ -15,6 +15,7 @@ use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\ReservedRouteException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
+use ServeraCloud\Manual\Support\ManualText;
 use Symfony\Component\Finder\SplFileInfo;
 
 final class DocumentScanner {
@@ -321,6 +322,7 @@ final class DocumentScanner {
             (string) (int) $this->config->get('manual.search.enabled', true),
             trim((string) $this->config->get('manual.search.endpoint', '_manual/search.json'), '/'),
             $this->markdownHelperResolver->cacheFingerprint(),
+            ManualText::locale(),
             json_encode($this->config->get('manual.markdown'), JSON_PARTIAL_OUTPUT_ON_ERROR),
         ];
 

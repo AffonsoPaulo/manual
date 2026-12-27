@@ -100,15 +100,18 @@ final class ManualRepository {
     /**
      * Validates every document and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, errors: list<DocumentError>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, errors: list<DocumentError>}
      */
     public function build(): array {
         $manifest = $this->scanner->scanPortable(strict: false);
         $brokenLinks = [];
+        $missingImages = [];
+        $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
 
         foreach ($manifest->documents as $document) {
             $this->portableHtml($document, $manifest);
             $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
+            $missingImages[$document->relativePath] = $imagesEnabled ? $this->renderer->missingImages($document) : [];
         }
 
         $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
@@ -119,6 +122,7 @@ final class ManualRepository {
             'cached_pages' => count($manifest->documents),
             'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
             'broken_links' => array_filter($brokenLinks),
+            'missing_images' => array_filter($missingImages),
             'errors' => $manifest->errors,
         ];
     }

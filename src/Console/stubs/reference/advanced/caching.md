@@ -82,7 +82,7 @@ Output:
 Manual build complete: 15 documents scanned, 15 visible, 15 cached pages, 15 search documents.
 ```
 
-The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to Markdown files that do not exist are listed as warnings.
+The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to Markdown files that do not exist, and images missing from the images folder, are listed as warnings.
 
 ### `manual:clear`
 

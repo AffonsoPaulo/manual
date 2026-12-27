@@ -81,8 +81,10 @@ final class ImageController {
             ? response()->download($absolutePath, basename($absolutePath), $headers)
             : response()->file($absolutePath, $headers);
 
-        // Images may sit behind authentication, so only the browser itself may store them.
-        $response->setPrivate()->setMaxAge(31536000);
+        // Images may sit behind authentication, so only the browser itself may store them. It asks
+        // before reusing one, because authors replace files without changing the name.
+        $response->setPrivate()->headers->addCacheControlDirective('no-cache');
+        $response->isNotModified($request);
 
         return $response;
     }

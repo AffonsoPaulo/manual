@@ -122,11 +122,33 @@ final class ResilienceTest extends TestCase {
             ->assertSuccessful();
     }
 
+    public function test_build_reports_images_that_cannot_be_served(): void {
+        $this->writeImage('ok.png');
+        $this->files->copy($this->docsPath . '/_images/ok.png', $this->docsPath . '/solta.png');
+        $this->writeDoc('guia/a.md', '![1](@image/ok.png) ![2](../_images/ok.png) ![3](https://example.com/x.png) ![4](/x.png) ![5](@image/nada.png) ![6](../solta.png)');
+
+        $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], app(ManualRepository::class)->build()['missing_images']);
+        $this->artisan('manual:build')->expectsOutputToContain('Missing image in "guia/a.md": @image/nada.png')->assertSuccessful();
+    }
+
+    public function test_browsers_only_download_again_what_changed(): void {
+        $this->writeImage('a.png');
+        $this->writeDoc('index.md', '# Home');
+
+        $image = $this->get('/manual/_images/a.png')->assertOk();
+        $this->get('/manual/_images/a.png', ['If-Modified-Since' => $image->headers->get('Last-Modified')])->assertStatus(304);
+
+        $etag = $this->get('/manual/_manual/search.json')->assertOk()->headers->get('ETag');
+        $this->get('/manual/_manual/search.json', ['If-None-Match' => $etag])->assertStatus(304);
+        $this->writeDoc('b.md', '# B');
+        $this->get('/manual/_manual/search.json', ['If-None-Match' => $etag])->assertOk();
+    }
+
     public function test_images_are_private_and_not_sniffed(): void {
         $this->writeImage('FOTO.PNG');
         $response = $this->get('/manual/_images/FOTO.PNG')->assertOk();
 
-        $this->assertSame('max-age=31536000, private', $response->headers->get('Cache-Control'));
+        $this->assertSame('no-cache, private', $response->headers->get('Cache-Control'));
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 

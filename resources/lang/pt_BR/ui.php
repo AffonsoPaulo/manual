@@ -16,6 +16,7 @@ return [
     'toc' => 'Nesta página',
     'theme' => 'Alternar tema claro e escuro',
     'edit' => 'Editar esta página',
+    'home_title' => 'Início',
     'home' => 'Ir para o início do manual',
 
     'search_placeholder' => 'Buscar…',
@@ -48,7 +49,6 @@ return [
     'empty_path' => 'Pasta onde os arquivos Markdown ficam',
 
     'stub' => [
-        'home' => 'Início',
         'content' => 'Escreva aqui o conteúdo da página.',
         'description' => 'Resumo de uma linha, exibido na página e na busca',
     ],

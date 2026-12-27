@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Data;
 
 use Closure;
 use Illuminate\Support\Str;
+use ServeraCloud\Manual\Support\ManualText;
 use JsonSerializable;
 
 final readonly class DocumentDescriptor implements JsonSerializable {
@@ -55,7 +56,7 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         }
 
         if ($this->isIndex) {
-            return 'Home';
+            return ManualText::get('home_title');
         }
 
         return Str::headline($this->basename);

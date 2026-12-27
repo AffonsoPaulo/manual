@@ -56,9 +56,9 @@ final class ContentEdgeCasesTest extends TestCase {
     }
 
     public function test_heading_anchors_are_unique_and_do_not_shadow_the_layout(): void {
-        preg_match_all('/ id="([^"]+)"/', $this->html("## Foo\n\n### Foo\n\n## Foo 2\n\n## Manual TOC\n\n## 日本"), $matches);
+        preg_match_all('/ id="([^"]+)"/', $this->html("## Foo\n\n### Foo\n\n## Foo 2\n\n## Manual TOC\n\n## 日本\n\n## ![ícone](a.png) Com imagem\n\n##\n\n## !!!"), $matches);
 
-        $this->assertSame(['foo', 'foo-2', 'foo-2-2', 'manual-toc-2', '日本'], $matches[1]);
+        $this->assertSame(['foo', 'foo-2', 'foo-2-2', 'manual-toc-2', '日本', 'com-imagem', 'section'], $matches[1]);
         $this->assertSame(
             $matches[1],
             array_column(app(DocumentScanner::class)->scan()->documentForRoute('page')->headings, 'anchor'),

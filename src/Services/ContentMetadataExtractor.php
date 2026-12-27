@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading as HeadingNode;
 use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Node;
@@ -35,7 +36,8 @@ final class ContentMetadataExtractor {
                 continue;
             }
 
-            $text = $this->text($node);
+            // Same text as the rendered heading, so both produce the same anchor.
+            $text = $this->text($node, withImages: false);
 
             if ($text !== '') {
                 $headings[] = new Heading($node->getLevel(), $text, $anchors->allocate($text));
@@ -45,15 +47,19 @@ final class ContentMetadataExtractor {
         return ['headings' => $headings, 'plainText' => $this->text($document)];
     }
 
-    private function text(Node $node): string {
-        $text = preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', $this->collect($node));
+    private function text(Node $node, bool $withImages = true): string {
+        $text = preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', $this->collect($node, $withImages));
 
         return trim((string) preg_replace('/\s+/u', ' ', (string) $text));
     }
 
-    private function collect(Node $node): string {
+    private function collect(Node $node, bool $withImages): string {
         if ($node instanceof HtmlBlock || $node instanceof HtmlInline) {
             return ''; // Raw HTML is stripped from the rendered page as well.
+        }
+
+        if ($node instanceof Image && ! $withImages) {
+            return '';
         }
 
         if ($node instanceof Newline) {
@@ -63,7 +69,7 @@ final class ContentMetadataExtractor {
         $text = $node instanceof StringContainerInterface ? $node->getLiteral() : '';
 
         foreach ($node->children() as $child) {
-            $text .= $this->collect($child);
+            $text .= $this->collect($child, $withImages);
         }
 
         return $node instanceof AbstractBlock ? $text . ' ' : $text;

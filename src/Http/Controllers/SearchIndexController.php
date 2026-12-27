@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualText;
 
 final class SearchIndexController extends Controller {
-    public function __invoke(ManualRepository $manual): JsonResponse {
+    public function __invoke(Request $request, ManualRepository $manual): JsonResponse {
         abort_unless((bool) config('manual.search.enabled', true), 404);
 
         try {
-            return response()->json($manual->searchIndex());
+            $index = $manual->searchIndex();
+            $response = response()->json($index);
+            // The index can be large: browsers only download it again when a document changes.
+            $response->setPrivate()->setEtag(sha1((string) json_encode($index['documents'])));
+            $response->isNotModified($request);
+
+            return $response;
         } catch (ManualException $exception) {
             report($exception);
 

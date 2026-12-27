@@ -22,9 +22,11 @@ final class BuildManualCommand extends Command {
             return self::FAILURE;
         }
 
-        foreach ($result['broken_links'] as $document => $links) {
-            foreach ($links as $link) {
-                $this->warn(sprintf('Broken link in "%s": %s', $document, $link));
+        foreach (['Broken link' => 'broken_links', 'Missing image' => 'missing_images'] as $label => $problem) {
+            foreach ($result[$problem] as $document => $references) {
+                foreach ($references as $reference) {
+                    $this->warn(sprintf('%s in "%s": %s', $label, $document, $reference));
+                }
             }
         }
 

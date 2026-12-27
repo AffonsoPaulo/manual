@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Data;
 
 use Illuminate\Support\Str;
+use ServeraCloud\Manual\Support\ManualText;
 
 final readonly class ResolvedDocumentPath {
     /**
@@ -31,7 +32,7 @@ final readonly class ResolvedDocumentPath {
         }
 
         if ($this->isIndex) {
-            return 'Home';
+            return ManualText::get('home_title');
         }
 
         return Str::headline($this->basename);

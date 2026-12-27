@@ -48,7 +48,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
             $writer->write($target->absolutePath, $this->contents(
                 $writer->stub('make-doc.md'),
-                $this->textOption('title') ?? $title ?? $this->defaultTitle($target),
+                $this->textOption('title') ?? $title ?? $target->suggestedTitle(),
             ));
         } catch (ManualException $exception) {
             $this->error($exception->getMessage());
@@ -82,10 +82,6 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $slug = Str::slug($matches[2]);
 
         return $slug === '' ? [$name, null] : [$matches[1] . $slug, trim($matches[2])];
-    }
-
-    private function defaultTitle(ResolvedDocumentPath $target): string {
-        return $target->isIndex && $target->directorySegments === [] ? ManualText::get('stub.home') : $target->suggestedTitle();
     }
 
     private function contents(string $stub, string $title): string {

@@ -16,6 +16,7 @@ return [
     'toc' => 'On this page',
     'theme' => 'Toggle light and dark theme',
     'edit' => 'Edit this page',
+    'home_title' => 'Home',
     'home' => 'Go to the start of the manual',
 
     'search_placeholder' => 'Search…',
@@ -48,7 +49,6 @@ return [
     'empty_path' => 'Folder that holds the Markdown files',
 
     'stub' => [
-        'home' => 'Home',
         'content' => 'Write the content of the page here.',
         'description' => 'One-line summary, shown on the page and in the search',
     ],

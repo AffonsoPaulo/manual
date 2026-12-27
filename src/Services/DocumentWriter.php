@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Filesystem\Filesystem;
 use ServeraCloud\Manual\Exceptions\DocumentStubNotFoundException;
 use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
+use Symfony\Component\Finder\SplFileInfo;
 use Throwable;
 
 /**
@@ -36,7 +37,7 @@ final class DocumentWriter {
      */
     public function bundledFiles(string $directory): array {
         $paths = array_map(
-            fn(\SplFileInfo $file): string => str_replace('\\', '/', substr($file->getPathname(), strlen($this->bundledStub($directory)) + 1)),
+            fn(SplFileInfo $file): string => str_replace('\\', '/', substr($file->getPathname(), strlen($this->bundledStub($directory)) + 1)),
             $this->files->allFiles($this->bundledStub($directory)),
         );
         sort($paths);
