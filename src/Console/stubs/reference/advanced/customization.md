@@ -28,13 +28,13 @@ Every visual value is a CSS custom property that you can set in `config/manual.p
 
 | Token | Used for |
 |---|---|
-| `accent`, `on-accent` | Links, active items and buttons, and the text over them |
+| `accent`, `on-accent` | Links, active items and buttons, and the text over them. `accent-strong` and `accent-subtle` follow it |
 | `bg`, `surface`, `surface-hover` | Page, sidebar and hovered items |
 | `text`, `muted`, `subtle`, `border` | Texts, from strongest to weakest, and lines |
-| `code-bg`, `code-text`, `inline-code-bg` | Code |
+| `code-bg`, `code-text`, `code-border`, `inline-code-bg` | Code |
 | `note`, `tip`, `important`, `warning`, `caution` | Callouts |
 | `font`, `font-heading`, `font-mono` | Font families |
-| `sidebar-w`, `toc-w`, `content-max`, `radius` | Measures |
+| `sidebar-w`, `toc-w`, `content-max`, `topbar-h`, `radius` | Measures |
 
 > [!NOTE]
 > Fonts other than the bundled ones must be loaded by a stylesheet listed in `assets.css`. The colors of highlighted code suit a dark `code-bg`: for a light one, replace `manual.css` too.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\UrlGenerator;
 
 /**
@@ -46,6 +47,8 @@ final class PortableUrls {
         $request = $this->urlGenerator->getRequest();
         $port = (int) $request->getPort();
         $root = rtrim($this->urlGenerator->formatRoot($this->urlGenerator->formatScheme()), '/');
+        // The content is ready HTML, and a proxy may pass on any prefix sent by the visitor.
+        $root = strtr($root, ['"' => '%22', "'" => '%27', '<' => '%3C', '>' => '%3E']);
 
         $content = str_replace(
             '//' . self::PLACEHOLDER_HOST,
@@ -62,9 +65,20 @@ final class PortableUrls {
     }
 
     /**
-     * What still influences the cached URLs: the scheme and the changes of URL::formatPathUsing().
+     * What still influences the cached URLs: the scheme and the changes of URL::formatPathUsing()
+     * and URL::formatHostUsing(), which may depend on the route.
+     *
+     * @param  array<string, Route>  $routes
+     * @return list<string>
      */
-    public function fingerprint(): string {
-        return $this->urlGenerator->formatScheme() . $this->generator()->to('/');
+    public function fingerprint(array $routes): array {
+        $urls = $this->generator();
+        $root = 'http://' . self::PLACEHOLDER_HOST;
+
+        return [
+            $this->urlGenerator->formatScheme(),
+            $urls->to('/'),
+            ...array_values(array_map(fn(Route $route): string => $urls->format($root, '/' . $route->uri(), $route), $routes)),
+        ];
     }
 }

@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Tests\Feature;
 
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -202,10 +203,29 @@ final class ResilienceTest extends TestCase {
         $this->writeDoc('b.md', "# B\n\n[a](a.md)");
 
         foreach (['t1', 't2'] as $tenant) {
-            url()->formatPathUsing(fn(string $path): string => '/' . $tenant . $path);
+            url()->formatPathUsing(fn(string $path, ?object $route = null): string => $route ? '/' . $tenant . $path : $path);
             app()->forgetInstance(ManualRepository::class);
             $this->assertStringContainsString("href=\"http://localhost/{$tenant}/manual/a\"", app(ManualRepository::class)->page('b')->html);
         }
+    }
+
+    public function test_a_prefix_sent_by_the_visitor_is_not_markup(): void {
+        $this->writeDoc('a.md', '# A');
+        $this->writeDoc('b.md', "# B\n\n[a](a.md)");
+
+        $request = Request::create('http://localhost/manual/b');
+        $request->headers->set('X-Forwarded-Prefix', '/"><img/src/onerror=alert(1)>');
+        Request::setTrustedProxies(['127.0.0.1'], Request::HEADER_X_FORWARDED_PREFIX);
+
+        try {
+            app()->instance('request', $request);
+            $html = app(ManualRepository::class)->page('b')->html;
+        } finally {
+            Request::setTrustedProxies([], -1);
+        }
+
+        $this->assertStringContainsString('%22%3E%3Cimg', $html);
+        $this->assertStringNotContainsString('<img', $html);
     }
 
     public function test_random_names_from_the_route_cache_keep_the_warm_cache(): void {

@@ -102,21 +102,22 @@ final class MarkdownHelperResolver {
      */
     public function cacheFingerprint(): string {
         $namedRoutes = $this->router->getRoutes()->getRoutesByName();
+        // "route:cache" gives unnamed routes a new random name each time, which no helper refers to.
+        $namedRoutes = array_filter(
+            $namedRoutes,
+            fn(int|string $name): bool => ! str_contains((string) $name, 'generated::'),
+            ARRAY_FILTER_USE_KEY,
+        );
         ksort($namedRoutes);
         $payload = [
             'named_routes' => [],
             'url_generator' => [
                 'defaults' => $this->normalizeValue($this->urlGenerator->getDefaultParameters()),
-                'origin' => $this->portableUrls->fingerprint(),
+                'origin' => $this->portableUrls->fingerprint($namedRoutes),
             ],
         ];
 
         foreach ($namedRoutes as $name => $route) {
-            // "route:cache" gives unnamed routes a new random name each time, which no helper refers to.
-            if (str_contains((string) $name, 'generated::')) {
-                continue;
-            }
-
             $methods = $route->methods();
             sort($methods);
 
