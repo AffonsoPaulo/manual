@@ -91,6 +91,8 @@ final class PresentationTest extends TestCase {
             ->assertSee('<p>Cuidado com <em>isto</em>.</p>', false)
             ->assertSee('<p class="manual-callout-title">Nota</p>', false)
             ->assertSee('<p>Citação [!NOTE] comum.</p>', false)
+            // Lazy images without a size push the text down after the browser reached the #section of the address.
+            ->assertDontSee('loading="lazy"', false)
             ->assertSee('<figcaption>Legenda</figcaption>', false)
             ->assertSee('</a><figcaption>Ampliar</figcaption></figure>', false)
             ->assertSee('<p>Texto com <img', false)

@@ -186,7 +186,6 @@ final class MarkdownRenderer {
      */
     private function wrapFigures(DOMDocument $dom): void {
         foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
-            $image->setAttribute('loading', 'lazy');
             $parent = $image->parentNode;
             $content = $parent instanceof DOMElement && $parent->tagName === 'a' && $parent->childNodes->length === 1 ? $parent : $image;
             $paragraph = $content->parentNode;
