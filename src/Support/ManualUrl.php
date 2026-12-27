@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Support\Str;
 
 /**
  * Addresses of the pages and images. The path is encoded here because many Laravel versions
@@ -29,7 +30,8 @@ final class ManualUrl {
     }
 
     private static function generate(string $route, string $path, ?UrlGenerator $urls): string {
-        return str_replace(
+        // The last one, because the host or the prefix may have the same text.
+        return Str::replaceLast(
             self::PATH,
             strtr(rawurlencode($path), self::READABLE),
             ($urls ?? url())->route($route, ['path' => self::PATH]),

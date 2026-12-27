@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class ContentEdgeCasesTest extends TestCase {
@@ -212,6 +213,13 @@ final class ContentEdgeCasesTest extends TestCase {
         array_map($open, $urls[1]);
 
         $this->artisan('manual:build')->assertSuccessful();
+    }
+
+    public function test_only_the_path_of_an_address_is_filled_in(): void {
+        $this->writeDoc('a.md', '# A');
+        url()->useOrigin('http://manual-path.test');
+
+        $this->assertSame('http://manual-path.test/manual/a', ManualUrl::document('a'));
     }
 
     public function test_title_heading_is_shown_once(): void {

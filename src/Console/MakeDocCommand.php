@@ -128,7 +128,8 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $manifest = $scanner->scanPortable(strict: false);
 
         foreach ($manifest->errors as $error) {
-            if ($error->relativePath === $target->relativePath) {
+            // When two pages clash, the error may belong to the other one, which leaves the manual.
+            if ($error->relativePath === $target->relativePath || str_contains($error->message, '"' . $target->relativePath . '"')) {
                 $this->error($error->message);
 
                 return self::FAILURE;

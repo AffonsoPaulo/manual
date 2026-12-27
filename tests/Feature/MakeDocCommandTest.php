@@ -183,11 +183,20 @@ final class MakeDocCommandTest extends TestCase {
     }
 
     public function test_it_tells_when_the_new_page_does_not_work(): void {
-        $this->writeDoc('a.md', "---\nurl: usado\n---\n# A");
+        $this->writeDoc('m.md', "---\nurl: usado\nkey: k\n---\n# M");
 
-        $this->artisan('manual:make', ['name' => 'b', '--url' => 'usado'])
-            ->expectsOutputToContain('Duplicate manual route')
-            ->assertFailed();
+        // In alphabetical order, the page that comes first keeps the address.
+        foreach (['a', 'z'] as $name) {
+            $this->artisan('manual:make', ['name' => $name, '--url' => 'usado'])
+                ->expectsOutputToContain('Duplicate manual route')
+                ->assertFailed();
+            $this->files->delete($this->docsPath . '/' . $name . '.md');
+
+            $this->artisan('manual:make', ['name' => $name, '--key' => 'k'])
+                ->expectsOutputToContain('Duplicate manual key')
+                ->assertFailed();
+            $this->files->delete($this->docsPath . '/' . $name . '.md');
+        }
     }
 
     public function test_a_published_stub_replaces_the_bundled_one(): void {

@@ -198,7 +198,7 @@ To go further, publish what you want to change. **Keep only the files you edit**
 | Tag             | Publishes                                         | To                             |
 | --------------- | ------------------------------------------------- | ------------------------------ |
 | `manual-views`  | Layout, pages and one partial for each component  | `resources/views/vendor/manual` |
-| `manual-lang`   | Interface texts                                   | `lang/vendor/manual`           |
+| `manual-lang`   | Interface texts. Keep only the ones you change    | `lang/vendor/manual`           |
 | `manual-stubs`  | Template used by `manual:make`                    | `stubs/manual`                 |
 | `manual-assets` | Styles, scripts and fonts                         | `public/vendor/manual`         |
 
