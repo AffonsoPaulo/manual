@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Data;
 
 use Closure;
 use Normalizer;
+use ServeraCloud\Manual\Support\NumberedName;
 
 final readonly class ManualManifest {
     /**
@@ -110,14 +111,26 @@ final readonly class ManualManifest {
             return $this->documentsByRelativePath[$relativePath];
         }
 
-        // The same accent can be written in two ways, and macOS often uses the other one in file names.
-        foreach (preg_match('/[^\x00-\x7F]/', $relativePath) ? $this->documents : [] as $document) {
-            if (Normalizer::normalize($document->relativePath) === Normalizer::normalize($relativePath)) {
+        $wanted = self::looseName($relativePath);
+
+        foreach ($this->documents as $document) {
+            if (self::looseName($document->relativePath) === $wanted) {
                 return $document;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Without position numbers, so links survive a new order. The same accent can also be written
+     * in two ways, and macOS often uses the other one in file names.
+     */
+    private static function looseName(string $relativePath): string {
+        return (string) Normalizer::normalize(implode('/', array_map(
+            NumberedName::without(...),
+            explode('/', $relativePath),
+        )));
     }
 
     public function errorForRoute(string $routePath): ?DocumentError {

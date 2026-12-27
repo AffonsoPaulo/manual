@@ -21,7 +21,7 @@ order: 2
 ---
 ```
 
-The title comes from the first `# Title` of the text. `order` sets the position in the menu. Without it, the order is alphabetical. With `hidden: true`, the page leaves the menu and the search but keeps working at its address.
+The title comes from the first `# Title` of the text. `order` sets the position in the menu. You can also start the name of the file or folder with two digits, as in `01-install.md`: the number does not appear in the address. Without either, the order is alphabetical. With `hidden: true`, the page leaves the menu and the search but keeps working at its address.
 
 ## Links and images
 

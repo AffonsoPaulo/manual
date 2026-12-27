@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Data;
 
 use Illuminate\Support\Str;
 use ServeraCloud\Manual\Support\FileLabel;
+use ServeraCloud\Manual\Support\NumberedName;
 
 final class NavigationNode {
     public ?DocumentDescriptor $indexDocument = null;
@@ -133,9 +134,11 @@ final class NavigationNode {
     }
 
     private static function weight(DocumentDescriptor|self $entry): int {
-        $document = $entry instanceof self ? $entry->indexDocument : $entry;
+        $order = $entry instanceof self
+            ? $entry->indexDocument->order ?? NumberedName::position($entry->name)
+            : $entry->order;
 
-        return $document->order ?? PHP_INT_MAX;
+        return $order ?? PHP_INT_MAX;
     }
 
     private static function titleOf(DocumentDescriptor|self $entry): string {

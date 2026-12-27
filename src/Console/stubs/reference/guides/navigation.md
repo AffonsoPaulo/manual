@@ -38,7 +38,20 @@ docs/manual
 
 ## Ordering pages
 
-Add an `order` value to any page's front matter to control its position within its section. Lower numbers appear first:
+Start the name of a file or folder with two digits:
+
+```
+guides/
+├── 01-installation.md        ← /manual/guides/installation
+├── 02-first-steps.md         ← /manual/guides/first-steps
+└── 03-advanced/              ← /manual/guides/advanced/...
+```
+
+The number sets the position and does not appear in the URL or in the label, so you can renumber files without changing addresses. Links between pages may leave the number out, `[Installation](installation.md)`, and keep working after a new order.
+
+Only two digits followed by a dash, underscore or space and a letter count. Names such as `2024-report.md`, `404-error.md` and `2-factor.md` stay as they are. If a name must keep its two digits in the URL, set `slug`.
+
+To set the position without renaming the file, add `order` to the front matter. It wins over the number in the name:
 
 ```yaml
 ---
@@ -47,10 +60,10 @@ order: 1
 ```
 
 **Sort rules:**
-1. Pages with an `order` value are sorted first, ascending.
-2. Pages without `order` follow, sorted alphabetically by title, with numbers in order: "Step 2" comes before "Step 10".
+1. Pages with an `order` value or a number in the name are sorted first, ascending.
+2. The others follow, sorted alphabetically by title, with numbers in order: "Step 2" comes before "Step 10".
 
-To order a whole section relative to other sections, add `order` to the section's `index.md`.
+To order a whole section, number its folder or add `order` to its `index.md`.
 
 ---
 

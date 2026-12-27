@@ -85,7 +85,7 @@ url: reference/install
 ## `order`
 
 **Type:** integer  
-**Default:** none (alphabetical fallback)
+**Default:** the two digits before the file name, such as `01-intro.md`, or alphabetical order
 
 Controls the position of the page within its section in the sidebar. Lower values appear first.
 
@@ -95,7 +95,7 @@ order: 1
 ---
 ```
 
-Pages with an `order` value are sorted first (ascending), then all remaining pages are sorted alphabetically. To control the order of a whole section, add `order` to the section's `index.md`.
+Pages with an `order` value are sorted first (ascending), then all remaining pages are sorted alphabetically. To control the order of a whole section, number its folder or add `order` to its `index.md`.
 
 ---
 

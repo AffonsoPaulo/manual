@@ -23,6 +23,8 @@ Each file's URL is its path relative to `source_path`, without the `.md` extensi
 | `guides/front-matter.md` | `/manual/guides/front-matter` |
 | `advanced/caching.md` | `/manual/advanced/caching` |
 
+Two digits before a name only set the position in the sidebar: `guides/01-routing.md` also maps to `/manual/guides/routing`. See [Navigation](navigation.md#ordering-pages).
+
 ### The `index.md` convention
 
 A file named `index.md` represents the URL of its **parent directory**, not a URL named `index`. This makes it the landing page for that section:

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  */
 final class FileLabel {
     public static function of(string $name): string {
-        $words = preg_split('/[-_\s]+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [$name];
+        $words = preg_split('/[-_\s]+/u', NumberedName::without($name), -1, PREG_SPLIT_NO_EMPTY) ?: [$name];
 
         // Numbers and acronyms such as FAQ and API stay as written.
         return implode(' ', array_map(

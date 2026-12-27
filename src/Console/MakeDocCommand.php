@@ -16,6 +16,7 @@ use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
+use ServeraCloud\Manual\Support\NumberedName;
 use Symfony\Component\Yaml\Yaml;
 
 final class MakeDocCommand extends Command implements PromptsForMissingInput {
@@ -37,7 +38,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
             [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
-            $target = $paths->resolveDocumentPath($name);
+            $target = $paths->resolveDocumentPath($this->inNumberedFolders($name, $paths->sourcePath()));
             $exists = $writer->exists($target->absolutePath);
 
             if ($exists && ! $this->option('force')) {
@@ -82,7 +83,29 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
         $slug = Str::slug($matches[2]);
 
-        return $slug === '' ? [$name, null] : [$matches[1] . $slug, trim($matches[2])];
+        return $slug === '' ? [$name, null] : [$matches[1] . $slug, NumberedName::without(trim($matches[2]))];
+    }
+
+    /**
+     * "guides/intro" goes to the folder "01-guides" when it exists, instead of creating a second section.
+     */
+    private function inNumberedFolders(string $name, string $folder): string {
+        $segments = explode('/', str_replace('\\', '/', $name));
+        $file = array_pop($segments);
+
+        foreach ($segments as &$segment) {
+            if (! is_dir($folder . '/' . $segment)) {
+                foreach (glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: [] as $existing) {
+                    if (NumberedName::without(basename($existing)) === $segment) {
+                        $segment = basename($existing);
+                    }
+                }
+            }
+
+            $folder .= '/' . $segment;
+        }
+
+        return implode('/', [...$segments, $file]);
     }
 
     private function contents(string $stub, string $title): string {

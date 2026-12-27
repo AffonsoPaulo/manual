@@ -17,6 +17,7 @@ use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\ReservedRouteException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
 use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\NumberedName;
 use Symfony\Component\Finder\SplFileInfo;
 
 final class DocumentScanner {
@@ -170,7 +171,7 @@ final class DocumentScanner {
             title: trim($attributes['title'] ?? ''),
             description: $description === '' ? null : $description,
             hidden: $attributes['hidden'] ?? false,
-            order: $attributes['order'] ?? null,
+            order: $attributes['order'] ?? NumberedName::position($isIndex ? (string) end($directorySegments) : $basename),
             frontMatter: $attributes,
             headings: [],
             markdown: $parsed->body,
@@ -320,7 +321,10 @@ final class DocumentScanner {
     private function defaultRoutePath(string $relativePath): string {
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
 
-        return implode('/', $isIndex ? $directorySegments : [...$directorySegments, $basename]);
+        return implode('/', array_map(
+            NumberedName::without(...),
+            $isIndex ? $directorySegments : [...$directorySegments, $basename],
+        ));
     }
 
     /**

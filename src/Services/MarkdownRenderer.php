@@ -349,7 +349,7 @@ final class MarkdownRenderer {
 
         return $manifest->documentForRelativePath($target . '.md')
             ?? $manifest->directoryIndexDocuments[$target]
-            ?? null;
+            ?? $manifest->documentForRelativePath($target . '/index.md');
     }
 
     /**
