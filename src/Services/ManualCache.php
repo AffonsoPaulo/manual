@@ -8,18 +8,27 @@ use Closure;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use stdClass;
+use Throwable;
 
-final class ManualCache
-{
+/**
+ * Cache for plain values only: new Laravel applications refuse to unserialize objects.
+ */
+final class ManualCache {
+    /**
+     * Bump whenever the shape of a cached payload changes.
+     */
+    private const string FORMAT = '2';
+
     public function __construct(
         private readonly CacheFactory $cacheFactory,
         private readonly ConfigRepository $config,
     ) {
     }
 
-    public function remember(string $key, Closure $callback): mixed
-    {
+    /**
+     * A broken cache store never breaks the manual: the value is computed instead.
+     */
+    public function remember(string $key, Closure $callback): mixed {
         $ttl = $this->ttl();
 
         if ($ttl !== null && $ttl <= 0) {
@@ -27,56 +36,42 @@ final class ManualCache
         }
 
         try {
-            $store = $this->store();
-            $missing = new stdClass();
-            $value = $store->get($key, $missing);
-
-            if ($value !== $missing) {
-                if (! $this->containsIncompleteClass($value)) {
-                    $this->track($key);
-
-                    return $value;
-                }
-
-                $store->forget($key);
-            }
-
-            $value = $callback();
-
-            if ($ttl === null) {
-                $store->forever($key, $value);
-            } else {
-                $store->put($key, $value, $ttl);
-            }
-
-            $this->track($key);
-
-            return $value;
-        } catch (\Throwable $exception) {
-            logger()->warning('Manual cache store unavailable, bypassing cache.', [
-                'key' => $key,
-                'error' => $exception->getMessage(),
-            ]);
+            $cached = $this->store()->get($key);
+        } catch (Throwable $exception) {
+            $this->logFailure($exception, $key);
 
             return $callback();
         }
+
+        if ($cached !== null && ! is_object($cached)) {
+            return $cached;
+        }
+
+        // Runs outside the try blocks so its own exceptions are not mistaken for cache failures.
+        $value = $callback();
+
+        try {
+            $this->store()->put($key, $value, $ttl);
+            $this->track($key, $ttl);
+        } catch (Throwable $exception) {
+            $this->logFailure($exception, $key);
+        }
+
+        return $value;
     }
 
-    public function key(string $prefix, string ...$parts): string
-    {
-        return 'manual:' . $prefix . ':' . sha1((string) json_encode($parts));
+    public function key(string $prefix, string ...$parts): string {
+        return 'manual:' . $prefix . ':' . sha1((string) json_encode([self::FORMAT, ...$parts], JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**
      * @return list<string>
      */
-    public function trackedKeys(): array
-    {
-        return array_values(array_keys((array) $this->store()->get($this->registryKey(), [])));
+    public function trackedKeys(): array {
+        return array_keys($this->registry());
     }
 
-    public function clear(): int
-    {
+    public function clear(): int {
         try {
             $store = $this->store();
             $keys = $this->trackedKeys();
@@ -88,79 +83,54 @@ final class ManualCache
             $store->forget($this->registryKey());
 
             return count($keys);
-        } catch (\Throwable $exception) {
-            logger()->warning('Manual cache store unavailable, clear skipped.', [
-                'error' => $exception->getMessage(),
-            ]);
+        } catch (Throwable $exception) {
+            $this->logFailure($exception);
 
             return 0;
         }
     }
 
-    private function store(): CacheRepository
-    {
+    private function store(): CacheRepository {
         $store = $this->config->get('manual.cache_store');
 
-        return $store === null || $store === ''
-            ? $this->cacheFactory->store()
-            : $this->cacheFactory->store((string) $store);
+        return $this->cacheFactory->store($store === null || $store === '' ? null : (string) $store);
     }
 
-    private function ttl(): ?int
-    {
+    private function ttl(): ?int {
         $ttl = $this->config->get('manual.cache_ttl', 3600);
 
         return $ttl === null ? null : (int) $ttl;
     }
 
-    private function track(string $key): void
-    {
-        $store = $this->store();
-        $registryKey = $this->registryKey();
-        $keys = (array) $store->get($registryKey, []);
-        $keys[$key] = true;
-        $store->forever($registryKey, $keys);
+    /**
+     * Remembers the key for "manual:clear", dropping the ones that already expired.
+     */
+    private function track(string $key, ?int $ttl): void {
+        $now = time();
+        $registry = array_filter(
+            $this->registry(),
+            fn(int|bool $expiresAt): bool => is_bool($expiresAt) || $expiresAt > $now,
+        );
+        $registry[$key] = $ttl === null ? true : $now + $ttl;
+
+        $this->store()->forever($this->registryKey(), $registry);
     }
 
-    private function containsIncompleteClass(mixed $value, array &$seen = []): bool
-    {
-        if ($value instanceof \__PHP_Incomplete_Class) {
-            return true;
-        }
-
-        if (is_array($value)) {
-            foreach ($value as $item) {
-                if ($this->containsIncompleteClass($item, $seen)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        if (! is_object($value)) {
-            return false;
-        }
-
-        $objectId = spl_object_id($value);
-
-        if (isset($seen[$objectId])) {
-            return false;
-        }
-
-        $seen[$objectId] = true;
-
-        foreach ((array) $value as $property) {
-            if ($this->containsIncompleteClass($property, $seen)) {
-                return true;
-            }
-        }
-
-        return false;
+    /**
+     * @return array<string, int|true>  Expiration timestamps, or true for keys that never expire.
+     */
+    private function registry(): array {
+        return (array) $this->store()->get($this->registryKey(), []);
     }
 
-    private function registryKey(): string
-    {
+    private function registryKey(): string {
         return 'manual:registry:' . sha1(base_path());
+    }
+
+    private function logFailure(Throwable $exception, ?string $key = null): void {
+        logger()->warning('Manual cache store unavailable, bypassing cache.', [
+            'key' => $key,
+            'error' => $exception->getMessage(),
+        ]);
     }
 }

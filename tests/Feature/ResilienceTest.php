@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Tests\Feature;
+
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+use RuntimeException;
+use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
+use ServeraCloud\Manual\Services\ManualCache;
+use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Tests\TestCase;
+
+final class ResilienceTest extends TestCase {
+    public function test_an_invalid_document_only_affects_itself(): void {
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc('yaml.md', "---\ntitle: [foo\n---\n");
+        $this->writeDoc('helper.md', "{{ route('nada') }}");
+        $this->writeDoc('a.md', '# Primeiro');
+        $this->writeDoc('b.md', "---\nurl: a\n---\n# Duplicado");
+
+        $this->get('/manual')->assertOk()->assertDontSee('Helper');
+        $this->getJson('/manual/_manual/search.json')->assertOk()->assertJsonCount(2, 'documents');
+        $this->get('/manual/a')->assertOk()->assertSee('Primeiro');
+        $this->get('/manual/yaml')->assertStatus(500)->assertSee('yaml.md');
+        $this->get('/manual/helper')->assertStatus(500)->assertSee('helper.md');
+        $this->get('/manual/b')->assertStatus(500)->assertSee('Duplicate manual route');
+        $this->artisan('manual:build')->expectsOutputToContain('Duplicate manual route')->assertFailed();
+    }
+
+    public function test_build_warms_the_same_pages_served_to_any_host(): void {
+        $this->writeImage('a.png');
+        $this->writeDoc('index.md', "# Home\n\n![a](@image/a.png) ![b](_images/a.png) [home](index.md) {{ route('manual.search') }}");
+        $this->artisan('manual:build')->assertSuccessful();
+
+        $keys = app(ManualCache::class)->trackedKeys();
+
+        foreach (['http://localhost', 'http://docs.test:8080', 'http://outro.test'] as $origin) {
+            $this->get($origin . '/manual')
+                ->assertOk()
+                ->assertSee('src="' . $origin . '/manual/_images/a.png"', false)
+                ->assertSee('href="' . $origin . '/manual"', false)
+                ->assertSee($origin . '/manual/_manual/search.json')
+                ->assertDontSee('manual-origin');
+            $this->get($origin . '/manual/_manual/search.json')->assertDontSee('manual-origin');
+        }
+
+        $this->assertSame($keys, app(ManualCache::class)->trackedKeys());
+    }
+
+    public function test_cache_works_when_the_store_refuses_to_unserialize_classes(): void {
+        config()->set('cache.serializable_classes', false);
+        config()->set('cache.stores.manual-file', ['driver' => 'file', 'path' => $this->docsPath . '/.cache']);
+        config()->set('manual.cache_store', 'manual-file');
+        $this->writeDoc('index.md', '# Home');
+        $this->get('/manual')->assertOk();
+
+        $writes = 0;
+        Event::listen(KeyWritten::class, function () use (&$writes): void {
+            $writes++;
+        });
+
+        $this->get('/manual')->assertOk()->assertSee('Home');
+        $this->assertSame(0, $writes);
+    }
+
+    public function test_content_errors_are_not_mistaken_for_cache_failures(): void {
+        $calls = 0;
+        $messages = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$messages): void {
+            $messages[] = $event->message;
+        });
+
+        try {
+            app(ManualCache::class)->remember('x', function () use (&$calls): never {
+                $calls++;
+
+                throw new DuplicateRouteException('dup');
+            });
+        } catch (DuplicateRouteException) {
+        }
+
+        $this->assertSame(1, $calls);
+        $this->assertSame([], $messages);
+    }
+
+    public function test_navigation_is_intact_when_the_cache_cannot_be_written(): void {
+        $this->app['cache']->extend('readonly', fn($app) => $app['cache']->repository(new class extends ArrayStore {
+            public function put($key, $value, $seconds): bool {
+                throw new RuntimeException('disk full');
+            }
+        }));
+        config()->set('cache.stores.readonly', ['driver' => 'readonly']);
+        config()->set('manual.cache_store', 'readonly');
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc('a.md', '# A');
+
+        $this->assertSame(['Home', 'A'], array_column(app(ManualRepository::class)->page('')->navigation, 'label'));
+    }
+
+    public function test_expired_keys_leave_the_registry(): void {
+        $cache = app(ManualCache::class);
+        $cache->remember('manual:antiga', fn(): string => 'a');
+        cache()->store('array')->forever(
+            'manual:registry:' . sha1(base_path()),
+            ['manual:antiga' => time() - 1, 'manual:eterna' => true],
+        );
+        $cache->remember('manual:nova', fn(): string => 'b');
+
+        $this->assertSame(['manual:eterna', 'manual:nova'], $cache->trackedKeys());
+    }
+
+    public function test_build_reports_broken_links(): void {
+        $this->writeDoc('index.md', "# Home\n\n[ok](guia.md) [quebrado](não-existe.md) [fora](https://example.com/x.md)");
+        $this->writeDoc('guia.md', '# Guia');
+
+        $this->artisan('manual:build')
+            ->expectsOutputToContain('Broken link in "index.md": não-existe.md')
+            ->assertSuccessful();
+    }
+
+    public function test_images_are_private_and_not_sniffed(): void {
+        $this->writeImage('FOTO.PNG');
+        $response = $this->get('/manual/_images/FOTO.PNG')->assertOk();
+
+        $this->assertSame('max-age=31536000, private', $response->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
+    public function test_json_clients_receive_json_errors(): void {
+        $this->writeDoc('index.md', '# Home');
+
+        $this->getJson('/manual/nada')->assertNotFound()->assertHeader('Content-Type', 'application/json');
+    }
+
+    public function test_interface_language_is_configurable(): void {
+        $this->writeDoc('index.md', '# Home');
+
+        $this->get('/manual')->assertSee('Buscar no manual')->assertSee('lang="pt-BR"', false);
+
+        config()->set('manual.locale', null);
+        app()->setLocale('en');
+
+        $this->get('/manual')->assertSee('Search the manual')->assertSee('lang="en"', false);
+    }
+
+    public function test_no_page_depends_on_external_resources(): void {
+        $this->writeDoc('index.md', '# Home');
+
+        foreach (['/manual', '/manual/nada'] as $path) {
+            $this->assertDoesNotMatchRegularExpression(
+                '~(?:src|href)="(?:https?:)?//(?!localhost)~',
+                (string) $this->get($path)->getContent(),
+            );
+        }
+    }
+}

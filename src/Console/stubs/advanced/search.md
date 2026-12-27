@@ -37,7 +37,7 @@ Each entry in the `documents` array contains:
 | `description` | The `description` front matter value, or `null` if not set. |
 | `headings` | An array of all heading texts in the document (H1–H6). |
 | `excerpt` | The first 220 characters of the description, or the page's plain text if no description is set. |
-| `content` | The full plain text content of the document (Markdown stripped). |
+| `content` | The full plain text content of the document (Markdown stripped, code blocks included). |
 | `path` | The route path relative to the prefix (e.g. `guides/front-matter`). |
 | `url` | The absolute URL of the document. |
 
@@ -66,7 +66,7 @@ The response envelope also includes a `generated_at` ISO 8601 timestamp.
 
 ## Building and caching the index
 
-The search index is built as part of `manual:build` and cached alongside the page cache. When a document changes, the cached index is invalidated and rebuilt on the next request or the next `manual:build` run.
+The search index is built on demand from the cached manifest, so it is always in sync with the documents. Running `manual:build` warms the manifest it depends on.
 
 ```bash
 php artisan manual:build

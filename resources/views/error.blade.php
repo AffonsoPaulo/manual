@@ -1,13 +1,14 @@
+@use('ServeraCloud\Manual\Support\ManualText')
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ ManualText::htmlLang() }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $siteTitle }} · Erro</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <title>{{ $siteTitle }} · {{ ManualText::get('error_title') }}</title>
+    @if (config('manual.assets.enabled', true))
+    <link rel="stylesheet" href="{{ asset('vendor/manual/fonts.css') }}">
+    @endif
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -88,10 +89,10 @@
                 <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.25"/>
                 <path d="M5.5 3.25v2.5M5.5 7.25v.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
             </svg>
-            Erro de renderização
+            {{ ManualText::get('error_badge') }}
         </span>
-        <h1>Erro ao carregar o manual</h1>
-        <p>O pacote identificou um problema na documentação e interrompeu a renderização para evitar conteúdo inconsistente.</p>
+        <h1>{{ ManualText::get('error_title') }}</h1>
+        <p>{{ ManualText::get('error_text') }}</p>
         <code class="error-code">{{ $message }}</code>
     </main>
 </body>

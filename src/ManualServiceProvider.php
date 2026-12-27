@@ -24,6 +24,7 @@ use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Services\MarkdownHelperResolver;
 use ServeraCloud\Manual\Services\MarkdownRenderer;
+use ServeraCloud\Manual\Services\PortableUrls;
 use ServeraCloud\Manual\Services\SearchIndexer;
 use ServeraCloud\Manual\Console\InitDocCommand;
 use ServeraCloud\Manual\Console\MakeDocCommand;
@@ -49,6 +50,14 @@ final class ManualServiceProvider extends ServiceProvider {
                 contentMetadataExtractor: $this->app->make(ContentMetadataExtractor::class),
                 markdownHelperResolver: $this->app->make(MarkdownHelperResolver::class),
                 cache: $this->app->make(ManualCache::class),
+                portableUrls: $this->app->make(PortableUrls::class),
+            );
+        });
+
+        $this->app->singleton(PortableUrls::class, function (): PortableUrls {
+            return new PortableUrls(
+                router: $this->app->make(Router::class),
+                urlGenerator: $this->app->make(UrlGenerator::class),
             );
         });
 
@@ -58,6 +67,7 @@ final class ManualServiceProvider extends ServiceProvider {
             return new MarkdownHelperResolver(
                 router: $this->app->make(Router::class),
                 urlGenerator: $this->app->make(UrlGenerator::class),
+                portableUrls: $this->app->make(PortableUrls::class),
             );
         });
 
@@ -76,7 +86,7 @@ final class ManualServiceProvider extends ServiceProvider {
                 renderer: $this->app->make(MarkdownRenderer::class),
                 cache: $this->app->make(ManualCache::class),
                 searchIndexer: $this->app->make(SearchIndexer::class),
-                markdownHelperResolver: $this->app->make(MarkdownHelperResolver::class),
+                portableUrls: $this->app->make(PortableUrls::class),
                 config: $this->app->make(ConfigRepository::class),
             );
         });
@@ -84,6 +94,7 @@ final class ManualServiceProvider extends ServiceProvider {
 
     public function boot(): void {
         $this->loadViewsFrom($this->packagePath('resources/views'), 'manual');
+        $this->loadTranslationsFrom($this->packagePath('resources/lang'), 'manual');
 
         $this->publishes([
             $this->packagePath('config/manual.php') => config_path('manual.php'),
@@ -92,6 +103,10 @@ final class ManualServiceProvider extends ServiceProvider {
         $this->publishes([
             $this->packagePath('resources/views') => resource_path('views/vendor/manual'),
         ], 'manual-views');
+
+        $this->publishes([
+            $this->packagePath('resources/lang') => $this->app->langPath('vendor/manual'),
+        ], 'manual-lang');
 
         $this->publishes([
             $this->packagePath('resources/dist') => public_path('vendor/manual'),
@@ -123,17 +138,17 @@ final class ManualServiceProvider extends ServiceProvider {
             $imagesPath = '_images';
         }
 
-        $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map(fn(string $ext): string => preg_quote($ext, '#'), $imagesExtensions)) . ')';
+        $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
 
         Route::middleware((array) config('manual.middleware', ['web']))
             ->as('manual.')
-            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imagesPath, $imageConstraint): void {
-                $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imagesPath, $imageConstraint): void {
+            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {
+                $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {
                     if ($searchEnabled && $searchEndpoint !== '') {
                         Route::get($searchEndpoint, SearchIndexController::class)->name('search');
                     }
 
-                    if ($imagesEnabled && $imagesPath !== '') {
+                    if ($imagesEnabled) {
                         Route::get('/{path}', ImageController::class)
                             ->where('path', $imageConstraint)
                             ->name('image');
@@ -156,6 +171,21 @@ final class ManualServiceProvider extends ServiceProvider {
 
     private function isAbsolutePath(string $path): bool {
         return str_starts_with($path, DIRECTORY_SEPARATOR) || (bool) preg_match('/^[A-Za-z]:[\\\\\\/]/', $path);
+    }
+
+    /**
+     * Route requirements cannot carry an inline "i" flag through every route compiler.
+     */
+    private function caseInsensitivePattern(string $extension): string {
+        $pattern = '';
+
+        foreach (str_split($extension) as $character) {
+            $pattern .= ctype_alpha($character)
+                ? '[' . strtolower($character) . strtoupper($character) . ']'
+                : preg_quote($character, '#');
+        }
+
+        return $pattern;
     }
 
     private function packagePath(string $path): string {

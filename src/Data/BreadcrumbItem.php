@@ -13,6 +13,9 @@ final readonly class BreadcrumbItem implements JsonSerializable {
     ) {
     }
 
+    /**
+     * @return array<string, string|null>
+     */
     public function jsonSerialize(): array {
         return [
             'title' => $this->title,

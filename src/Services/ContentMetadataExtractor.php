@@ -4,78 +4,68 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
-use Illuminate\Support\Str;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading as HeadingNode;
+use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
+use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
+use League\CommonMark\Node\Block\AbstractBlock;
+use League\CommonMark\Node\Inline\Newline;
+use League\CommonMark\Node\Node;
+use League\CommonMark\Node\StringContainerInterface;
+use League\CommonMark\Parser\MarkdownParser;
 use ServeraCloud\Manual\Data\Heading;
 
+/**
+ * Reads headings and searchable text from the same syntax tree used to render the page.
+ */
 final class ContentMetadataExtractor {
+    private readonly MarkdownParser $parser;
+
+    public function __construct() {
+        $this->parser = new MarkdownParser(MarkdownRenderer::converter()->getEnvironment());
+    }
+
     /**
-     * @return list<Heading>
+     * @return array{headings: list<Heading>, plainText: string}
      */
-    public function headings(string $markdown): array {
+    public function extract(string $markdown): array {
+        $document = $this->parser->parse($markdown);
+        $anchors = new HeadingAnchors();
         $headings = [];
-        $anchorCounts = [];
 
-        preg_match_all('/^(#{1,6})[ \t]+(.+?)\s*#*\s*$/m', $this->withoutCodeBlocks($markdown), $matches, PREG_SET_ORDER);
-
-        foreach ($matches as $match) {
-            $text = $this->inlineText($match[2]);
-
-            if ($text === '') {
+        foreach ($document->iterator() as $node) {
+            if (! $node instanceof HeadingNode) {
                 continue;
             }
 
-            $baseAnchor = Str::slug($text) ?: 'section';
-            $anchorCounts[$baseAnchor] = ($anchorCounts[$baseAnchor] ?? 0) + 1;
-            $anchor = $anchorCounts[$baseAnchor] === 1
-                ? $baseAnchor
-                : $baseAnchor . '-' . $anchorCounts[$baseAnchor];
+            $text = $this->text($node);
 
-            $headings[] = new Heading(
-                level: strlen($match[1]),
-                text: $text,
-                anchor: $anchor,
-            );
-        }
-
-        return $headings;
-    }
-
-    public function firstHeading(string $markdown): ?string {
-        foreach ($this->headings($markdown) as $heading) {
-            if ($heading->level === 1) {
-                return $heading->text;
+            if ($text !== '') {
+                $headings[] = new Heading($node->getLevel(), $text, $anchors->allocate($text));
             }
         }
 
-        return null;
+        return ['headings' => $headings, 'plainText' => $this->text($document)];
     }
 
-    public function plainText(string $markdown): string {
-        $text = $this->withoutCodeBlocks($markdown);
-        $text = preg_replace('/!\[([^\]]*)\]\([^)]+\)/', '$1', $text) ?? $text;
-        $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $text) ?? $text;
-        $text = preg_replace('/<[^>]+>/', ' ', $text) ?? $text;
-        $text = preg_replace('/^[>\-\*\+\d\.\|\s`#]+/m', '', $text) ?? $text;
-        $text = str_replace(['*', '_', '`', '|'], ' ', $text);
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
-
-        return trim($text);
+    private function text(Node $node): string {
+        return trim((string) preg_replace('/\s+/u', ' ', $this->collect($node)));
     }
 
-    private function withoutCodeBlocks(string $markdown): string {
-        $text = preg_replace('/```.*?```/s', ' ', $markdown) ?? $markdown;
+    private function collect(Node $node): string {
+        if ($node instanceof HtmlBlock || $node instanceof HtmlInline) {
+            return ''; // Raw HTML is stripped from the rendered page as well.
+        }
 
-        return preg_replace('/~~~.*?~~~/s', ' ', $text) ?? $text;
-    }
+        if ($node instanceof Newline) {
+            return ' ';
+        }
 
-    private function inlineText(string $text): string {
-        $text = preg_replace('/!\[([^\]]*)\]\([^)]+\)/', '$1', $text) ?? $text;
-        $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $text) ?? $text;
-        $text = preg_replace('/[*_`~]+/', '', $text) ?? $text;
-        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+        $text = $node instanceof StringContainerInterface ? $node->getLiteral() : '';
 
-        return trim($text);
+        foreach ($node->children() as $child) {
+            $text .= $this->collect($child);
+        }
+
+        return $node instanceof AbstractBlock ? $text . ' ' : $text;
     }
 }

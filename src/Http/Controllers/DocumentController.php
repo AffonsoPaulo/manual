@@ -4,23 +4,28 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualText;
 
 final class DocumentController extends Controller {
-    public function __invoke(ManualRepository $manual, ?string $path = null): Response {
+    public function __invoke(Request $request, ManualRepository $manual, ?string $path = null): Response {
         try {
             $page = $manual->page($path ?? '');
         } catch (DocumentNotFoundException) {
-            $prefix  = (string) config('manual.route_prefix', 'manual');
-            $homeUrl = $prefix !== '' ? url($prefix) : url('/');
+            // Without a prefix this route catches every unknown URL of the application,
+            // so its own 404 handling applies.
+            if ($request->expectsJson() || trim((string) config('manual.route_prefix', 'manual'), '/') === '') {
+                abort(404);
+            }
 
             return response()->view('manual::not-found', [
                 'siteTitle' => (string) config('manual.site_title', 'Documentation'),
-                'homeUrl'   => $homeUrl,
+                'homeUrl' => route('manual.document'),
             ], 404);
         } catch (ManualException $exception) {
             report($exception);
@@ -45,10 +50,8 @@ final class DocumentController extends Controller {
     }
 
     private function publicErrorMessage(ManualException $exception): string {
-        if ((bool) config('app.debug', false)) {
-            return $exception->getMessage();
-        }
-
-        return 'O manual nao pode ser carregado agora. Consulte os logs da aplicacao para mais detalhes.';
+        return (bool) config('app.debug', false)
+            ? $exception->getMessage()
+            : ManualText::get('error_public');
     }
 }

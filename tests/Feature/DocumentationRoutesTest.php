@@ -118,6 +118,7 @@ MD);
     }
 
     public function test_runtime_returns_explicit_error_when_manual_is_invalid(): void {
+        config()->set('manual.strict', true);
         $this->writeDoc('index.md', "# Home\n");
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 
@@ -129,6 +130,7 @@ MD);
     }
 
     public function test_search_endpoint_returns_explicit_json_error_when_manual_is_invalid(): void {
+        config()->set('manual.strict', true);
         $this->writeDoc('index.md', "# Home\n");
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 

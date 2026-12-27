@@ -1,13 +1,14 @@
+@use('ServeraCloud\Manual\Support\ManualText')
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ ManualText::htmlLang() }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Página não encontrada · {{ $siteTitle }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>{{ ManualText::get('not_found_title') }} · {{ $siteTitle }}</title>
+    @if (config('manual.assets.enabled', true))
+    <link rel="stylesheet" href="{{ asset('vendor/manual/fonts.css') }}">
+    @endif
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -80,13 +81,13 @@
 <body>
     <main>
         <span class="not-found-num" aria-hidden="true">404</span>
-        <h1>Página não encontrada</h1>
-        <p>O documento que você está procurando não existe ou foi movido para outro endereço.</p>
+        <h1>{{ ManualText::get('not_found_title') }}</h1>
+        <p>{{ ManualText::get('not_found_text') }}</p>
         <a href="{{ $homeUrl }}">
             <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
                 <path d="M8.5 2.5L5 6.5L8.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            Voltar ao início
+            {{ ManualText::get('not_found_home') }}
         </a>
     </main>
 </body>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Http\Controllers;
 
+use finfo;
 use Illuminate\Http\Request;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +33,10 @@ final class ImageController {
         }
 
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $allowedExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico']);
+        $allowedExtensions = array_map(
+            strtolower(...),
+            (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico']),
+        );
 
         if (! in_array($extension, $allowedExtensions, strict: true)) {
             abort(404);
@@ -60,26 +64,26 @@ final class ImageController {
             abort(404);
         }
 
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = ($finfo !== false ? finfo_file($finfo, $absolutePath) : false) ?: 'application/octet-stream';
+        $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($absolutePath) ?: 'application/octet-stream';
 
-        if ($finfo !== false) {
-            finfo_close($finfo);
-        }
-
-        if (! str_starts_with((string) $mimeType, 'image/')) {
+        if (! str_starts_with($mimeType, 'image/')) {
             abort(404);
         }
 
         $headers = [
             'Content-Type'  => $mimeType,
-            'Cache-Control' => 'public, max-age=31536000',
+            'X-Content-Type-Options' => 'nosniff',
         ];
 
         if ($extension === 'svg') {
-            return response()->download($absolutePath, basename($absolutePath), $headers);
+            $response = response()->download($absolutePath, basename($absolutePath), $headers);
+        } else {
+            $response = response()->file($absolutePath, $headers);
         }
 
-        return response()->file($absolutePath, $headers);
+        // Images may sit behind authentication, so only the browser itself may store them.
+        $response->setPrivate()->setMaxAge(31536000);
+
+        return $response;
     }
 }

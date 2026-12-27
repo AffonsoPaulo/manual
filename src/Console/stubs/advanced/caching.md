@@ -13,9 +13,9 @@ Manual uses two independent cache layers to keep responses fast without needing 
 
 ## The manifest cache
 
-The manifest cache stores the entire scanned document graph for the source directory: every document descriptor (title, route, front matter, headings, plain text), the navigation tree, route lookup tables, and the search index payload.
+The manifest cache stores the entire scanned document graph for the source directory: every document descriptor (title, route, front matter, headings, plain text), and the resolved links between them. The navigation tree and the search index are built from it.
 
-**Cache key:** derived from the `source_path` value and an **inventory signature** — a hash of every file path and its modification time (`mtime`) in the source directory.
+**Cache key:** derived from the `source_path` value and an **inventory signature** — a hash of every file path and its size and modification time (`mtime`) in the source directory.
 
 **Automatic invalidation:** any file added, removed, or saved invalidates the manifest on the next request. The page is re-scanned transparently — no manual intervention is required in development.
 
@@ -27,11 +27,10 @@ Each rendered document is cached individually, keyed on:
 
 - The manifest signature (see above).
 - The document's relative path.
-- The file's modification time (`mtime`).
 
 Because every page cache key includes the manifest signature, **any file change rebuilds the manifest and effectively invalidates all page caches**. Each page is then re-rendered the next time it is requested, or all at once by running `manual:build`.
 
-The search index is cached under a similar key and rebuilt alongside the manifest.
+Cached URLs do not depend on the host, so a cache warmed by `manual:build` is valid for every domain that serves the application.
 
 ---
 
@@ -90,10 +89,10 @@ php artisan manual:build
 Output:
 
 ```
-Manual build complete: 15 documents scanned, 14 visible, 14 cached pages, 14 search documents.
+Manual build complete: 15 documents scanned, 14 visible, 15 cached pages, 14 search documents.
 ```
 
-The command fails with a non-zero exit code if any document has invalid front matter or a duplicate route, making it safe to use in CI pipelines.
+The command fails with a non-zero exit code if any document has invalid front matter or a duplicate route, making it safe to use in CI pipelines. Links to Markdown files that do not exist are listed as warnings.
 
 ### `manual:clear`
 

@@ -22,12 +22,20 @@ final class MarkdownRenderer {
     private readonly Highlighter $highlighter;
 
     public function __construct() {
-        $this->converter = new GithubFlavoredMarkdownConverter([
-            'html_input' => 'strip',
-            'allow_unsafe_links' => false,
-        ]);
+        $this->converter = self::converter();
 
         $this->highlighter = new Highlighter();
+    }
+
+    /**
+     * The single Markdown configuration, shared with the metadata extractor.
+     */
+    public static function converter(): GithubFlavoredMarkdownConverter {
+        return new GithubFlavoredMarkdownConverter([
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+            'max_nesting_level' => 100,
+        ]);
     }
 
     public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
@@ -37,16 +45,7 @@ final class MarkdownRenderer {
     }
 
     private function postProcessHtml(string $html, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator): string {
-        $dom = new DOMDocument('1.0', 'UTF-8');
-        $previous = libxml_use_internal_errors(true);
-
-        $dom->loadHTML(
-            '<?xml encoding="utf-8" ?><div id="manual-root">' . $html . '</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
-        );
-
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
+        $dom = $this->dom($html);
 
         /** @var DOMElement|null $container */
         $container = $dom->getElementsByTagName('div')->item(0);
@@ -68,19 +67,11 @@ final class MarkdownRenderer {
     }
 
     private function addHeadingIds(DOMDocument $dom): void {
-        $counts = [];
+        $anchors = new HeadingAnchors();
 
-        foreach (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as $tagName) {
-            /** @var DOMElement $heading */
-            foreach ($dom->getElementsByTagName($tagName) as $heading) {
-                if ($heading->hasAttribute('id')) {
-                    continue;
-                }
-
-                $baseId = Str::slug(trim($heading->textContent)) ?: 'section';
-                $counts[$baseId] = ($counts[$baseId] ?? 0) + 1;
-                $id = $counts[$baseId] === 1 ? $baseId : $baseId . '-' . $counts[$baseId];
-                $heading->setAttribute('id', $id);
+        foreach ((new DOMXPath($dom))->query('//h1|//h2|//h3|//h4|//h5|//h6') ?: [] as $heading) {
+            if ($heading instanceof DOMElement) {
+                $heading->setAttribute('id', $anchors->allocate(trim($heading->textContent)));
             }
         }
     }
@@ -98,7 +89,7 @@ final class MarkdownRenderer {
                 continue;
             }
 
-            $code = html_entity_decode($node->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $code = $node->textContent;
             $language = $this->languageFromClass($node->getAttribute('class'));
 
             try {
@@ -106,18 +97,18 @@ final class MarkdownRenderer {
                     ? $this->highlighter->highlight($language, $code)
                     : $this->highlighter->highlightAuto($code);
 
-                while ($node->firstChild !== null) {
-                    $node->removeChild($node->firstChild);
-                }
-
                 $fragment = $dom->createDocumentFragment();
-                $fragment->appendXML($result->value);
-                $node->appendChild($fragment);
+
+                // Control characters are not valid XML; such blocks stay without highlighting.
+                if (@$fragment->appendXML($result->value)) {
+                    $node->textContent = '';
+                    $node->appendChild($fragment);
+                }
 
                 $classes = array_filter([
                     $node->getAttribute('class'),
                     'hljs',
-                    $result->language !== null ? 'language-' . $result->language : null,
+                    $result->language ? 'language-' . $result->language : null,
                 ]);
 
                 $node->setAttribute('class', implode(' ', array_unique($classes)));
@@ -137,10 +128,6 @@ final class MarkdownRenderer {
         $tables = iterator_to_array($dom->getElementsByTagName('table'));
 
         foreach ($tables as $table) {
-            if (! $table instanceof DOMElement) {
-                continue;
-            }
-
             $wrapper = $dom->createElement('div');
             $wrapper->setAttribute('class', 'manual-table-wrap');
             $table->parentNode?->insertBefore($wrapper, $table);
@@ -149,175 +136,88 @@ final class MarkdownRenderer {
     }
 
     private function rewriteInternalLinks(DOMDocument $dom, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator): void {
-        $xpath = new DOMXPath($dom);
-        $nodes = $xpath->query('//a[@href]');
+        foreach ($this->localReferences($dom, 'a', 'href') as [$node, $path, $suffix]) {
+            $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
-        if ($nodes === false) {
-            return;
-        }
-
-        foreach ($nodes as $node) {
-            if (! $node instanceof DOMElement) {
-                continue;
+            if ($target !== null) {
+                $node->setAttribute('href', $urlGenerator($target->routePath) . $suffix);
             }
-
-            $href = trim($node->getAttribute('href'));
-
-            if ($href === '' || str_starts_with($href, '#') || preg_match('/^[a-z][a-z0-9+\-.]*:/i', $href)) {
-                continue;
-            }
-
-            $parts = parse_url($href);
-
-            if ($parts === false) {
-                continue;
-            }
-
-            $targetPath = $parts['path'] ?? '';
-
-            if ($targetPath === '') {
-                continue;
-            }
-
-            $targetDocument = $this->resolveLinkedDocument($manifest, $document, $targetPath, $href);
-
-            if ($targetDocument === null) {
-                continue;
-            }
-
-            $newHref = $urlGenerator($targetDocument->routePath);
-
-            if (isset($parts['query']) && $parts['query'] !== '') {
-                $newHref .= '?' . $parts['query'];
-            }
-
-            if (isset($parts['fragment']) && $parts['fragment'] !== '') {
-                $newHref .= '#' . $parts['fragment'];
-            }
-
-            $node->setAttribute('href', $newHref);
         }
     }
 
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
-        $xpath = new DOMXPath($dom);
-        $nodes = $xpath->query('//img[@src]');
-
-        if ($nodes === false) {
-            return;
-        }
-
-        foreach ($nodes as $node) {
-            if (! $node instanceof DOMElement) {
+        foreach ($this->localReferences($dom, 'img', 'src') as [$node, $path, $suffix]) {
+            if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
                 continue;
             }
 
-            $src = trim($node->getAttribute('src'));
+            $resolved = preg_match('~^@images?/~', $path) ? $path : $this->resolveRelativePath($document, $path);
 
-            if ($src === '' || str_starts_with($src, '#') || str_starts_with($src, '/') || preg_match('/^[a-z][a-z0-9+\-.]*:/i', $src)) {
-                continue;
+            if ($resolved !== '') {
+                $node->setAttribute('src', $imageUrlGenerator($resolved) . $suffix);
             }
-
-            $aliasLength = match(true) {
-                str_starts_with($src, '@image/') => strlen('@image/'),
-                str_starts_with($src, '@images/') => strlen('@images/'),
-                default => null,
-            };
-
-            if ($aliasLength !== null) {
-                $remainder = ltrim(substr($src, $aliasLength), '/');
-                if ($remainder !== '') {
-                    $node->setAttribute('src', $imageUrlGenerator($src));
-                }
-                continue;
-            }
-
-            $resolved = $this->resolveRelativeMarkdownPath($document->relativePath, $src);
-
-            if ($resolved === null) {
-                continue;
-            }
-
-            $node->setAttribute('src', $imageUrlGenerator($resolved));
         }
     }
 
-    private function resolveLinkedDocument(ManualManifest $manifest, DocumentDescriptor $document, string $targetPath, string $href): ?DocumentDescriptor {
-        if (str_ends_with(strtolower($targetPath), '.md')) {
-            $relativePath = $this->resolveRelativeMarkdownPath($document->relativePath, $targetPath);
+    /**
+     * Links to Markdown files that do not exist, as written by the author.
+     *
+     * @return list<string>
+     */
+    public function brokenLinks(DocumentDescriptor $document, ManualManifest $manifest): array {
+        $broken = [];
 
-            return $relativePath === null ? null : $manifest->documentForRelativePath($relativePath);
+        foreach ($this->localReferences($this->dom((string) $this->converter->convert($document->markdown)), 'a', 'href') as [, $path]) {
+            if (str_ends_with(strtolower($path), '.md') && $this->resolveLinkedDocument($manifest, $document, $path) === null) {
+                $broken[$path] = $path;
+            }
         }
 
-        if (str_starts_with($href, '/')) {
+        return array_values($broken);
+    }
+
+    /**
+     * References without a scheme or host, split into the decoded path and the untouched
+     * query and fragment. Markdown percent-encodes accents and spaces, file names do not.
+     *
+     * @return iterable<array{0: DOMElement, 1: string, 2: string}>
+     */
+    private function localReferences(DOMDocument $dom, string $tag, string $attribute): iterable {
+        foreach (iterator_to_array($dom->getElementsByTagName($tag)) as $node) {
+            $reference = trim($node->getAttribute($attribute));
+
+            if (preg_match('~^(?:[a-z][a-z0-9+\-.]*:|//)~i', $reference)
+                || ! preg_match('/^([^?#]+)(.*)$/s', $reference, $matches)) {
+                continue;
+            }
+
+            yield [$node, rawurldecode($matches[1]), $matches[2]];
+        }
+    }
+
+    private function resolveLinkedDocument(ManualManifest $manifest, DocumentDescriptor $document, string $path): ?DocumentDescriptor {
+        $target = $this->resolveRelativePath($document, $path);
+
+        if (str_ends_with(strtolower($path), '.md')) {
+            return $manifest->documentForRelativePath($target);
+        }
+
+        if (str_starts_with($path, '/')) {
             return null;
         }
 
-        if ($this->hasNonMarkdownExtension($targetPath)) {
-            return null;
-        }
-
-        $sourceTarget = $this->resolveRelativeSourceTarget($document->relativePath, $targetPath);
-
-        if ($sourceTarget === null) {
-            return $manifest->directoryIndexDocuments[''] ?? null;
-        }
-
-        return $manifest->documentForRelativePath($sourceTarget . '.md')
-            ?? ($manifest->directoryIndexDocuments[$sourceTarget] ?? null);
+        return $manifest->documentForRelativePath($target . '.md')
+            ?? $manifest->directoryIndexDocuments[$target]
+            ?? null;
     }
 
-    private function resolveRelativeMarkdownPath(string $currentRelativePath, string $targetPath): ?string {
-        $baseDirectory = dirname($currentRelativePath);
-        $segments = [];
+    /**
+     * Resolves a path against the directory of the document, or the source root when it starts with "/".
+     */
+    private function resolveRelativePath(DocumentDescriptor $document, string $path): string {
+        $base = str_starts_with($path, '/') ? '' : $document->sourceDirectoryPath() . '/';
 
-        if (! str_starts_with($targetPath, '/')) {
-            $prefix = $baseDirectory === '.' ? [] : explode('/', str_replace('\\', '/', $baseDirectory));
-            $segments = array_values(array_filter($prefix, fn(string $segment): bool => $segment !== ''));
-        }
-
-        foreach (explode('/', trim(str_replace('\\', '/', $targetPath), '/')) as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                array_pop($segments);
-
-                continue;
-            }
-
-            $segments[] = $segment;
-        }
-
-        $normalized = implode('/', $segments);
-
-        return $normalized === '' ? null : $normalized;
-    }
-
-    private function resolveRelativeSourceTarget(string $currentRelativePath, string $targetPath): ?string {
-        $baseDirectory = dirname($currentRelativePath);
-        $segments = $baseDirectory === '.'
-            ? []
-            : explode('/', str_replace('\\', '/', $baseDirectory));
-
-        foreach (explode('/', trim(str_replace('\\', '/', $targetPath), '/')) as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                array_pop($segments);
-
-                continue;
-            }
-
-            $segments[] = $segment;
-        }
-
-        $normalized = trim(implode('/', array_values(array_filter($segments, fn(string $segment): bool => $segment !== ''))), '/');
-
-        return $normalized === '' ? null : $normalized;
+        return ManualPathResolver::normalizeRoutePath($base . $path);
     }
 
     private function languageFromClass(string $classList): ?string {
@@ -334,10 +234,19 @@ final class MarkdownRenderer {
         return null;
     }
 
-    private function hasNonMarkdownExtension(string $targetPath): bool {
-        $extension = pathinfo($targetPath, PATHINFO_EXTENSION);
+    private function dom(string $html): DOMDocument {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
 
-        return $extension !== '' && strtolower($extension) !== 'md';
+        $dom->loadHTML(
+            '<?xml encoding="utf-8" ?><div id="manual-root">' . $html . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_PARSEHUGE,
+        );
+
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return $dom;
     }
 
     private function innerHtml(DOMNode $node): string {

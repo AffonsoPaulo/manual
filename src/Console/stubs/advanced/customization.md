@@ -53,6 +53,16 @@ After publishing, point the `view` config key to your customized view name if yo
 
 ---
 
+## Translating the interface
+
+The interface ships in Brazilian Portuguese (default) and English. Set `MANUAL_LOCALE=en` to switch, or publish the texts to change them or add a language:
+
+```bash
+php artisan vendor:publish --tag=manual-lang
+```
+
+---
+
 ## Publishing assets
 
 Publish the compiled CSS and JavaScript to `public/vendor/manual`:

@@ -21,40 +21,96 @@ final class NavigationNode {
     ) {
     }
 
-    public function child(string $name, string $path): self {
-        return $this->children[$name] ??= new self($name, $path);
+    public function attach(DocumentDescriptor $document): void {
+        $node = $this;
+        $path = '';
+
+        foreach ($document->directorySegments as $segment) {
+            $path = ltrim($path . '/' . $segment, '/');
+            $node = $node->children[$segment] ??= new self($segment, $path);
+        }
+
+        if ($document->isIndex) {
+            $node->indexDocument = $document;
+
+            return;
+        }
+
+        $node->documents[] = $document;
     }
 
-    public function sortRecursively(): void {
-        usort($this->documents, function (DocumentDescriptor $left, DocumentDescriptor $right): int {
-            return $this->compare($left->order, $left->title, $right->order, $right->title);
-        });
+    public function label(): string {
+        return $this->visibleIndex()->title ?? Str::headline($this->name);
+    }
 
-        uasort($this->children, function (self $left, self $right): int {
-            $leftTitle = $left->indexDocument?->title ?? Str::headline($left->name);
-            $rightTitle = $right->indexDocument?->title ?? Str::headline($right->name);
+    public function visibleIndex(): ?DocumentDescriptor {
+        return $this->indexDocument?->hidden === false ? $this->indexDocument : null;
+    }
 
-            return $this->compare(
-                $left->indexDocument?->order,
-                $leftTitle,
-                $right->indexDocument?->order,
-                $rightTitle,
-            );
-        });
+    /**
+     * Visible documents and sections directly under this node, in reading order.
+     *
+     * @return list<DocumentDescriptor|self>
+     */
+    public function entries(): array {
+        $entries = [
+            ...array_filter($this->documents, fn(DocumentDescriptor $document): bool => ! $document->hidden),
+            ...array_filter(array_values($this->children), fn(self $child): bool => $child->hasVisibleContent()),
+        ];
+
+        usort($entries, fn(DocumentDescriptor|self $left, DocumentDescriptor|self $right): int => self::compare($left, $right));
+
+        return $entries;
+    }
+
+    /**
+     * Every visible document below this node, in reading order.
+     *
+     * @return list<DocumentDescriptor>
+     */
+    public function visibleDocuments(): array {
+        $index = $this->visibleIndex();
+        $documents = $index === null ? [] : [$index];
+
+        foreach ($this->entries() as $entry) {
+            array_push($documents, ...($entry instanceof self ? $entry->visibleDocuments() : [$entry]));
+        }
+
+        return $documents;
+    }
+
+    private function hasVisibleContent(): bool {
+        if ($this->visibleIndex() !== null) {
+            return true;
+        }
+
+        foreach ($this->documents as $document) {
+            if (! $document->hidden) {
+                return true;
+            }
+        }
 
         foreach ($this->children as $child) {
-            $child->sortRecursively();
+            if ($child->hasVisibleContent()) {
+                return true;
+            }
         }
+
+        return false;
     }
 
-    private function compare(?int $leftOrder, string $leftTitle, ?int $rightOrder, string $rightTitle): int {
-        $leftWeight = $leftOrder ?? PHP_INT_MAX;
-        $rightWeight = $rightOrder ?? PHP_INT_MAX;
+    private static function compare(DocumentDescriptor|self $left, DocumentDescriptor|self $right): int {
+        return [self::weight($left), Str::lower(Str::ascii(self::titleOf($left)))]
+            <=> [self::weight($right), Str::lower(Str::ascii(self::titleOf($right)))];
+    }
 
-        if ($leftWeight !== $rightWeight) {
-            return $leftWeight <=> $rightWeight;
-        }
+    private static function weight(DocumentDescriptor|self $entry): int {
+        $document = $entry instanceof self ? $entry->indexDocument : $entry;
 
-        return strcasecmp($leftTitle, $rightTitle);
+        return $document->order ?? PHP_INT_MAX;
+    }
+
+    private static function titleOf(DocumentDescriptor|self $entry): string {
+        return $entry instanceof self ? $entry->label() : $entry->title;
     }
 }

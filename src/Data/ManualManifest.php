@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Data;
 
+use Closure;
+
 final readonly class ManualManifest {
     /**
      * @param  list<DocumentDescriptor>  $documents
@@ -13,8 +15,9 @@ final readonly class ManualManifest {
      * @param  array<string, DocumentDescriptor>  $directoryIndexDocuments
      * @param  list<DocumentDescriptor>  $visibleDocuments
      * @param  array<string, int>  $visiblePositions
+     * @param  list<DocumentError>  $errors
      */
-    public function __construct(
+    private function __construct(
         public string $sourcePath,
         public string $signature,
         public array $documents,
@@ -25,7 +28,68 @@ final readonly class ManualManifest {
         public NavigationNode $navigationRoot,
         public array $visibleDocuments,
         public array $visiblePositions,
+        public array $errors,
     ) {
+    }
+
+    /**
+     * @param  list<DocumentDescriptor>  $documents
+     * @param  list<DocumentError>  $errors
+     */
+    public static function fromDocuments(string $sourcePath, string $signature, array $documents, array $errors = []): self {
+        $root = new NavigationNode('', '');
+        $byRoute = [];
+        $byKey = [];
+        $byRelativePath = [];
+        $directoryIndexes = [];
+
+        foreach ($documents as $document) {
+            $byRoute[$document->routePath] = $document;
+            $byRelativePath[$document->relativePath] = $document;
+
+            if ($document->key !== null) {
+                $byKey[$document->key] = $document;
+            }
+
+            if ($document->isIndex) {
+                $directoryIndexes[$document->sourceDirectoryPath()] = $document;
+            }
+
+            $root->attach($document);
+        }
+
+        $visible = $root->visibleDocuments();
+
+        return new self(
+            sourcePath: $sourcePath,
+            signature: $signature,
+            documents: $documents,
+            documentsByRoute: $byRoute,
+            documentsByKey: $byKey,
+            documentsByRelativePath: $byRelativePath,
+            directoryIndexDocuments: $directoryIndexes,
+            navigationRoot: $root,
+            visibleDocuments: $visible,
+            visiblePositions: array_flip(array_map(
+                fn(DocumentDescriptor $document): string => $document->relativePath,
+                $visible,
+            )),
+            errors: $errors,
+        );
+    }
+
+    /**
+     * @param  Closure(string): string  $transform
+     */
+    public function mapText(Closure $transform): self {
+        $documents = array_map(
+            fn(DocumentDescriptor $document): DocumentDescriptor => $document->mapText($transform),
+            $this->documents,
+        );
+
+        return $documents === $this->documents
+            ? $this
+            : self::fromDocuments($this->sourcePath, $this->signature, $documents, $this->errors);
     }
 
     public function documentForRoute(string $routePath): ?DocumentDescriptor {
@@ -33,7 +97,7 @@ final readonly class ManualManifest {
     }
 
     public function documentForPublicPath(string $routePath): ?DocumentDescriptor {
-        return $this->documentsByRoute[$routePath] ?? null;
+        return $this->documentForRoute($routePath);
     }
 
     public function documentForKey(string $key): ?DocumentDescriptor {
@@ -44,23 +108,25 @@ final readonly class ManualManifest {
         return $this->documentsByRelativePath[$relativePath] ?? null;
     }
 
+    public function errorForRoute(string $routePath): ?DocumentError {
+        foreach ($this->errors as $error) {
+            if ($error->routePath === $routePath) {
+                return $error;
+            }
+        }
+
+        return null;
+    }
+
     public function previousVisibleDocument(DocumentDescriptor $document): ?DocumentDescriptor {
         $position = $this->visiblePositions[$document->relativePath] ?? null;
 
-        if ($position === null || $position === 0) {
-            return null;
-        }
-
-        return $this->visibleDocuments[$position - 1] ?? null;
+        return $position === null ? null : ($this->visibleDocuments[$position - 1] ?? null);
     }
 
     public function nextVisibleDocument(DocumentDescriptor $document): ?DocumentDescriptor {
         $position = $this->visiblePositions[$document->relativePath] ?? null;
 
-        if ($position === null) {
-            return null;
-        }
-
-        return $this->visibleDocuments[$position + 1] ?? null;
+        return $position === null ? null : ($this->visibleDocuments[$position + 1] ?? null);
     }
 }

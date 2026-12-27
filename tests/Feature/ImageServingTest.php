@@ -15,7 +15,7 @@ final class ImageServingTest extends TestCase {
         self::$minimalPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
     }
 
-    private function writeImage(string $relativePath, string $contents = ''): void {
+    protected function writeImage(string $relativePath, string $contents = ''): void {
         $path = $this->docsPath . '/_images/' . ltrim($relativePath, '/');
         $this->files->ensureDirectoryExists(dirname($path));
         $this->files->put($path, $contents ?: self::$minimalPng);

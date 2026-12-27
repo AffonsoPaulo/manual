@@ -51,6 +51,25 @@ final class ManualPathResolver {
         );
     }
 
+    /**
+     * Collapses separators and dot segments of a public route path.
+     */
+    public static function normalizeRoutePath(string $routePath): string {
+        $segments = [];
+
+        foreach (explode('/', str_replace('\\', '/', $routePath)) as $segment) {
+            $segment = trim($segment);
+
+            if ($segment === '..') {
+                array_pop($segments);
+            } elseif ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+
+        return implode('/', $segments);
+    }
+
     private function normalizeDocumentPath(string $path): string {
         if (str_contains($path, "\0")) {
             throw new InvalidDocumentPathException('Manual document paths cannot contain null bytes.');
@@ -62,7 +81,8 @@ final class ManualPathResolver {
             throw new InvalidDocumentPathException('Manual document paths cannot be empty.');
         }
 
-        if ($this->isAbsolutePath($trimmed)) {
+        // A leading slash is absolute on every platform, not only where it is the separator.
+        if ($this->isAbsolutePath($trimmed) || str_starts_with($trimmed, '/') || str_starts_with($trimmed, '\\')) {
             throw new InvalidDocumentPathException(sprintf(
                 'The manual document path "%s" must be relative to manual.source_path.',
                 $path,
@@ -187,7 +207,7 @@ final class ManualPathResolver {
     /**
      * @return array{0: list<string>, 1: string, 2: bool}
      */
-    private function sourcePathParts(string $relativePath): array {
+    public function sourcePathParts(string $relativePath): array {
         $parts = explode('/', $relativePath);
         $filename = array_pop($parts);
         $basename = pathinfo((string) $filename, PATHINFO_FILENAME);

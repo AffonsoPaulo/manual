@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Tests\Feature;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Data\DocumentDescriptor;
+use ServeraCloud\Manual\Services\DocumentScanner;
+use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Tests\TestCase;
+
+final class ContentEdgeCasesTest extends TestCase {
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function titles(): iterable {
+        yield 'trailing hash' => ['# C#', 'C#'];
+        yield 'closing sequence' => ['# Título ##', 'Título'];
+        yield 'underscores' => ['# source_path', 'source_path'];
+        yield 'inline code' => ['# Uso do `cache_ttl`', 'Uso do cache_ttl'];
+        yield 'emphasis' => ['# Um *guia* **rápido**', 'Um guia rápido'];
+        yield 'setext' => ["Guia\n====", 'Guia'];
+        yield 'heading inside a longer fence' => ["````md\n```\n# falso\n```\n````\n\n# Real", 'Real'];
+        yield 'numeric front matter' => ["---\ntitle: 2024\n---\n", '2024'];
+        yield 'version front matter' => ["---\ntitle: 1.10 # comentário\n---\n", '1.10'];
+        yield 'date front matter' => ["---\ntitle: 2024-01-01\n---\n", '2024-01-01'];
+        yield 'empty front matter' => ["---\n---\n# Vazio", 'Vazio'];
+        yield 'byte order mark' => ["\xEF\xBB\xBF---\ntitle: Com BOM\n---\n", 'Com BOM'];
+        yield 'windows-1252' => ["# Institui\xe7\xe3o", 'Instituição'];
+        yield 'utf-16' => ["\xFF\xFE#\0 \0O\0i\0", 'Oi'];
+    }
+
+    #[DataProvider('titles')]
+    public function test_title_is_read_as_the_author_wrote_it(string $markdown, string $title): void {
+        $document = $this->document($markdown);
+
+        $this->assertSame($title, $document->title);
+        $this->get('/manual/page')->assertOk()->assertSee('<h1>' . e($title) . '</h1>', false);
+        $this->getJson('/manual/_manual/search.json')->assertOk()->assertJsonPath('documents.0.title', $title);
+    }
+
+    public function test_hidden_is_respected_in_files_with_a_byte_order_mark(): void {
+        $this->assertTrue($this->document("\xEF\xBB\xBF---\nhidden: true\n---\n# Segredo")->hidden);
+    }
+
+    public function test_search_text_keeps_code_numbers_and_identifiers(): void {
+        $text = $this->document("# T\n\n2024 foi bom. Use source_path.\n\n```php\nminha_funcao();\n```\n\n| A | B |\n|---|---|\n| um | dois |")->plainText;
+
+        $this->assertSame('T 2024 foi bom. Use source_path. minha_funcao(); A B um dois', $text);
+    }
+
+    public function test_code_blocks_show_entities_and_control_characters_literally(): void {
+        $this->assertStringContainsString('&amp;lt;b&amp;gt;', strip_tags($this->html("```html\n&lt;b&gt;\n```")));
+        $this->assertStringContainsString('oi', $this->html("```bash\necho \x1b[31m oi\n```"));
+    }
+
+    public function test_heading_anchors_are_unique_and_do_not_shadow_the_layout(): void {
+        preg_match_all('/ id="([^"]+)"/', $this->html("## Foo\n\n### Foo\n\n## Foo 2\n\n## Manual TOC\n\n## 日本"), $matches);
+
+        $this->assertSame(['foo', 'foo-2', 'foo-2-2', 'manual-toc-2', '日本'], $matches[1]);
+        $this->assertSame(
+            $matches[1],
+            array_column(app(DocumentScanner::class)->scan()->documentForRoute('page')->headings, 'anchor'),
+        );
+    }
+
+    public function test_links_and_images_with_accents_and_spaces_are_resolved(): void {
+        $this->writeDoc('instituição.md', '# I');
+        $this->writeDoc('meu guia.md', '# G');
+        $this->writeImage('minha foto.png');
+
+        $html = $this->html('[a](instituição.md#topo) [b](<meu guia.md>) ![c](<_images/minha foto.png>) ![d](<@image/minha foto.png?v=1>)');
+        preg_match_all('/(?:href|src)="([^"]+)"/', $html, $matches);
+
+        $this->assertCount(4, $matches[1]);
+        $this->assertStringEndsWith('#topo', $matches[1][0]);
+        $this->assertStringEndsWith('?v=1', $matches[1][3]);
+
+        foreach ($matches[1] as $url) {
+            $this->assertSame(200, $this->get($url)->baseResponse->getStatusCode(), $url);
+        }
+    }
+
+    public function test_a_stray_backtick_does_not_disable_helpers_in_other_blocks(): void {
+        $markdown = $this->document("Um ` solto.\n\n- item `\n- [x]({{ doc_public('page') }}) e `{{ doc_public('page') }}`\n\n``a ` {{ doc_public('page') }}``")->markdown;
+
+        $this->assertStringContainsString('- [x](http://localhost/manual/page) e `{{ doc_public(\'page\') }}`', $markdown);
+        $this->assertStringContainsString("``a ` {{ doc_public('page') }}``", $markdown);
+    }
+
+    public function test_title_heading_is_shown_once(): void {
+        $this->writeDoc('igual.md', "# Título & *cia*\n\nTexto.");
+        $this->writeDoc('diferente.md', "---\ntitle: Curto\n---\n# Um título longo");
+
+        $this->assertSame(1, substr_count((string) $this->get('/manual/igual')->getContent(), '<h1'));
+        $this->get('/manual/diferente')->assertSee('Um título longo');
+    }
+
+    public function test_unsafe_markup_is_neutralized(): void {
+        $html = $this->html("<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[j](javascript:alert(1))\n\n```html\n<script>alert(2)</script>\n&lt;img src=x onerror=alert(3)&gt;\n```");
+
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+    }
+
+    private function document(string $markdown): DocumentDescriptor {
+        $this->writeDoc('page.md', $markdown);
+        $document = app(DocumentScanner::class)->scan()->documentForRoute('page');
+        $this->assertNotNull($document);
+
+        return $document;
+    }
+
+    private function html(string $markdown): string {
+        $this->writeDoc('page.md', $markdown);
+        clearstatcache();
+
+        return app(ManualRepository::class)->page('page')->html;
+    }
+}

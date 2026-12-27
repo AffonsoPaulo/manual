@@ -14,6 +14,9 @@ final readonly class Heading implements JsonSerializable {
     ) {
     }
 
+    /**
+     * @return array{level: int, text: string, anchor: string}
+     */
     public function jsonSerialize(): array {
         return [
             'level' => $this->level,

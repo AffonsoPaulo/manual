@@ -63,7 +63,7 @@ url: reference/install
 
 `getting-started/installation.md` becomes `/manual/reference/install`, ignoring both the directory and the filename.
 
-> If two documents resolve to the same URL — either through `slug`, `url`, or identical filenames — the package throws an error at scan time and the build fails.
+> If two documents resolve to the same URL — either through `slug`, `url`, or identical filenames — the first one (in alphabetical order of file path) keeps the URL, the other is reported and left out, and `manual:build` fails.
 
 ---
 

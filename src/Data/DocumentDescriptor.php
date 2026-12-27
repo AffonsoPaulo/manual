@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Data;
 
+use Closure;
 use Illuminate\Support\Str;
 use JsonSerializable;
 
@@ -37,6 +38,9 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         return implode('/', $this->directorySegments);
     }
 
+    /**
+     * @return list<string>
+     */
     public function sourcePathSegments(): array {
         if ($this->isIndex) {
             return $this->directorySegments;
@@ -47,7 +51,7 @@ final readonly class DocumentDescriptor implements JsonSerializable {
 
     public function fallbackLabel(): string {
         if ($this->isIndex && $this->directorySegments !== []) {
-            return Str::headline((string) end($this->directorySegments));
+            return Str::headline($this->directorySegments[count($this->directorySegments) - 1]);
         }
 
         if ($this->isIndex) {
@@ -61,6 +65,60 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         return $this->routePath === '';
     }
 
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    public function with(array $changes): self {
+        return new self(...[...get_object_vars($this), ...$changes]);
+    }
+
+    /**
+     * Applies a transformation to every text that may contain generated URLs.
+     *
+     * @param  Closure(string): string  $transform
+     */
+    public function mapText(Closure $transform): self {
+        $markdown = $transform($this->markdown);
+
+        if ($markdown === $this->markdown) {
+            return $this; // The other texts are all derived from the Markdown source.
+        }
+
+        return $this->with([
+            'title' => $transform($this->title),
+            'headings' => array_map(
+                fn(Heading $heading): Heading => new Heading($heading->level, $transform($heading->text), $heading->anchor),
+                $this->headings,
+            ),
+            'markdown' => $markdown,
+            'plainText' => $transform($this->plainText),
+        ]);
+    }
+
+    /**
+     * Plain array for cache stores, which may refuse to unserialize objects.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array {
+        return [
+            ...get_object_vars($this),
+            'headings' => array_map(fn(Heading $heading): array => $heading->jsonSerialize(), $this->headings),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self {
+        $data['headings'] = array_map(fn(array $heading): Heading => new Heading(...$heading), $data['headings']);
+
+        return new self(...$data);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function jsonSerialize(): array {
         return [
             'relative_path' => $this->relativePath,

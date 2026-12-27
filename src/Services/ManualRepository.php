@@ -6,8 +6,9 @@ namespace ServeraCloud\Manual\Services;
 
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use Illuminate\Support\Str;
+use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\BreadcrumbItem;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
@@ -21,39 +22,28 @@ final class ManualRepository {
         private readonly MarkdownRenderer $renderer,
         private readonly ManualCache $cache,
         private readonly SearchIndexer $searchIndexer,
-        private readonly MarkdownHelperResolver $markdownHelperResolver,
+        private readonly PortableUrls $portableUrls,
         private readonly ConfigRepository $config,
     ) {
     }
 
     public function page(string $routePath): RenderedManualPage {
-        $manifest = $this->scanner->scan();
+        $portable = $this->scanner->scanPortable();
+        $manifest = $this->scanner->localize($portable);
         $normalizedRoute = trim($routePath, '/');
         $document = $manifest->documentForRoute($normalizedRoute);
+        $portableDocument = $portable->documentForRoute($normalizedRoute);
 
-        if ($document === null) {
-            throw new DocumentNotFoundException(sprintf(
+        if ($document === null || $portableDocument === null) {
+            throw $manifest->errorForRoute($normalizedRoute)?->toException() ?? new DocumentNotFoundException(sprintf(
                 'Manual document not found for route "%s".',
                 $normalizedRoute === '' ? '/' : $normalizedRoute,
             ));
         }
 
-        $payload = $this->cache->remember(
-            $this->cache->key(
-                'page',
-                $this->cacheContext(),
-                $manifest->signature,
-                $document->relativePath,
-                (string) $document->fileMtime,
-            ),
-            fn(): array => [
-                'html' => $this->renderer->render($document, $manifest, fn(string $path): string => $this->documentUrl($path), $this->imageUrlGenerator()),
-            ],
-        );
-
         return new RenderedManualPage(
             document: $document,
-            html: $payload['html'],
+            html: $this->portableUrls->expand($this->portableHtml($portableDocument, $portable)),
             navigation: $this->navigation($manifest, $document),
             breadcrumbs: $this->breadcrumbs($manifest, $document),
             previous: $this->linkPayload($manifest->previousVisibleDocument($document)),
@@ -63,45 +53,37 @@ final class ManualRepository {
         );
     }
 
+    /**
+     * Built on demand: everything it needs is already in the cached manifest.
+     *
+     * @return array{generated_at: string, documents: list<array<string, mixed>>}
+     */
     public function searchIndex(): array {
-        return $this->searchIndexForManifest($this->scanner->scan());
+        return $this->searchIndexer->build($this->scanner->scan(), $this->documentUrl(...));
     }
 
     /**
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int}
+     * Validates every document and warms the cache.
+     *
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>}
      */
     public function build(): array {
-        $manifest = $this->scanner->scan();
-        $cachedPages = 0;
+        $manifest = $this->scanner->scanPortable(strict: true);
+        $brokenLinks = [];
 
         foreach ($manifest->documents as $document) {
-            $this->cache->remember(
-                $this->cache->key(
-                    'page',
-                    $this->cacheContext(),
-                    $manifest->signature,
-                    $document->relativePath,
-                    (string) $document->fileMtime,
-                ),
-                fn(): array => [
-                    'html' => $this->renderer->render($document, $manifest, fn(string $path): string => $this->documentUrl($path)),
-                ],
-            );
-
-            $cachedPages++;
+            $this->portableHtml($document, $manifest);
+            $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
         }
 
-        $searchDocuments = 0;
-
-        if ((bool) $this->config->get('manual.search.enabled', true)) {
-            $searchDocuments = count($this->searchIndexForManifest($manifest)['documents']);
-        }
+        $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
 
         return [
             'documents' => count($manifest->documents),
             'visible_documents' => count($manifest->visibleDocuments),
-            'cached_pages' => $cachedPages,
-            'search_documents' => $searchDocuments,
+            'cached_pages' => count($manifest->documents),
+            'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
+            'broken_links' => array_filter($brokenLinks),
         ];
     }
 
@@ -113,56 +95,41 @@ final class ManualRepository {
      * @return list<array<string, mixed>>
      */
     private function navigation(ManualManifest $manifest, DocumentDescriptor $current): array {
-        $items = [];
-        $root = $manifest->navigationRoot;
+        $home = $manifest->navigationRoot->visibleIndex();
 
-        if ($root->indexDocument !== null && ! $root->indexDocument->hidden) {
-            $items[] = $this->documentNavigationItem($root->indexDocument, $current);
-        }
-
-        return [...$items, ...$this->sectionChildren($root, $current)];
+        return [
+            ...($home === null ? [] : [$this->documentNavigationItem($home, $current)]),
+            ...$this->sectionChildren($manifest->navigationRoot, $current),
+        ];
     }
 
     /**
      * @return list<array<string, mixed>>
      */
     private function sectionChildren(NavigationNode $node, DocumentDescriptor $current): array {
-        $items = [];
-
-        foreach ($this->orderedEntries($node) as $entry) {
-            if ($entry['type'] === 'document') {
-                $items[] = $this->documentNavigationItem($entry['document'], $current);
-
-                continue;
+        return array_map(function (DocumentDescriptor|NavigationNode $entry) use ($current): array {
+            if ($entry instanceof DocumentDescriptor) {
+                return $this->documentNavigationItem($entry, $current);
             }
 
-            $children = $this->sectionChildren($entry['node'], $current);
-            $expanded = $this->nodeContains($entry['node'], $current);
+            $children = $this->sectionChildren($entry, $current);
+            $expanded = str_starts_with($current->sourceDirectoryPath() . '/', $entry->path . '/');
+            $index = $entry->visibleIndex();
 
-            if ($entry['node']->indexDocument !== null && ! $entry['node']->indexDocument->hidden) {
-                $items[] = $this->documentNavigationItem(
-                    $entry['node']->indexDocument,
-                    $current,
-                    $children,
-                    $expanded,
-                );
-
-                continue;
-            }
-
-            $items[] = [
-                'label' => Str::headline($entry['node']->name),
-                'url' => null,
-                'active' => false,
-                'expanded' => $expanded,
-                'children' => $children,
-            ];
-        }
-
-        return $items;
+            return $index !== null
+                ? $this->documentNavigationItem($index, $current, $children, $expanded)
+                : [
+                    'label' => $entry->label(),
+                    'url' => null,
+                    'active' => false,
+                    'expanded' => $expanded,
+                    'children' => $children,
+                ];
+        }, $node->entries());
     }
 
     /**
+     * @param  list<array<string, mixed>>  $children
      * @return array<string, mixed>
      */
     private function documentNavigationItem(
@@ -233,161 +200,46 @@ final class ManualRepository {
         ];
     }
 
-    private function nodeContains(NavigationNode $node, DocumentDescriptor $current): bool {
-        if ($node->indexDocument?->relativePath === $current->relativePath) {
-            return true;
-        }
-
-        foreach ($node->documents as $document) {
-            if ($document->relativePath === $current->relativePath) {
-                return true;
-            }
-        }
-
-        foreach ($node->children as $child) {
-            if ($this->nodeContains($child, $current)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function nodeHasVisibleContent(NavigationNode $node): bool {
-        if ($node->indexDocument !== null && ! $node->indexDocument->hidden) {
-            return true;
-        }
-
-        foreach ($node->documents as $document) {
-            if (! $document->hidden) {
-                return true;
-            }
-        }
-
-        foreach ($node->children as $child) {
-            if ($this->nodeHasVisibleContent($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
-     * @return list<array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}>
+     * Rendered with portable URLs and shared by every host.
      */
-    private function orderedEntries(NavigationNode $node): array {
-        $entries = [];
+    private function portableHtml(DocumentDescriptor $document, ManualManifest $manifest): string {
+        $key = $this->cache->key(
+            'page',
+            $manifest->signature,
+            $document->relativePath,
+            (string) (int) $this->config->get('manual.images.enabled', true),
+            (string) $this->config->get('manual.images.path', '_images'),
+        );
 
-        foreach ($node->documents as $document) {
-            if ($document->hidden) {
-                continue;
-            }
+        return $this->cache->remember($key, function () use ($document, $manifest): string {
+            $urls = $this->portableUrls->generator();
 
-            $entries[] = [
-                'type' => 'document',
-                'document' => $document,
-            ];
-        }
-
-        foreach ($node->children as $child) {
-            if (! $this->nodeHasVisibleContent($child)) {
-                continue;
-            }
-
-            $entries[] = [
-                'type' => 'node',
-                'node' => $child,
-            ];
-        }
-
-        usort($entries, fn(array $left, array $right): int => $this->compareEntries($left, $right));
-
-        return $entries;
+            return $this->renderer->render(
+                $document,
+                $manifest,
+                fn(string $path): string => $urls->route('manual.document', ['path' => $path === '' ? null : $path]),
+                $this->imageUrlGenerator($urls),
+            );
+        });
     }
 
-    private function imageUrlGenerator(): ?Closure {
-        if (! (bool) $this->config->get('manual.images.enabled', true)) {
+    private function imageUrlGenerator(UrlGenerator $urls): ?Closure {
+        if (! (bool) $this->config->get('manual.images.enabled', true) || ! Route::has('manual.image')) {
             return null;
         }
 
-        if (! Route::has('manual.image')) {
-            return null;
-        }
+        $imagesPath = trim((string) $this->config->get('manual.images.path', '_images'), '/\\');
 
-        $imagesPathSegment = trim((string) $this->config->get('manual.images.path', '_images'), '/\\');
-
-        return function(string $path) use ($imagesPathSegment): string {
-            foreach (['@image/', '@images/'] as $alias) {
-                if (str_starts_with($path, $alias)) {
-                    $remainder = ltrim(substr($path, strlen($alias)), '/');
-                    $path = $remainder !== '' ? $imagesPathSegment . '/' . $remainder : $imagesPathSegment;
-                    break;
-                }
-            }
-            return route('manual.image', ['path' => $path]);
-        };
+        return fn(string $path): string => $urls->route('manual.image', [
+            'path' => preg_replace_callback('~^@images?/+~', fn(): string => $imagesPath . '/', $path),
+        ]);
     }
 
     private function documentUrl(string $routePath): string {
         return route('manual.document', [
             'path' => $routePath === '' ? null : $routePath,
         ]);
-    }
-
-    private function searchIndexForManifest(ManualManifest $manifest): array {
-        return $this->cache->remember(
-            $this->cache->key('search', $this->cacheContext(), $manifest->signature),
-            fn(): array => $this->searchIndexer->build($manifest, fn(string $path): string => $this->documentUrl($path)),
-        );
-    }
-
-    /**
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $left
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $right
-     */
-    private function compareEntries(array $left, array $right): int {
-        [$leftOrder, $leftLabel] = $this->entrySortMetadata($left);
-        [$rightOrder, $rightLabel] = $this->entrySortMetadata($right);
-
-        $leftWeight = $leftOrder ?? PHP_INT_MAX;
-        $rightWeight = $rightOrder ?? PHP_INT_MAX;
-
-        if ($leftWeight !== $rightWeight) {
-            return $leftWeight <=> $rightWeight;
-        }
-
-        return strcasecmp($leftLabel, $rightLabel);
-    }
-
-    /**
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $entry
-     * @return array{0: int|null, 1: string}
-     */
-    private function entrySortMetadata(array $entry): array {
-        if ($entry['type'] === 'document') {
-            return [$entry['document']->order, $entry['document']->title];
-        }
-
-        $indexDocument = $entry['node']->indexDocument;
-
-        return [
-            $indexDocument?->order,
-            $indexDocument !== null && ! $indexDocument->hidden
-                ? $indexDocument->title
-                : Str::headline($entry['node']->name),
-        ];
-    }
-
-    private function cacheContext(): string {
-        return sha1(implode('|', [
-            (string) $this->config->get('manual.route_prefix', 'manual'),
-            (string) $this->config->get('manual.search.endpoint', '_manual/search.json'),
-            (string) ((int) $this->config->get('manual.search.enabled', true)),
-            (string) ((int) $this->config->get('manual.images.enabled', true)),
-            (string) $this->config->get('manual.images.path', '_images'),
-            $this->markdownHelperResolver->cacheFingerprint(),
-        ]));
     }
 
     private function searchEndpointUrl(): ?string {

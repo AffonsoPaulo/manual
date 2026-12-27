@@ -44,6 +44,14 @@ abstract class TestCase extends Orchestra {
         $this->files->put($path, $contents);
     }
 
+    protected function writeImage(string $relativePath): void {
+        $this->files->ensureDirectoryExists(dirname($this->docsPath . '/_images/' . $relativePath));
+        $this->files->put(
+            $this->docsPath . '/_images/' . $relativePath,
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+        );
+    }
+
     protected function readDoc(string $relativePath): string {
         return $this->files->get($this->docsPath . '/' . ltrim($relativePath, '/'));
     }
@@ -60,15 +68,7 @@ abstract class TestCase extends Orchestra {
     }
 
     private function createTempDirectory(): string {
-        $path = tempnam(sys_get_temp_dir(), 'manual-docs-');
-
-        if ($path === false) {
-            throw new \RuntimeException('Could not allocate a temporary directory for tests.');
-        }
-
-        $this->files->delete($path);
-
-        return $path;
+        return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'manual-docs-' . bin2hex(random_bytes(8));
     }
 
     private function resolveConfiguredPath(string $configuredPath): string {

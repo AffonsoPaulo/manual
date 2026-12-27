@@ -22,6 +22,12 @@ final class BuildManualCommand extends Command {
             return self::FAILURE;
         }
 
+        foreach ($result['broken_links'] as $document => $links) {
+            foreach ($links as $link) {
+                $this->warn(sprintf('Broken link in "%s": %s', $document, $link));
+            }
+        }
+
         $this->info(sprintf(
             'Manual build complete: %d documents scanned, %d visible, %d cached pages, %d search documents.',
             $result['documents'],

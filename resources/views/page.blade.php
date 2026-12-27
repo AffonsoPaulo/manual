@@ -1,5 +1,6 @@
+@use('ServeraCloud\Manual\Support\ManualText')
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ ManualText::htmlLang() }}">
 
 <head>
     <meta charset="utf-8">
@@ -10,12 +11,10 @@
     @endif
 
     @if ($assetsEnabled)
+    <link rel="stylesheet" href="{{ asset('vendor/manual/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/manual/manual.css') }}">
     @endif
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <style>
         /* ── Tokens ──────────────────────────────────────────────────────────────── */
@@ -808,7 +807,7 @@
     <header class="manual-topbar" role="banner">
         <button
             class="manual-menu-toggle"
-            aria-label="Abrir navegação"
+            aria-label="{{ ManualText::get('nav_open') }}"
             aria-expanded="false"
             aria-controls="manual-sidebar"
             data-sidebar-toggle>
@@ -823,15 +822,10 @@
 
     <div class="manual-sidebar-overlay" data-sidebar-overlay aria-hidden="true"></div>
 
-    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}">
+    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}" data-manual-texts="{{ json_encode(ManualText::forScript()) }}">
         <aside class="manual-sidebar" id="manual-sidebar">
             <div class="manual-sidebar-inner">
-                @php
-                    $manualHomeUrl = config('manual.route_prefix')
-                        ? url(config('manual.route_prefix'))
-                        : url('/');
-                @endphp
-                <a href="{{ $manualHomeUrl }}" class="manual-brand">
+                <a href="{{ route('manual.document') }}" class="manual-brand">
                     <span class="manual-brand-mark" aria-hidden="true">
                         <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
                             <path d="M2 3.5h9M2 6.5h5.5M2 9.5h7" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
@@ -852,8 +846,8 @@
                         <input
                             class="manual-search"
                             type="search"
-                            placeholder="Buscar…"
-                            aria-label="Buscar no manual"
+                            placeholder="{{ ManualText::get('search_placeholder') }}"
+                            aria-label="{{ ManualText::get('search_label') }}"
                             aria-autocomplete="list"
                             aria-controls="manual-search-results"
                             autocomplete="off"
@@ -864,12 +858,12 @@
                         id="manual-search-results"
                         class="manual-search-results"
                         role="listbox"
-                        aria-label="Resultados da busca"
+                        aria-label="{{ ManualText::get('search_results') }}"
                         data-manual-search-results></div>
                 </div>
                 @endif
 
-                <nav class="manual-nav" aria-label="Índice do manual">
+                <nav class="manual-nav" aria-label="{{ ManualText::get('nav_label') }}">
                     @include('manual::partials.navigation', ['items' => $navigation])
                 </nav>
             </div>
@@ -878,7 +872,7 @@
         <main class="manual-main">
             <div class="manual-content-wrap">
                 <div class="manual-page">
-                    <nav class="manual-breadcrumbs" aria-label="Trilha de navegação">
+                    <nav class="manual-breadcrumbs" aria-label="{{ ManualText::get('breadcrumbs') }}">
                         @foreach ($breadcrumbs as $breadcrumb)
                         @if (!$loop->first)
                         <span class="sep" aria-hidden="true">
@@ -903,17 +897,17 @@
                     </header>
 
                     <article class="manual-article">
-                        {!! $page->html !!}
+                        {!! $page->articleHtml() !!}
                     </article>
 
-                    <nav class="manual-pagination" aria-label="Páginas anterior e próxima">
+                    <nav class="manual-pagination" aria-label="{{ ManualText::get('pagination') }}">
                         @if ($previousPage)
                         <a href="{{ $previousPage['url'] }}" class="manual-pagination-prev">
                             <span class="manual-pg-label">
                                 <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
                                     <path d="M7 2L4 5.5L7 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
-                                Anterior
+                                {{ ManualText::get('previous') }}
                             </span>
                             <span class="manual-pg-title">{{ $previousPage['title'] }}</span>
                         </a>
@@ -924,7 +918,7 @@
                         @if ($nextPage)
                         <a href="{{ $nextPage['url'] }}" class="manual-pagination-next">
                             <span class="manual-pg-label">
-                                Próxima
+                                {{ ManualText::get('next') }}
                                 <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
                                     <path d="M4 2L7 5.5L4 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
@@ -937,7 +931,7 @@
                     </nav>
                 </div>
 
-                <aside class="manual-toc" id="manual-toc" aria-label="Nesta página">
+                <aside class="manual-toc" id="manual-toc" aria-label="{{ ManualText::get('toc') }}">
                     {{-- Populated by JS below --}}
                 </aside>
             </div>
@@ -963,7 +957,7 @@
 
             var label = document.createElement('span');
             label.className = 'manual-toc-label';
-            label.textContent = 'Nesta página';
+            label.textContent = tocEl.getAttribute('aria-label');
             inner.appendChild(label);
 
             var list = document.createElement('ul');

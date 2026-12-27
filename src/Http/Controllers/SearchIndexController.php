@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualText;
 
 final class SearchIndexController extends Controller {
     public function __invoke(ManualRepository $manual): JsonResponse {
@@ -25,10 +26,8 @@ final class SearchIndexController extends Controller {
     }
 
     private function publicErrorMessage(ManualException $exception): string {
-        if ((bool) config('app.debug', false)) {
-            return $exception->getMessage();
-        }
-
-        return 'O indice de busca do manual nao pode ser carregado agora.';
+        return (bool) config('app.debug', false)
+            ? $exception->getMessage()
+            : ManualText::get('error_public_search');
     }
 }

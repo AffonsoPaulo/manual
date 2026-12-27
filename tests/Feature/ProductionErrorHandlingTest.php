@@ -14,18 +14,20 @@ final class ProductionErrorHandlingTest extends TestCase {
     }
 
     public function test_runtime_hides_internal_manual_errors_when_debug_is_disabled(): void {
+        config()->set('manual.strict', true);
         $this->writeDoc('index.md', "# Home\n");
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 
         $this->get('/manual')
             ->assertStatus(500)
             ->assertSee('Erro ao carregar o manual')
-            ->assertSee('O manual nao pode ser carregado agora.')
+            ->assertSee('O manual não pode ser carregado agora.')
             ->assertDontSee('Invalid YAML front matter')
             ->assertDontSee('broken.md');
     }
 
     public function test_search_endpoint_hides_internal_errors_when_debug_is_disabled(): void {
+        config()->set('manual.strict', true);
         $this->writeDoc('index.md', "# Home\n");
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 
@@ -33,7 +35,7 @@ final class ProductionErrorHandlingTest extends TestCase {
             ->assertStatus(500);
 
         $this->assertSame(
-            'O indice de busca do manual nao pode ser carregado agora.',
+            'O índice de busca do manual não pode ser carregado agora.',
             $response->json('message'),
         );
     }

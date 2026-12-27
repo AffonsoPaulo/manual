@@ -12,6 +12,12 @@ use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class DocumentScannerTest extends TestCase {
+    protected function setUp(): void {
+        parent::setUp();
+
+        config()->set('manual.strict', true);
+    }
+
     public function test_it_throws_for_invalid_yaml_front_matter(): void {
         $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
 

@@ -51,6 +51,12 @@ php artisan vendor:publish --tag=manual-config
 php artisan vendor:publish --tag=manual-assets
 ```
 
+After updating the package, publish the assets again so they match the new version:
+
+```bash
+php artisan vendor:publish --tag=manual-assets --force
+```
+
 ---
 
 ## Your First Documentation Page
@@ -313,15 +319,17 @@ Configure the endpoint path under `search.endpoint` in `config/manual.php`. The 
 
 ## Caching
 
-The package maintains two independent cache layers.
+The package maintains two cache layers, both holding plain arrays and strings only, so they work with every Laravel cache store.
 
 ### Manifest cache
 
-Holds the entire scanned document graph: every document descriptor, route lookup tables, and the navigation tree. Its key is derived from the source path and an **inventory signature** built from the path and modification time of every file. Any file added, removed, or modified automatically invalidates the manifest on the next request.
+Holds every scanned document with its resolved content. Its key is derived from the source path, the named routes of the application and an **inventory signature** built from the path, size and modification time of every file. Any file added, removed, or modified automatically invalidates the manifest on the next request. The search index is built from it on demand.
 
-### Page and search cache
+### Page cache
 
-Each rendered page is cached individually, keyed on the document's relative path, its modification time, and a fingerprint of the active Laravel routes. The search index is cached under a similar key. Changing a single file invalidates only that file's page cache; the rest of the site remains cached.
+Each rendered page is cached individually under the manifest signature. Because pages link to each other, changing any file re-renders every page the next time it is requested, or all at once with `manual:build`.
+
+Cached URLs do not depend on the host: a cache warmed by `manual:build` is valid for every domain that serves the application.
 
 ### Cache configuration
 
@@ -391,8 +399,10 @@ php artisan manual:build
 ```
 
 ```
-Manual build complete: 14 documents scanned, 13 visible, 13 cached pages, 13 search documents.
+Manual build complete: 14 documents scanned, 13 visible, 14 cached pages, 13 search documents.
 ```
+
+The command fails when a document is invalid and warns about links to Markdown files that do not exist.
 
 ### `manual:clear`
 
@@ -437,6 +447,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Interface Language
+    |--------------------------------------------------------------------------
+    | 'pt_BR', 'en' or any language published with the manual-lang tag.
+    | null follows the application locale.
+    */
+    'locale' => env('MANUAL_LOCALE', 'pt_BR'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Strict Mode
+    |--------------------------------------------------------------------------
+    | false → an invalid document is reported and left out of the manual.
+    | true  → any invalid document makes the whole manual return an error.
+    | manual:build always fails on invalid documents.
+    */
+    'strict' => env('MANUAL_STRICT', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache
     |--------------------------------------------------------------------------
     | null cache_store → the application's default cache store.
@@ -459,7 +488,8 @@ return [
     |--------------------------------------------------------------------------
     | Middleware
     |--------------------------------------------------------------------------
-    | Applied to every documentation and image route.
+    | Applied to every documentation, search and image route.
+    | The manual is public by default: add 'auth' to restrict it.
     */
     'middleware' => ['web'],
 
@@ -519,8 +549,8 @@ The view receives these variables:
 | `$document`       | `DocumentDescriptor`       | The current document's metadata.                               |
 | `$navigation`     | `array`                    | The full navigation tree.                                      |
 | `$breadcrumbs`    | `array`                    | Breadcrumb items for the current page.                         |
-| `$previousPage`   | `DocumentDescriptor\|null` | The previous document in reading order.                        |
-| `$nextPage`       | `DocumentDescriptor\|null` | The next document in reading order.                            |
+| `$previousPage`   | `array{title: string, url: string}\|null` | The previous document in reading order.                        |
+| `$nextPage`       | `array{title: string, url: string}\|null` | The next document in reading order.                            |
 | `$siteTitle`      | `string`                   | The configured site title.                                     |
 | `$searchEndpoint` | `string\|null`             | The search JSON endpoint URL, or `null` if search is disabled. |
 | `$assetsEnabled`  | `bool`                     | Whether the bundled assets should be injected.                 |
@@ -531,9 +561,19 @@ To replace the compiled CSS and JS entirely, publish the assets and set `assets.
 php artisan vendor:publish --tag=manual-assets
 ```
 
+### Translating the interface
+
+The interface ships in Brazilian Portuguese (default) and English. Choose one with `MANUAL_LOCALE`, or publish the texts to change them or add a language:
+
+```bash
+php artisan vendor:publish --tag=manual-lang
+```
+
 ### Protecting documentation with authentication
 
-Set the `middleware` config key to add your authentication middleware to every documentation and image route:
+> **The manual is public by default**, and `hidden: true` only removes a page from the navigation and search: anyone with the URL can still open it.
+
+Set the `middleware` config key to add your authentication middleware to every documentation, search and image route:
 
 ```php
 'middleware' => ['web', 'auth'],
@@ -551,7 +591,7 @@ Point `source_path` to any directory — both absolute and relative paths (resol
 
 ## Requirements
 
-- PHP **8.5+**
+- PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions
 - Laravel **12** or **13**
 
 ---

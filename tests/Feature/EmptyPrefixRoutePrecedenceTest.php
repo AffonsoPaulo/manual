@@ -25,4 +25,9 @@ final class EmptyPrefixRoutePrecedenceTest extends TestCase {
             ->assertSee('rota-app')
             ->assertDontSee('Manual.');
     }
+
+    public function test_unknown_urls_use_the_404_page_of_the_application(): void {
+        $this->get('/nada')->assertNotFound()->assertDontSee('Voltar ao início');
+        $this->getJson('/nada')->assertNotFound()->assertHeader('Content-Type', 'application/json');
+    }
 }

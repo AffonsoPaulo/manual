@@ -1,6 +1,24 @@
 (function () {
     'use strict';
 
+    var texts = {
+        searchEmpty: 'Nenhum resultado encontrado.',
+        searchError: 'A busca não está disponível agora. Tente novamente.',
+        copy: 'Copiar',
+        copied: 'Copiado!',
+        copyLabel: 'Copiar código',
+    };
+
+    try {
+        var textsHolder = document.querySelector('[data-manual-texts]');
+        Object.assign(texts, JSON.parse(textsHolder.getAttribute('data-manual-texts')));
+    } catch (e) { /* Published views from older versions have no translated texts. */ }
+
+    /* Case and accent insensitive form used to match search terms. */
+    function fold(text) {
+        return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
     /* ── Search ──────────────────────────────────────────────────────────────── */
     (function initSearch() {
         var shell    = document.querySelector('[data-search-endpoint]');
@@ -14,6 +32,7 @@
 
         var searchIndex = null;
         var activeIndex = -1;
+        var loading     = false;
 
         function getLinks() {
             return Array.prototype.slice.call(results.querySelectorAll('a'));
@@ -54,17 +73,19 @@
             return link;
         }
 
+        function showMessage(message) {
+            clearResults();
+            var empty = document.createElement('p');
+            empty.className   = 'manual-search-empty';
+            empty.textContent = message;
+            results.appendChild(empty);
+            results.setAttribute('data-open', 'true');
+        }
+
         function render(items) {
             clearResults();
 
-            if (!items.length) {
-                var empty = document.createElement('p');
-                empty.className   = 'manual-search-empty';
-                empty.textContent = 'Nenhum resultado encontrado.';
-                results.appendChild(empty);
-                results.setAttribute('data-open', 'true');
-                return;
-            }
+            if (!items.length) { showMessage(texts.searchEmpty); return; }
 
             items.slice(0, 8).forEach(function (item) {
                 var el = buildResult(item);
@@ -74,26 +95,36 @@
         }
 
         function doSearch() {
-            var query = input.value.trim().toLowerCase();
+            var query = fold(input.value.trim());
 
             if (!query) { clearResults(); return; }
 
             if (searchIndex) {
-                render(searchIndex.documents.filter(function (item) {
-                    return [
-                        item.title,
-                        item.description || '',
-                        item.content     || '',
-                        (item.headings   || []).join(' '),
-                    ].join(' ').toLowerCase().indexOf(query) !== -1;
-                }));
+                render(searchIndex.filter(function (entry) {
+                    return entry.text.indexOf(query) !== -1;
+                }).map(function (entry) { return entry.item; }));
                 return;
             }
 
+            if (loading) { return; }
+            loading = true;
+
             fetch(endpoint)
                 .then(function (r) { if (!r.ok) { throw new Error('Search failed'); } return r.json(); })
-                .then(function (payload) { searchIndex = payload; input.dispatchEvent(new Event('input')); })
-                .catch(clearResults);
+                .then(function (payload) {
+                    searchIndex = payload.documents.map(function (item) {
+                        return {
+                            item: item,
+                            text: fold([item.title, item.description, item.content, (item.headings || []).join(' ')].join(' ')),
+                        };
+                    });
+                    loading = false;
+                    doSearch();
+                })
+                .catch(function () {
+                    loading = false;
+                    showMessage(texts.searchError);
+                });
         }
 
         input.addEventListener('input', doSearch);
@@ -197,19 +228,19 @@
         document.querySelectorAll('.manual-page pre').forEach(function (pre) {
             var btn = document.createElement('button');
             btn.className              = 'manual-copy-btn';
-            btn.setAttribute('aria-label', 'Copiar código');
+            btn.setAttribute('aria-label', texts.copyLabel);
             btn.setAttribute('type', 'button');
-            btn.textContent            = 'Copiar';
+            btn.textContent            = texts.copy;
 
             btn.addEventListener('click', function () {
                 var code = pre.querySelector('code');
                 var text = code ? (code.innerText || code.textContent) : (pre.innerText || pre.textContent);
 
                 navigator.clipboard.writeText(text).then(function () {
-                    btn.textContent = 'Copiado!';
+                    btn.textContent = texts.copied;
                     btn.setAttribute('data-copied', 'true');
                     setTimeout(function () {
-                        btn.textContent = 'Copiar';
+                        btn.textContent = texts.copy;
                         btn.removeAttribute('data-copied');
                     }, 2000);
                 }).catch(function () {});

@@ -14,7 +14,6 @@ final class ManualCacheTest extends TestCase
     {
         $cache = app(ManualCache::class);
         $method = new ReflectionMethod($cache, 'registryKey');
-        $method->setAccessible(true);
 
         $registryKey = $method->invoke($cache);
 

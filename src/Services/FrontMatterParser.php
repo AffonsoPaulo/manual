@@ -10,13 +10,15 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 final class FrontMatterParser {
+    private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key'];
+
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
-        if (! preg_match('/\A---\R(.*?)\R---\R?/s', $contents, $matches)) {
+        if (! preg_match('/\A---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
             return new ParsedFrontMatter([], $contents);
         }
 
         try {
-            $attributes = Yaml::parse($matches[1]);
+            $attributes = Yaml::parse($matches[1] ?? '');
         } catch (ParseException $exception) {
             throw new InvalidFrontMatterException(sprintf(
                 'Invalid YAML front matter in "%s": %s',
@@ -36,7 +38,7 @@ final class FrontMatterParser {
             ));
         }
 
-        $normalized = $this->normalizeAttributes($attributes, $documentPath);
+        $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $matches[1] ?? ''), $documentPath);
 
         return new ParsedFrontMatter(
             attributes: $normalized,
@@ -45,11 +47,34 @@ final class FrontMatterParser {
     }
 
     /**
+     * YAML reads unquoted values such as "2024", "1.10" or "2024-01-01" as numbers. Text
+     * fields keep them exactly as written.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function restoreNumericText(array $attributes, string $yaml): array {
+        foreach (self::TEXT_FIELDS as $key) {
+            $value = $attributes[$key] ?? null;
+
+            if (! is_int($value) && ! is_float($value)) {
+                continue;
+            }
+
+            $attributes[$key] = preg_match('/^' . $key . '[ \t]*:[ \t]+(.+?)[ \t]*(?:[ \t]#.*)?\r?$/m', $yaml, $matches)
+                ? $matches[1]
+                : (string) $value;
+        }
+
+        return $attributes;
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
      */
     private function normalizeAttributes(array $attributes, string $documentPath): array {
-        foreach (['title', 'slug', 'url', 'description', 'key'] as $key) {
+        foreach (self::TEXT_FIELDS as $key) {
             if (array_key_exists($key, $attributes) && ! is_string($attributes[$key])) {
                 throw new InvalidFrontMatterException(sprintf(
                     'The "%s" front matter for "%s" must be a string.',
