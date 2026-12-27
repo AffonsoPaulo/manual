@@ -16,6 +16,7 @@ use ServeraCloud\Manual\Exceptions\DocumentPublicPathNotFoundException;
 use ServeraCloud\Manual\Exceptions\DocumentRouteNameNotFoundException;
 use ServeraCloud\Manual\Exceptions\InvalidMarkdownHelperException;
 use ServeraCloud\Manual\Exceptions\NamedRouteNotFoundException;
+use ServeraCloud\Manual\Support\ManualUrl;
 use Stringable;
 use Throwable;
 use UnitEnum;
@@ -263,9 +264,7 @@ final class MarkdownHelperResolver {
 
     private function manualDocumentUrl(string $routePath, string $expression, string $documentPath): string {
         try {
-            return $this->portableUrls->generator()->route('manual.document', [
-                'path' => $routePath === '' ? null : $routePath,
-            ]);
+            return ManualUrl::document($routePath, $this->portableUrls->generator());
         } catch (Throwable $exception) {
             throw new InvalidMarkdownHelperException(sprintf(
                 'The Markdown helper "{{ %s }}" in "%s" could not be resolved: %s',

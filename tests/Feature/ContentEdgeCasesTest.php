@@ -187,17 +187,31 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->assertStringContainsString("``a ` {{ doc_public('page') }}``", $markdown);
     }
 
-    public function test_braces_in_addresses_leave_only_that_page_out(): void {
-        $this->writeDoc('a.md', "# A\n\n![x](@image/{id}.png)");
-        $this->writeImage('{id}.png');
-        $this->writeDoc('usuarios/{id}.md', '# Usuário');
-        $this->writeDoc('b.md', "---\nslug: '{id}'\n---\n# B");
+    public function test_addresses_with_special_characters_open_the_page(): void {
+        $files = ['C#/tipos.md', 'C#.md', '50%25.md', 'usuarios/{id}.md', 'a & b + c.md', 'emissão, etapa=1.md'];
 
-        $this->get('/manual/a')->assertOk()->assertSee('usuarios/{id}.md');
-        $this->get('/manual/_manual/search.json')->assertOk();
-        $this->artisan('manual:build')
-            ->expectsOutputToContain('The URL "usuarios/{id}" of "usuarios/{id}.md" cannot contain braces.')
-            ->assertFailed();
+        foreach ($files as $file) {
+            $this->writeDoc($file, '# Título de ' . md5($file));
+        }
+
+        $this->writeDoc('duvida.md', "---\nslug: 'como-funciona?'\n---\n# Título de " . md5('duvida.md'));
+        $this->writeImage('print #1 {a}.png');
+        $this->writeDoc('page.md', "# P\n\n[c](C%23.md) [d]({{ doc_public('usuarios/{id}') }})\n\n![i](@image/print%20%231%20{a}.png)");
+
+        $open = fn(string $url) => $this->get((string) strtok(html_entity_decode($url), '#'))->assertOk();
+        $repository = app(ManualRepository::class);
+        $documents = app(DocumentScanner::class)->scan()->visibleDocuments;
+        $this->assertCount(count($files) + 2, $documents);
+
+        foreach ($repository->searchIndex()['documents'] as $entry) {
+            $open($entry['url'])->assertSee($entry['title']);
+        }
+
+        preg_match_all('/(?:href|src)="(http[^"]+)"/', $repository->page('page')->html, $urls);
+        $this->assertCount(3, $urls[1]);
+        array_map($open, $urls[1]);
+
+        $this->artisan('manual:build')->assertSuccessful();
     }
 
     public function test_title_heading_is_shown_once(): void {

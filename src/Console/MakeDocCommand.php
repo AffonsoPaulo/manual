@@ -15,6 +15,7 @@ use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\Yaml\Yaml;
 
 final class MakeDocCommand extends Command implements PromptsForMissingInput {
@@ -137,7 +138,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $document = $manifest->documentForRelativePath($target->relativePath);
 
         if ($document !== null) {
-            $this->line('See it at ' . route('manual.document', ['path' => $document->routePath === '' ? null : $document->routePath]));
+            $this->line('See it at ' . ManualUrl::document($document->routePath));
         }
 
         return self::SUCCESS;

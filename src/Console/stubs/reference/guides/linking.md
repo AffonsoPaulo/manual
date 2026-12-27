@@ -34,6 +34,8 @@ Append a `#` fragment to jump to a specific heading. The fragment is passed thro
 
 Headings receive auto-generated IDs based on their text (slugified). For example, `## Cache Configuration` gets the ID `cache-configuration`.
 
+If the name of the file has a `#`, write it as `%23` in the link: `[C#](C%23.md)`.
+
 ### What happens to broken links
 
 If a relative `.md` link does not resolve to any known document, the page still renders with the original address. To help you find it, `manual:build` lists every broken link, and the link is underlined in red on the page while `app.debug` is `true`. The command also lists links to a `#section` that does not exist.

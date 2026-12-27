@@ -238,15 +238,6 @@ final class DocumentScanner {
             ));
         }
 
-        // Laravel takes them for missing route parameters, which would break every page with a link to this one.
-        if (preg_match('/\{.*?\}/', $document->routePath) === 1) {
-            throw new InvalidFrontMatterException(sprintf(
-                'The URL "%s" of "%s" cannot contain braces. Rename the file or its folder, or set "url".',
-                $document->routePath,
-                $document->relativePath,
-            ));
-        }
-
         if (isset($byRoute[$document->routePath])) {
             throw new DuplicateRouteException(sprintf(
                 'Duplicate manual route "%s" for "%s" and "%s".',

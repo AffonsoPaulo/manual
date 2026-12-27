@@ -153,7 +153,10 @@ final class ResilienceTest extends TestCase {
         $this->writeDoc('guia/a.md', '![1](@image/ok.png) ![2](../_images/ok.png) ![3](https://example.com/x.png) ![4](/x.png) ![5](@image/nada.png) ![6](../solta.png)');
 
         $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], app(ManualRepository::class)->build()['missing_images']);
-        $this->artisan('manual:build')->expectsOutputToContain('Missing image in "guia/a.md": @image/nada.png')->assertSuccessful();
+        $this->artisan('manual:build')
+            ->expectsOutputToContain('Missing image in "guia/a.md": @image/nada.png')
+            ->expectsOutputToContain('Only images inside')
+            ->assertSuccessful();
     }
 
     public function test_browsers_only_download_again_what_changed(): void {

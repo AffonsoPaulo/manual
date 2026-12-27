@@ -18,6 +18,7 @@ use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\ManualUrl;
 
 final class ManualRepository {
     public function __construct(
@@ -85,7 +86,7 @@ final class ManualRepository {
     public function firstPageUrl(): ?string {
         $document = $this->scanner->scan()->visibleDocuments[0] ?? null;
 
-        return $document === null ? null : $this->documentUrl($document->routePath);
+        return $document === null ? null : ManualUrl::document($document->routePath);
     }
 
     /**
@@ -94,7 +95,7 @@ final class ManualRepository {
      * @return array{generated_at: string, documents: list<array<string, mixed>>}
      */
     public function searchIndex(): array {
-        return $this->searchIndexer->build($this->scanner->scan(), $this->documentUrl(...));
+        return $this->searchIndexer->build($this->scanner->scan(), ManualUrl::document(...));
     }
 
     /**
@@ -180,7 +181,7 @@ final class ManualRepository {
     ): array {
         return [
             'label' => $document->title,
-            'url' => $this->documentUrl($document->routePath),
+            'url' => ManualUrl::document($document->routePath),
             'active' => $document->relativePath === $current?->relativePath,
             'expanded' => $expanded,
             'children' => $children,
@@ -196,11 +197,11 @@ final class ManualRepository {
 
         if ($rootIndex !== null) {
             if ($document->relativePath === $rootIndex->relativePath) {
-                return [new BreadcrumbItem($rootIndex->title, $this->documentUrl($rootIndex->routePath))];
+                return [new BreadcrumbItem($rootIndex->title, ManualUrl::document($rootIndex->routePath))];
             }
 
             if (! $rootIndex->hidden) {
-                $breadcrumbs[] = new BreadcrumbItem($rootIndex->title, $this->documentUrl($rootIndex->routePath));
+                $breadcrumbs[] = new BreadcrumbItem($rootIndex->title, ManualUrl::document($rootIndex->routePath));
             }
         }
 
@@ -213,7 +214,7 @@ final class ManualRepository {
             $indexDocument = $manifest->directoryIndexDocuments[$directoryPath] ?? null;
 
             if ($indexDocument !== null && ! $indexDocument->hidden) {
-                $breadcrumbs[] = new BreadcrumbItem($indexDocument->title, $this->documentUrl($indexDocument->routePath));
+                $breadcrumbs[] = new BreadcrumbItem($indexDocument->title, ManualUrl::document($indexDocument->routePath));
 
                 continue;
             }
@@ -221,7 +222,7 @@ final class ManualRepository {
             $breadcrumbs[] = new BreadcrumbItem(FileLabel::of($segment), null);
         }
 
-        $breadcrumbs[] = new BreadcrumbItem($document->title, $this->documentUrl($document->routePath));
+        $breadcrumbs[] = new BreadcrumbItem($document->title, ManualUrl::document($document->routePath));
 
         return $breadcrumbs;
     }
@@ -236,7 +237,7 @@ final class ManualRepository {
 
         return [
             'title' => $document->title,
-            'url' => $this->documentUrl($document->routePath),
+            'url' => ManualUrl::document($document->routePath),
         ];
     }
 
@@ -259,7 +260,7 @@ final class ManualRepository {
             return $this->renderer->render(
                 $document,
                 $manifest,
-                fn(string $path): string => $urls->route('manual.document', ['path' => $path === '' ? null : $path]),
+                fn(string $path): string => ManualUrl::document($path, $urls),
                 $this->imageUrlGenerator($urls),
             );
         });
@@ -270,16 +271,7 @@ final class ManualRepository {
             return null;
         }
 
-        // Encoded braces lead to a missing image instead of an error in the whole page.
-        return fn(string $path): string => $urls->route('manual.image', [
-            'path' => str_replace(['{', '}'], ['%7B', '%7D'], $path),
-        ]);
-    }
-
-    private function documentUrl(string $routePath): string {
-        return route('manual.document', [
-            'path' => $routePath === '' ? null : $routePath,
-        ]);
+        return fn(string $path): string => ManualUrl::image($path, $urls);
     }
 
     /**
@@ -296,7 +288,7 @@ final class ManualRepository {
             return [
                 'title' => $isSection ? $entry->label() : $entry->title,
                 'description' => $isSection ? $entry->visibleIndex()?->description : $entry->description,
-                'url' => $this->documentUrl($target->routePath),
+                'url' => ManualUrl::document($target->routePath),
             ];
         }, $section?->entries() ?? []);
     }
