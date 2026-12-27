@@ -333,8 +333,20 @@ final class DocumentScanner {
         return sha1(serialize($parts));
     }
 
+    /**
+     * Modification times have a resolution of one second, so a file that has just been saved is
+     * also identified by its contents. Otherwise a second save of the same size would go unnoticed.
+     */
     private function fileVersion(SplFileInfo $file): string {
-        return implode('-', [$file->getMTime(), $file->getSize(), (int) $file->isReadable()]);
+        $readable = $file->isReadable();
+        $justSaved = $readable && time() - $file->getMTime() < 2;
+
+        return implode('-', [
+            $file->getMTime(),
+            $file->getSize(),
+            (int) $readable,
+            $justSaved ? hash_file('xxh128', $file->getPathname()) : '',
+        ]);
     }
 
     private function relativePath(SplFileInfo $file): string {

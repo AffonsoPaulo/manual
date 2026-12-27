@@ -37,20 +37,20 @@ final class ContentMetadataExtractor {
             }
 
             // Same text as the rendered heading, so both produce the same anchor.
-            $text = $this->text($node, withImages: false);
+            $text = $this->collapse($this->collect($node, withImages: false));
 
             if ($text !== '') {
                 $headings[] = new Heading($node->getLevel(), $text, $anchors->allocate($text));
             }
         }
 
-        return ['headings' => $headings, 'plainText' => $this->text($document)];
+        $plainText = (string) preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', $this->collect($document, withImages: true));
+
+        return ['headings' => $headings, 'plainText' => $this->collapse($plainText)];
     }
 
-    private function text(Node $node, bool $withImages = true): string {
-        $text = preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', $this->collect($node, $withImages));
-
-        return trim((string) preg_replace('/\s+/u', ' ', (string) $text));
+    private function collapse(string $text): string {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     private function collect(Node $node, bool $withImages): string {

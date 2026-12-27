@@ -74,7 +74,8 @@ final class DocumentController extends Controller {
             'homeUrl' => route('manual.document'),
             // In strict mode one invalid document takes the whole manual down.
             'wholeManual' => (bool) config('manual.strict', false),
-            'message' => $debug ? $exception->getMessage() : null,
+            'debug' => $debug,
+            'message' => $debug ? $exception->getMessage() : ManualText::get('error_public'),
         ], 500);
     }
 }

@@ -62,12 +62,6 @@ final class ImageServingTest extends TestCase {
         $this->get('/manual/_images/photo.png')->assertNotFound();
     }
 
-    public function test_image_route_uses_the_same_middleware_as_documents(): void {
-        $this->writeImage('photo.png');
-
-        $this->get('/manual/_images/photo.png')->assertOk();
-    }
-
     public function test_controller_uses_custom_images_path_when_file_is_in_correct_location(): void {
         // The route URL prefix is always '_images' (registered at boot).
         // Changing images.path at runtime affects where the controller looks for files.

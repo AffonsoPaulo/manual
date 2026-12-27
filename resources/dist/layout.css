@@ -553,7 +553,7 @@ ul, ol { list-style: none; }
 }
 
 @media print {
-    :root { color-scheme: light; }
+    :root, :root[data-theme] { color-scheme: light; }
     .manual-topbar, .manual-sidebar, .manual-sidebar-overlay, .manual-toc, .manual-toc-compact, .manual-skip-link,
     .manual-breadcrumbs, .manual-pagination, .manual-edit, .manual-copy-btn, .manual-problems { display: none !important; }
     .manual-shell { display: block; }

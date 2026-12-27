@@ -100,4 +100,4 @@ Use this when you want to force a full rebuild without waiting for the TTL to ex
 
 1. Set `cache_store` to a persistent driver (`redis`, `memcached`, or `database`).
 2. Set `cache_ttl` to `null` so pages are only re-rendered when files change or `manual:build` is run.
-3. Add `php artisan manual:build` to your deployment script so the cache is always warm after each release.
+3. Add `php artisan manual:clear` and `php artisan manual:build` to your deployment script, so entries of previous versions are removed and the cache is warm after each release.

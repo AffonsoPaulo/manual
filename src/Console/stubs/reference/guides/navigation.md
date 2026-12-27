@@ -82,6 +82,6 @@ These links are available in the Blade view as `$previousPage` and `$nextPage`: 
 
 ## Breadcrumbs
 
-Breadcrumbs are generated automatically from the directory path of the current page. Each ancestor directory with an `index.md` becomes a breadcrumb entry. The root `index.md` is always the first breadcrumb.
+Breadcrumbs are generated automatically from the directory path of the current page. Each ancestor directory becomes an entry, linked when it has an `index.md`. The root `index.md`, when there is one, is the first entry.
 
 Breadcrumbs are available in the view as the `$breadcrumbs` array.

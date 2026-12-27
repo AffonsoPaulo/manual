@@ -31,7 +31,7 @@ final class PresentationTest extends TestCase {
         yield 'missing' => ['nada.css'];
         yield 'traversal' => ['../../composer.json'];
         yield 'encoded traversal' => ['..%2F..%2Fcomposer.json'];
-        yield 'other type' => ['fonts/OFL-Outfit.txt'];
+        yield 'other type' => ['fonts/outfit-LICENSE.txt'];
     }
 
     public function test_appearance_is_configurable(): void {
@@ -168,6 +168,28 @@ final class PresentationTest extends TestCase {
         foreach (['', '/a/b', '/c', '/d', '/nada', '/' . rawurlencode($attack)] as $path) {
             $this->assertStringNotContainsString('<script>alert', (string) $this->get('/manual' . $path)->getContent(), $path);
         }
+    }
+
+    public function test_views_published_from_the_previous_version_still_render(): void {
+        $views = $this->docsPath . '/_views';
+        $this->files->ensureDirectoryExists($views . '/partials');
+        $this->files->put($views . '/page.blade.php', '<title>{{ $document->title }} {{ $siteTitle }}</title>{{ $searchEndpoint }}{{ $assetsEnabled }}'
+            . "@include('manual::partials.navigation', ['items' => \$navigation])"
+            . '@foreach ($breadcrumbs as $b)<i>{{ $b->url }}{{ $b->title }}</i>@endforeach'
+            . '{!! $page->html !!}{{ $previousPage["title"] }}{{ $nextPage["url"] ?? "fim" }}');
+        $this->files->put($views . '/partials/navigation.blade.php', '@foreach ($items as $item)<b>{{ $item["label"] }}{{ $item["url"] }}{{ $item["active"] }}{{ $item["expanded"] }}{{ count($item["children"]) }}</b>@endforeach');
+        $this->files->put($views . '/not-found.blade.php', 'antiga {{ $siteTitle }} {{ $homeUrl }}');
+        $this->files->put($views . '/error.blade.php', 'antiga {{ $siteTitle }} <code>{{ $message }}</code>');
+        app('view')->prependNamespace('manual', $views);
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc('a.md', '# Página');
+        $this->writeDoc('quebrada.md', '{{ route("nada") }}');
+
+        $this->get('/manual/a')->assertOk()->assertSee('Home')->assertSee('fim');
+        $this->get('/manual/nada')->assertNotFound()->assertSee('antiga');
+        $this->get('/manual/quebrada')->assertStatus(500)->assertSee('does not exist');
+        config()->set('app.debug', false);
+        $this->get('/manual/quebrada')->assertStatus(500)->assertDontSee('<code></code>', false);
     }
 
     public function test_a_disguised_svg_is_downloaded_instead_of_displayed(): void {

@@ -11,6 +11,32 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class ContentEdgeCasesTest extends TestCase {
+    #[DataProvider('codeExamples')]
+    public function test_helpers_inside_any_code_block_are_shown_as_written(string $markdown): void {
+        $this->writeDoc('a.md', "# Código\n\n" . $markdown . "\n\n[fora]({{ route('manual.document') }})\n");
+        $html = (string) $this->get('/manual/a')->assertOk()->getContent();
+
+        $this->assertStringContainsString("{{ route('nada') }}", html_entity_decode(strip_tags($html), ENT_QUOTES));
+        $this->assertStringContainsString('<a href="http://localhost/manual">fora</a>', $html);
+    }
+
+    public static function codeExamples(): iterable {
+        yield 'list step' => ["10. Passo\n\n    ```blade\n    <a>\n\n    {{ route('nada') }}\n    ```"];
+        yield 'fence on the list marker' => ["- ```blade\n  <a>\n\n  {{ route('nada') }}\n  ```"];
+        yield 'nested list' => ["- a\n  - b\n\n    ~~~\n    {{ route('nada') }}\n    ~~~"];
+        yield 'quote' => ["> ```blade\n>\n> {{ route('nada') }}\n> ```"];
+        yield 'indented' => ["Texto\n\n    {{ route('nada') }}"];
+        yield 'unclosed fence in a quote' => ["> ```\n> {{ route('nada') }}\n\nFim"];
+    }
+
+    public function test_headings_about_callouts_keep_their_anchor(): void {
+        $this->writeDoc('a.md', "# Título\n\n## Usar `[!NOTE]` aqui\n\n## Fim");
+
+        $this->get('/manual/a')
+            ->assertSee('<h2 id="usar-note-aqui">', false)
+            ->assertSee('href="#usar-note-aqui"', false);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

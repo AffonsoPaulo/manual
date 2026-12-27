@@ -152,7 +152,22 @@ final class MakeDocCommandTest extends TestCase {
         $this->artisan('manual:make', ['name' => $name])->assertSuccessful();
 
         $this->assertFileExists($this->docsPath . '/' . $file);
-        $this->assertSame($title, app(DocumentScanner::class)->scan()->documentForRelativePath($file)?->title);
+        $document = app(DocumentScanner::class)->scan()->documentForRelativePath($file);
+        $this->assertSame($title, $document?->title);
+        $html = (string) $this->get('/manual/' . $document->routePath)->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertStringContainsString('<h1>' . e($title) . '</h1>', $html);
+    }
+
+    public function test_a_title_stays_literal_whatever_it_contains(): void {
+        foreach (['a \\b `c` [d](e) <f> &amp; ~~g~~ C# #', '# 1', '1. Um', '- Item', '_x_ snake_case __y__', '{{ route(1) }}', 'A | B', '![a](b)', 'https://example.com', 'Fim ##', '---'] as $title) {
+            $this->artisan('manual:make', ['name' => 'pagina', '--title' => $title, '--force' => true])->assertSuccessful();
+
+            $this->assertSame($title, app(DocumentScanner::class)->scan()->documentForRelativePath('pagina.md')?->title);
+            $html = (string) $this->get('/manual/pagina')->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, '<h1'), $title);
+            $this->assertStringContainsString('<h1>' . e($title) . '</h1>', $html);
+        }
     }
 
     public static function titles(): iterable {

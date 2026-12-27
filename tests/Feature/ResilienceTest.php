@@ -15,6 +15,15 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class ResilienceTest extends TestCase {
+    public function test_two_saves_of_the_same_size_in_one_second_are_both_visible(): void {
+        foreach (['Texto um', 'Texto do'] as $text) {
+            $this->writeDoc('index.md', "# Home\n\n" . $text);
+            touch($this->docsPath . '/index.md', time());
+            clearstatcache();
+            $this->get('/manual')->assertOk()->assertSee($text);
+        }
+    }
+
     public function test_an_invalid_document_only_affects_itself(): void {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('yaml.md', "---\ntitle: [foo\n---\n");

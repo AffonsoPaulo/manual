@@ -202,6 +202,8 @@ To go further, publish what you want to change. **Keep only the files you edit**
 
 `partials/footer.blade.php` is empty on purpose: publish it to add a footer to every screen. The layout has the stacks `manual-head` and `manual-scripts`. Pages receive `$page`, `$document`, `$navigation`, `$breadcrumbs`, `$previousPage`, `$nextPage`, `$siteTitle`, `$searchEndpoint`, `$assetsEnabled` and `$problems`.
 
+The bundled interface supports Chrome and Edge 123, Firefox 121, Safari 17.5 and later. Your own views and styles can support older browsers.
+
 Run `php artisan manual:init --reference` in a test application to read the complete reference.
 
 ## Cache and deploy
@@ -216,8 +218,8 @@ php artisan manual:build
 
 ## Updating from 1.x
 
-- **Assets** no longer need to be published. Delete `public/vendor/manual`, or publish again with `--force` if you want the web server to deliver them.
-- **Published views** keep working with the assets they were made for. To get the new interface, delete `resources/views/vendor/manual` and publish only what you need to change.
+- **Assets** no longer need to be published. Unless you keep views published from 1.x, delete `public/vendor/manual`, or publish again with `--force` if you want the web server to deliver them.
+- **Published views** from 1.x keep working as long as all of them, and `public/vendor/manual`, stay in place. To get the new interface, delete both folders and publish only what you need to change.
 - **Invalid pages** no longer take the whole manual down. Set `strict` to `true` for the previous behavior.
 - **`manual:init`** creates a short starter. Use `--reference` for the previous pages.
 - **The interface** is in Brazilian Portuguese by default. Set `MANUAL_LOCALE=en` for English.

@@ -72,6 +72,7 @@ final class ManualServiceProvider extends ServiceProvider {
                 router: $this->app->make(Router::class),
                 urlGenerator: $this->app->make(UrlGenerator::class),
                 portableUrls: $this->app->make(PortableUrls::class),
+                markdown: $this->app->make(MarkdownEngine::class),
             );
         });
 

@@ -8,20 +8,23 @@ use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
-use Stringable;
-use UnitEnum;
+use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Exceptions\DocumentPublicPathNotFoundException;
 use ServeraCloud\Manual\Exceptions\DocumentRouteNameNotFoundException;
 use ServeraCloud\Manual\Exceptions\InvalidMarkdownHelperException;
 use ServeraCloud\Manual\Exceptions\NamedRouteNotFoundException;
+use Stringable;
 use Throwable;
+use UnitEnum;
 
 final class MarkdownHelperResolver {
     public function __construct(
         private readonly Router $router,
         private readonly UrlGenerator $urlGenerator,
         private readonly PortableUrls $portableUrls,
+        private readonly MarkdownEngine $markdown,
     ) {
     }
 
@@ -30,42 +33,56 @@ final class MarkdownHelperResolver {
      * span never crosses a block boundary, so a stray backtick only affects its own block.
      */
     public function resolve(string $markdown, ManualManifest $manifest, string $documentPath): string {
+        $markdown = str_replace(["\r\n", "\r"], "\n", $markdown);
+
+        if (! str_contains($markdown, '{{')) {
+            return $markdown;
+        }
+
+        $codeLines = $this->codeLines($markdown);
         $output = [];
         $block = [];
-        $fence = null;
         $afterHeading = false;
 
-        foreach (explode("\n", str_replace(["\r\n", "\r"], "\n", $markdown)) as $line) {
-            if ($fence !== null) {
-                $output[] = $line;
-                $fence = $this->isClosingFence($line, $fence['character'], $fence['length']) ? null : $fence;
-
-                continue;
-            }
-
-            $fence = $this->openingFence($line);
-
-            if ($fence !== null || trim($line) === '') {
-                array_push($output, ...$this->resolveBlock($block, $manifest, $documentPath));
-                $output[] = $line;
-                $block = [];
-
-                continue;
-            }
+        foreach (explode("\n", $markdown) as $index => $line) {
+            $isCode = isset($codeLines[$index + 1]);
 
             // Headings and list items always start a new block.
-            if (preg_match('/^\s*(?:#{1,6}|[-*+]|\d{1,9}[.)])\s/', $line) || $afterHeading) {
+            if ($isCode || $afterHeading || trim($line) === '' || preg_match('/^\s*(?:#{1,6}|[-*+]|\d{1,9}[.)])\s/', $line)) {
                 array_push($output, ...$this->resolveBlock($block, $manifest, $documentPath));
                 $block = [];
             }
 
-            $afterHeading = (bool) preg_match('/^\s{0,3}#{1,6}\s/', $line);
-            $block[] = $line;
+            if ($isCode) {
+                $output[] = $line;
+            } else {
+                $block[] = $line;
+            }
+
+            $afterHeading = ! $isCode && preg_match('/^\s{0,3}#{1,6}\s/', $line) === 1;
         }
 
         array_push($output, ...$this->resolveBlock($block, $manifest, $documentPath));
 
         return implode("\n", $output);
+    }
+
+    /**
+     * Lines inside code blocks, wherever they are: also in lists, quotes and indented blocks.
+     *
+     * @return array<int, true>  Indexed by line number, starting at 1.
+     */
+    private function codeLines(string $markdown): array {
+        $lines = [];
+
+        foreach ($this->markdown->parse($markdown)->iterator() as $node) {
+            if ($node instanceof FencedCode || $node instanceof IndentedCode) {
+                $start = (int) $node->getStartLine();
+                $lines += array_fill_keys(range($start, max($start, (int) $node->getEndLine())), true);
+            }
+        }
+
+        return $lines;
     }
 
     /**
@@ -247,28 +264,6 @@ final class MarkdownHelperResolver {
                 $exception->getMessage(),
             ), previous: $exception);
         }
-    }
-
-    /**
-     * @return array{character: string, length: int}|null
-     */
-    private function openingFence(string $line): ?array {
-        // The info string of a backtick fence cannot contain backticks.
-        if (! preg_match('/^\s{0,3}(`{3,}(?=[^`]*$)|~{3,})/', $line, $matches)) {
-            return null;
-        }
-
-        return [
-            'character' => $matches[1][0],
-            'length' => strlen($matches[1]),
-        ];
-    }
-
-    private function isClosingFence(string $line, string $character, int $length): bool {
-        return (bool) preg_match(
-            '/^\s{0,3}' . preg_quote(str_repeat($character, $length), '/') . $character . '*[ \t]*$/',
-            $line,
-        );
     }
 
     private function normalizeValue(mixed $value): mixed {

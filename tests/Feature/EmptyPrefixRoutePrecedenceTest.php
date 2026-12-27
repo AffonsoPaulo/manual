@@ -27,7 +27,7 @@ final class EmptyPrefixRoutePrecedenceTest extends TestCase {
     }
 
     public function test_unknown_urls_use_the_404_page_of_the_application(): void {
-        $this->get('/nada')->assertNotFound()->assertDontSee('Voltar ao início');
+        $this->get('/nada')->assertNotFound()->assertDontSee('manual-shell');
         $this->getJson('/nada')->assertNotFound()->assertHeader('Content-Type', 'application/json');
     }
 }

@@ -104,6 +104,7 @@ php artisan vendor:publish --tag=manual-stubs
 Edit `stubs/manual/make-doc.md`. The placeholders are `{{ front_matter }}`, `{{ title }}` and `{{ content }}`.
 
 ---
+
 ## Translating the interface
 
 The interface ships in Brazilian Portuguese (default) and English. Set `MANUAL_LOCALE=en` to switch, or publish the texts to change them or add a language:

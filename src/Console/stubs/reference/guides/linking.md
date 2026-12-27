@@ -50,7 +50,7 @@ Visit the [dashboard]({{ route('dashboard') }}) after logging in.
 Read about [installation]({{ doc('getting-started.installation') }}) before continuing.
 ```
 
-> **Helpers inside fenced code blocks are never resolved.** You can safely write helper syntax inside a ` ``` ` block to show it as literal text — as in this very page.
+> **Helpers inside code are never resolved.** Code spans and code blocks show the helper as written, as in this very page.
 
 ---
 

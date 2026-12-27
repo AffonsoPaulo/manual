@@ -88,8 +88,6 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $title = trim((string) preg_replace('/\s+/u', ' ', $title));
 
         $frontMatter = array_filter([
-            // The heading below is enough, unless Markdown would change the title.
-            'title' => preg_match('/[\\\\`*_\[\]<>&#|~{}]/', $title) ? $title : null,
             'description' => $this->textOption('description'),
             'order' => $this->orderOption(),
             'slug' => $this->textOption('slug'),
@@ -106,9 +104,20 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
         return strtr($stub, [
             '{{ front_matter }}' => implode("\n", $lines),
-            '{{ title }}' => $title,
+            '{{ title }}' => $this->escapeMarkdown($title),
             '{{ content }}' => ManualText::get('stub.content'),
         ]);
+    }
+
+    /**
+     * Keeps the title literal, escaping only the characters Markdown would interpret in a heading.
+     */
+    private function escapeMarkdown(string $text): string {
+        return (string) preg_replace(
+            '/[\\\\`*\[\]<>&~{}]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|(?<!\S)#/u',
+            '\\\\$0',
+            $text,
+        );
     }
 
     /**
