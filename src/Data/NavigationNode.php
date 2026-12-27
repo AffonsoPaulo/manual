@@ -118,8 +118,9 @@ final class NavigationNode {
     }
 
     private static function compare(DocumentDescriptor|self $left, DocumentDescriptor|self $right): int {
-        return [self::weight($left), Str::lower(Str::ascii(self::titleOf($left)))]
-            <=> [self::weight($right), Str::lower(Str::ascii(self::titleOf($right)))];
+        // Natural order: "Step 2" comes before "Step 10".
+        return self::weight($left) <=> self::weight($right)
+            ?: strnatcasecmp(Str::ascii(self::titleOf($left)), Str::ascii(self::titleOf($right)));
     }
 
     private static function weight(DocumentDescriptor|self $entry): int {

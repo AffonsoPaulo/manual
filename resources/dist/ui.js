@@ -431,8 +431,8 @@
             });
 
             /* A long table of contents follows the reading. */
-            if (current && current !== shown && box.scrollHeight > box.clientHeight) {
-                box.scrollTop = current.link.offsetTop - box.clientHeight / 2;
+            if (current !== shown && box.scrollHeight > box.clientHeight) {
+                box.scrollTop = current ? current.link.offsetTop - box.clientHeight / 2 : 0;
             }
             shown = current;
         }

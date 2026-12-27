@@ -81,7 +81,7 @@ order: 2
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `title`       | Page title. Falls back to the first `# heading`, then to the file name.                                                       |
 | `description` | One-line summary shown below the title, in the search and in the list of pages of the section.                                |
-| `order`       | Position in the navigation. Pages without it come after, in alphabetical order.                                               |
+| `order`       | Position in the navigation. Pages without it come after, in alphabetical order, with "Step 2" before "Step 10".                 |
 | `hidden`      | `true` removes the page from the navigation and the search. Anyone with the address can still open it.                        |
 | `slug`        | Replaces the last segment of the URL: `guides/installation.md` with `slug: setup` becomes `/manual/guides/setup`.             |
 | `url`         | Replaces the whole path of the URL: `url: reference/install` becomes `/manual/reference/install`.                             |

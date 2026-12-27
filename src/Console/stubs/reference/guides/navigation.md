@@ -48,7 +48,7 @@ order: 1
 
 **Sort rules:**
 1. Pages with an `order` value are sorted first, ascending.
-2. Pages without `order` follow, sorted alphabetically by title.
+2. Pages without `order` follow, sorted alphabetically by title, with numbers in order: "Step 2" comes before "Step 10".
 
 To order a whole section relative to other sections, add `order` to the section's `index.md`.
 

@@ -101,7 +101,7 @@ Change the content that `manual:make` writes in new pages:
 php artisan vendor:publish --tag=manual-stubs
 ```
 
-Edit `stubs/manual/make-doc.md`. The placeholders are `{{ front_matter }}`, `{{ title }}` and `{{ content }}`.
+Edit `stubs/manual/make-doc.md`. The placeholders are `{{ front_matter }}`, `{{ title }}` and `{{ content }}`. The title is escaped for Markdown: use it in the `# heading`, not in the front matter.
 
 ---
 
@@ -152,7 +152,7 @@ Point `source_path` to any directory. Both absolute and relative paths (resolved
 'route_prefix' => '',        // serves at the application root /
 ```
 
-When the prefix is empty, documentation competes with the rest of your application's routes. The package registers its routes after your application routes boot, so named application routes take precedence.
+When the prefix is empty, documentation competes with the rest of your application's routes. The package registers its routes after your application routes boot, so your routes take precedence.
 
 ---
 

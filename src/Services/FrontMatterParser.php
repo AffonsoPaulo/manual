@@ -20,6 +20,10 @@ final class FrontMatterParser {
         try {
             $attributes = Yaml::parse($matches[1] ?? '');
         } catch (ParseException $exception) {
+            if ($exception->getParsedLine() > 0) {
+                $exception->setParsedLine($exception->getParsedLine() + 1); // The file starts with the "---" line.
+            }
+
             throw new InvalidFrontMatterException(sprintf(
                 'Invalid YAML front matter in "%s": %s',
                 $documentPath,

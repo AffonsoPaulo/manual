@@ -47,6 +47,25 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
     }
 
+    public function test_numbers_in_titles_are_sorted_as_numbers(): void {
+        foreach (['Passo 10', 'passo 2', 'Área', 'Zebra', 'Passo 1'] as $index => $title) {
+            $this->writeDoc($index . '.md', '# ' . $title);
+        }
+
+        $this->writeDoc('z.md', "---\norder: 9\n---\n# Último com ordem");
+
+        $this->assertSame(
+            ['Último com ordem', 'Área', 'Passo 1', 'passo 2', 'Passo 10', 'Zebra'],
+            array_column(app(DocumentScanner::class)->scan()->visibleDocuments, 'title'),
+        );
+    }
+
+    public function test_front_matter_errors_point_to_the_line_of_the_file(): void {
+        $this->writeDoc('a.md', "---\ntitle: A\norder: [1\n---\n# A");
+
+        $this->get('/manual/a')->assertStatus(500)->assertSee('at line 3');
+    }
+
     public function test_fields_left_blank_are_the_same_as_missing_ones(): void {
         $document = $this->document("---\ntitle:\nslug:\nurl:\norder:\ndescription:\nkey:\nhidden:\n---\n# Página");
 
