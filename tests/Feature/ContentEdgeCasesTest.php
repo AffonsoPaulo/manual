@@ -48,14 +48,14 @@ final class ContentEdgeCasesTest extends TestCase {
     }
 
     public function test_numbers_in_titles_are_sorted_as_numbers(): void {
-        foreach (['Passo 10', 'passo 2', 'Área', 'Zebra', 'Passo 1'] as $index => $title) {
+        foreach (['Passo 10', 'passo 2', 'Área', '日本', 'Zebra', 'Passo 1', '中国'] as $index => $title) {
             $this->writeDoc($index . '.md', '# ' . $title);
         }
 
         $this->writeDoc('z.md', "---\norder: 9\n---\n# Último com ordem");
 
         $this->assertSame(
-            ['Último com ordem', 'Área', 'Passo 1', 'passo 2', 'Passo 10', 'Zebra'],
+            ['Último com ordem', 'Área', 'Passo 1', 'passo 2', 'Passo 10', 'Zebra', '中国', '日本'],
             array_column(app(DocumentScanner::class)->scan()->visibleDocuments, 'title'),
         );
     }
@@ -64,6 +64,9 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->writeDoc('a.md', "---\ntitle: A\norder: [1\n---\n# A");
 
         $this->get('/manual/a')->assertStatus(500)->assertSee('at line 3');
+
+        $this->writeDoc('b.md', "\n\n---\ntitle: A\norder: [1\n---\n# A");
+        $this->get('/manual/b')->assertStatus(500)->assertSee('at line 5');
     }
 
     public function test_fields_left_blank_are_the_same_as_missing_ones(): void {
@@ -130,6 +133,13 @@ final class ContentEdgeCasesTest extends TestCase {
 
     public function test_hidden_is_respected_in_files_with_a_byte_order_mark(): void {
         $this->assertTrue($this->document("\xEF\xBB\xBF---\nhidden: true\n---\n# Segredo")->hidden);
+    }
+
+    public function test_blank_lines_before_the_front_matter_do_not_expose_a_hidden_page(): void {
+        $document = $this->document("\n \n---\nhidden: true\n---\n# Segredo");
+
+        $this->assertTrue($document->hidden);
+        $this->assertSame('Segredo', $document->title);
     }
 
     public function test_search_text_keeps_code_numbers_and_identifiers(): void {

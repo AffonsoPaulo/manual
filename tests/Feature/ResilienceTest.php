@@ -163,6 +163,14 @@ final class ResilienceTest extends TestCase {
         $image = $this->get('/manual/_images/a.png')->assertOk();
         $this->get('/manual/_images/a.png', ['If-Modified-Since' => $image->headers->get('Last-Modified')])->assertStatus(304);
 
+        $this->files->append($this->docsPath . '/_images/a.png', 'x');
+        touch($this->docsPath . '/_images/a.png', time() - 9000);
+        clearstatcache();
+        $this->get('/manual/_images/a.png', [
+            'If-Modified-Since' => $image->headers->get('Last-Modified'),
+            'If-None-Match' => $image->headers->get('ETag'),
+        ])->assertOk();
+
         $etag = $this->get('/manual/_manual/search.json')->assertOk()->headers->get('ETag');
         $this->get('/manual/_manual/search.json', ['If-None-Match' => $etag])->assertStatus(304);
         $this->writeDoc('b.md', '# B');

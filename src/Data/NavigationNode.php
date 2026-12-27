@@ -120,7 +120,16 @@ final class NavigationNode {
     private static function compare(DocumentDescriptor|self $left, DocumentDescriptor|self $right): int {
         // Natural order: "Step 2" comes before "Step 10".
         return self::weight($left) <=> self::weight($right)
-            ?: strnatcasecmp(Str::ascii(self::titleOf($left)), Str::ascii(self::titleOf($right)));
+            ?: strnatcasecmp(self::sortableTitle($left), self::sortableTitle($right));
+    }
+
+    /**
+     * Without accents, or as written in scripts that have no Latin form.
+     */
+    private static function sortableTitle(DocumentDescriptor|self $entry): string {
+        $title = self::titleOf($entry);
+
+        return trim(Str::ascii($title)) ?: $title;
     }
 
     private static function weight(DocumentDescriptor|self $entry): int {

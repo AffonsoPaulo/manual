@@ -207,7 +207,7 @@
 
         function search() {
             var query = input.value.trim();
-            var terms = fold(query).split(/\s+/).filter(Boolean);
+            var terms = fold(query).split(/[\s-]+/).filter(Boolean);
 
             results.textContent = '';
             setActive(-1);
@@ -322,6 +322,8 @@
         document.addEventListener('manual:close-sidebar', close);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
         small.addEventListener('change', function () { set(false); });
+        /* The Back button may restore the page with the menu open. */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { set(false); } });
     }());
 
     /* ── Navigation sections ─────────────────────────────────────────────────── */
@@ -341,11 +343,12 @@
     /* ── Theme ───────────────────────────────────────────────────────────────── */
     (function initTheme() {
         var system = window.matchMedia('(prefers-color-scheme: dark)');
+        var buttons = all('[data-theme-toggle]');
 
         function effective() { return root.getAttribute('data-theme') || (system.matches ? 'dark' : 'light'); }
         function refresh() { root.setAttribute('data-effective-theme', effective()); }
 
-        all('[data-theme-toggle]').forEach(function (button) {
+        buttons.forEach(function (button) {
             button.hidden = false;
             button.addEventListener('click', function () {
                 var next = effective() === 'dark' ? 'light' : 'dark';
@@ -353,6 +356,16 @@
                 try { localStorage.setItem('manual-theme', next); } catch (e) { /* Applies to this page only. */ }
                 refresh();
             });
+        });
+
+        /* The Back button may restore a page from before the theme was changed. */
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted || !buttons.length) { return; }
+            try {
+                var saved = localStorage.getItem('manual-theme');
+                if (saved === 'light' || saved === 'dark') { root.setAttribute('data-theme', saved); }
+            } catch (error) { /* Storage may be blocked. */ }
+            refresh();
         });
 
         system.addEventListener('change', refresh);

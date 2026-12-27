@@ -13,7 +13,7 @@ final class FrontMatterParser {
     private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key'];
 
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
-        if (! preg_match('/\A---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
+        if (! preg_match('/\A(?:[ \t]*\R)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
             return new ParsedFrontMatter([], $contents);
         }
 
@@ -21,7 +21,8 @@ final class FrontMatterParser {
             $attributes = Yaml::parse($matches[1] ?? '');
         } catch (ParseException $exception) {
             if ($exception->getParsedLine() > 0) {
-                $exception->setParsedLine($exception->getParsedLine() + 1); // The file starts with the "---" line.
+                $linesBefore = substr_count((string) strstr($contents, '---', before_needle: true), "\n") + 1;
+                $exception->setParsedLine($exception->getParsedLine() + $linesBefore);
             }
 
             throw new InvalidFrontMatterException(sprintf(

@@ -26,6 +26,8 @@ final class ImageController {
         // Images may sit behind authentication, so only the browser itself may store them. It asks
         // before reusing one, because authors replace files without changing the name.
         $response->setPrivate()->headers->addCacheControlDirective('no-cache');
+        // The date alone misses a file replaced by an older one.
+        $response->setEtag(sha1(filemtime($image['path']) . '-' . filesize($image['path'])));
         $response->isNotModified($request);
 
         return $response;
