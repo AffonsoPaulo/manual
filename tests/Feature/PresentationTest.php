@@ -156,6 +156,20 @@ final class PresentationTest extends TestCase {
         $this->get('/manual/ruim')->assertStatus(500)->assertDontSee('order');
     }
 
+    public function test_texts_written_by_authors_are_escaped_on_every_screen(): void {
+        $attack = '"><script>alert(1)</script>';
+        config()->set('manual.site_title', $attack);
+        config()->set('manual.links', [$attack => '/x']);
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc("a/b.md", "---\ntitle: '{$attack}'\ndescription: '{$attack}'\n---\n## {$attack}\n\n### `{$attack}`\n\n> [!NOTE]\n> {$attack}\n\n![{$attack}](x.png '{$attack}')\n\n```{$attack}\n{$attack}\n```");
+        $this->writeDoc('c.md', "---\norder: '{$attack}'\n---");
+        $this->writeDoc('d.md', "{{ route('{$attack}') }}");
+
+        foreach (['', '/a/b', '/c', '/d', '/nada', '/' . rawurlencode($attack)] as $path) {
+            $this->assertStringNotContainsString('<script>alert', (string) $this->get('/manual' . $path)->getContent(), $path);
+        }
+    }
+
     public function test_a_disguised_svg_is_downloaded_instead_of_displayed(): void {
         $this->files->ensureDirectoryExists($this->docsPath . '/_images');
         $this->files->put($this->docsPath . '/_images/a.png', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');

@@ -280,7 +280,7 @@
         var sidebar = document.querySelector('.manual-sidebar');
         var toggle  = document.querySelector('[data-sidebar-toggle]');
         var overlay = document.querySelector('[data-sidebar-overlay]');
-        var main    = document.querySelector('.manual-main');
+        var behind  = all('.manual-main, .manual-topbar');
         var small   = window.matchMedia('(max-width: 960px)');
 
         if (!sidebar || !toggle) { return; }
@@ -289,7 +289,7 @@
             sidebar.toggleAttribute('data-open', open);
             toggle.setAttribute('aria-expanded', String(open));
             if (overlay) { overlay.toggleAttribute('data-visible', open); }
-            if (main) { main.inert = open; }
+            behind.forEach(function (element) { element.inert = open; });
             document.body.style.overflow = open ? 'hidden' : '';
         }
 

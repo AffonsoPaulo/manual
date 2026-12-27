@@ -12,7 +12,7 @@
 </details>
 @endif
 @else
-<aside class="manual-toc" id="manual-toc">
+<div class="manual-toc" id="manual-toc">
     @if ($headings !== [])
     <nav class="manual-toc-inner" aria-labelledby="manual-toc-label" data-toc>
         <p class="manual-toc-label" id="manual-toc-label">{{ ManualText::get('toc') }}</p>
@@ -23,5 +23,5 @@
         </ul>
     </nav>
     @endif
-</aside>
+</div>
 @endif
