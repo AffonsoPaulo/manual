@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\ImageLocator;
+use ServeraCloud\Manual\Services\ManualPathResolver;
+use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class ImageServingTest extends TestCase {
@@ -51,8 +55,62 @@ final class ImageServingTest extends TestCase {
         $this->get('/manual/_images/photo' . "\0" . '.png')->assertNotFound();
     }
 
-    public function test_it_returns_404_for_extension_not_in_whitelist(): void {
-        $this->get('/manual/_images/script.php')->assertNotFound();
+    public function test_only_images_with_an_allowed_extension_inside_the_folder_are_found(): void {
+        $this->writeImage('ok.PNG');
+        $this->writeImage('foto.bmp');
+        $this->writeImage('texto.png', 'não é uma imagem');
+        $this->files->copy($this->docsPath . '/_images/ok.PNG', $this->docsPath . '/fora.png');
+        $images = app(ImageLocator::class);
+
+        $this->assertSame('image/png', $images->find('_images/ok.PNG')['type'] ?? null);
+
+        foreach (['_images/foto.bmp', '_images/texto.png', '_images', 'fora.png', '_images/../fora.png', '_images//ok.PNG', "_images/ok.PNG\0.png"] as $path) {
+            $this->assertNull($images->find($path), $path);
+        }
+
+        $this->get('/manual/_images/foto.bmp')->assertNotFound();
+        $this->get('/manual/_images/texto.png')->assertNotFound();
+        $this->get('/manual/fora.png')->assertNotFound();
+    }
+
+    #[DataProvider('svgs')]
+    public function test_every_valid_svg_is_served(string $start): void {
+        $this->writeImage('a.svg', $start . '<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+        $this->get('/manual/_images/a.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+    }
+
+    public static function svgs(): iterable {
+        yield 'plain' => [''];
+        yield 'blank line' => ["\n"];
+        yield 'comment' => ["<!-- Generator: Editor -->\n"];
+        yield 'declaration' => ["<?xml version=\"1.0\"?>\n<!-- x -->\n"];
+    }
+
+    public function test_links_to_images_open_the_image(): void {
+        $this->writeImage('a.png');
+        $this->writeDoc('guia/a.md', '# A' . "\n\n" . '[![t](@image/a.png)](@image/a.png) [v](../_images/a.png?x=1) [n](@image/nada.png) [site](../painel)');
+        $url = route('manual.image', ['path' => '_images/a.png']);
+
+        $this->get('/manual/guia/a')
+            ->assertSee('<a href="' . $url . '"><img', false)
+            ->assertSee('<a href="' . $url . '?x=1">v</a>', false)
+            ->assertSee('<a href="../painel">site</a>', false);
+        $this->assertSame(['guia/a.md' => ['@image/nada.png']], app(ManualRepository::class)->build()['missing_images']);
+    }
+
+    #[DataProvider('folders')]
+    public function test_the_images_folder_is_always_relative(string $configured, string $folder): void {
+        config()->set('manual.images.path', $configured);
+
+        $this->assertSame($folder, app(ManualPathResolver::class)->imagesFolder());
+    }
+
+    public static function folders(): iterable {
+        yield 'nested' => ['assets/imgs/', 'assets/imgs'];
+        yield 'empty' => ['', '_images'];
+        yield 'unix' => ['/var/images', '_images'];
+        yield 'windows' => ['C:\\x\\imgs', '_images'];
     }
 
     public function test_it_returns_404_when_images_are_disabled(): void {
@@ -60,21 +118,6 @@ final class ImageServingTest extends TestCase {
         $this->writeImage('photo.png');
 
         $this->get('/manual/_images/photo.png')->assertNotFound();
-    }
-
-    public function test_controller_uses_custom_images_path_when_file_is_in_correct_location(): void {
-        // The route URL prefix is always '_images' (registered at boot).
-        // Changing images.path at runtime affects where the controller looks for files.
-        // This verifies the controller resolves the path from config, not hardcoded.
-        $this->app['config']->set('manual.images.path', '_images/brand');
-
-        $customDir = $this->docsPath . '/_images/brand';
-        $this->files->ensureDirectoryExists($customDir);
-        $this->files->put($customDir . '/logo.png', self::$minimalPng);
-
-        $this->get('/manual/_images/brand/logo.png')
-            ->assertOk()
-            ->assertHeader('Content-Type', 'image/png');
     }
 
     public function test_relative_image_src_is_rewritten_in_rendered_html(): void {

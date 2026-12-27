@@ -10,6 +10,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
+use League\CommonMark\Extension\Table\Table;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Exceptions\DocumentPublicPathNotFoundException;
 use ServeraCloud\Manual\Exceptions\DocumentRouteNameNotFoundException;
@@ -39,7 +40,7 @@ final class MarkdownHelperResolver {
             return $markdown;
         }
 
-        $codeLines = $this->codeLines($markdown);
+        [$codeLines, $tableLines] = $this->specialLines($markdown);
         $output = [];
         $block = [];
         $afterHeading = false;
@@ -47,8 +48,8 @@ final class MarkdownHelperResolver {
         foreach (explode("\n", $markdown) as $index => $line) {
             $isCode = isset($codeLines[$index + 1]);
 
-            // Headings and list items always start a new block.
-            if ($isCode || $afterHeading || trim($line) === '' || preg_match('/^\s*(?:#{1,6}|[-*+]|\d{1,9}[.)])\s/', $line)) {
+            // Headings, list items and table rows always start a new block.
+            if ($isCode || $afterHeading || isset($tableLines[$index + 1]) || trim($line) === '' || preg_match('/^\s*(?:#{1,6}|[-*+]|\d{1,9}[.)])\s/', $line)) {
                 array_push($output, ...$this->resolveBlock($block, $manifest, $documentPath));
                 $block = [];
             }
@@ -68,21 +69,30 @@ final class MarkdownHelperResolver {
     }
 
     /**
-     * Lines inside code blocks, wherever they are: also in lists, quotes and indented blocks.
+     * Lines of code blocks and of tables, wherever they are: also in lists and quotes.
      *
-     * @return array<int, true>  Indexed by line number, starting at 1.
+     * @return array{array<int, true>, array<int, true>}  Indexed by line number, starting at 1.
      */
-    private function codeLines(string $markdown): array {
-        $lines = [];
+    private function specialLines(string $markdown): array {
+        $code = [];
+        $tables = [];
 
         foreach ($this->markdown->parse($markdown)->iterator() as $node) {
-            if ($node instanceof FencedCode || $node instanceof IndentedCode) {
-                $start = (int) $node->getStartLine();
-                $lines += array_fill_keys(range($start, max($start, (int) $node->getEndLine())), true);
+            if (! $node instanceof FencedCode && ! $node instanceof IndentedCode && ! $node instanceof Table) {
+                continue;
+            }
+
+            $start = (int) $node->getStartLine();
+            $lines = array_fill_keys(range($start, max($start, (int) $node->getEndLine())), true);
+
+            if ($node instanceof Table) {
+                $tables += $lines;
+            } else {
+                $code += $lines;
             }
         }
 
-        return $lines;
+        return [$code, $tables];
     }
 
     /**

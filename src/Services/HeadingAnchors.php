@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Support\Str;
+use League\CommonMark\Event\DocumentParsedEvent;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 
 /**
- * Allocates unique heading anchors for a single document, in reading order.
+ * Gives every heading a unique id, in reading order. Runs on the syntax tree, so the page, the
+ * table of contents and the search always share the same anchors.
  */
 final class HeadingAnchors {
     /**
@@ -15,24 +18,42 @@ final class HeadingAnchors {
      */
     private const array RESERVED = ['manual-content', 'manual-sidebar', 'manual-search-results', 'manual-toc'];
 
-    /** @var array<string, true> */
-    private array $used = [];
+    public function __invoke(DocumentParsedEvent $event): void {
+        $headings = [];
+        $used = array_fill_keys(self::RESERVED, true);
 
-    public function __construct() {
-        $this->used = array_fill_keys(self::RESERVED, true);
-    }
+        foreach ($event->getDocument()->iterator() as $node) {
+            if (! $node instanceof Heading) {
+                continue;
+            }
 
-    public function allocate(string $text): string {
-        $base = $this->slug($text);
-        $anchor = $base;
+            // Ids set by the author, through an extension, are kept.
+            $id = $node->data->get('attributes/id', null);
 
-        for ($suffix = 2; isset($this->used[$anchor]); $suffix++) {
-            $anchor = $base . '-' . $suffix;
+            if (is_string($id) && $id !== '') {
+                $used[$id] = true;
+            } else {
+                $headings[] = $node;
+            }
         }
 
-        $this->used[$anchor] = true;
+        foreach ($headings as $heading) {
+            $text = MarkdownText::of($heading, withImages: false);
 
-        return $anchor;
+            if ($text === '') {
+                continue;
+            }
+
+            $base = $this->slug($text);
+            $anchor = $base;
+
+            for ($suffix = 2; isset($used[$anchor]); $suffix++) {
+                $anchor = $base . '-' . $suffix;
+            }
+
+            $used[$anchor] = true;
+            $heading->data->set('attributes/id', $anchor);
+        }
     }
 
     private function slug(string $text): string {

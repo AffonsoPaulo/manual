@@ -30,7 +30,7 @@ Each rendered document is cached individually, keyed on:
 
 Because every page cache key includes the manifest signature, **any file change rebuilds the manifest and effectively invalidates all page caches**. Each page is then re-rendered the next time it is requested, or all at once by running `manual:build`.
 
-Cached URLs do not depend on the host, so a cache warmed by `manual:build` is valid for every domain that serves the application.
+Cached URLs do not depend on the host, so a cache warmed by `manual:build` is valid for every domain that serves the application. They depend on the scheme: `APP_URL` must start with `https` when the site does.
 
 ---
 
@@ -59,7 +59,7 @@ How long items remain in cache before expiring.
 | Value | Behaviour |
 |---|---|
 | `3600` (default) | Items expire after one hour and are re-rendered on the next request. |
-| `null` | Items never expire. Invalidated only by file changes or `manual:clear`. |
+| `null` | Items never expire. File changes are still noticed, and `manual:clear` removes the entries of old versions. |
 | `0` or negative | Cache is bypassed entirely. Every request re-renders. |
 
 File changes are detected on every request, so local development needs no special setting.

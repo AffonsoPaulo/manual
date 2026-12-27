@@ -76,6 +76,7 @@ return [
     // null uses the default cache store of the application.
     'cache_store' => env('MANUAL_CACHE_STORE'),
 
-    // Seconds. null keeps entries until the files change; 0 or less turns the cache off.
+    // Seconds. null never expires: "manual:clear" removes entries of old versions. 0 or less turns the cache off.
+    // File changes are noticed in every case.
     'cache_ttl' => 3600,
 ];

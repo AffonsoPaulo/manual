@@ -46,15 +46,14 @@ final readonly class RenderedManualPage {
      * The content without a leading H1 equal to the page title, which the layout already shows.
      */
     public function articleHtml(): string {
-        if (! preg_match('~\A\s*<h1\b[^>]*>(.*?)</h1>\s*~s', $this->html, $matches)) {
+        $first = $this->document->headings[0] ?? null;
+
+        if ($first === null || $first->level !== 1 || $first->text !== $this->document->title) {
             return $this->html;
         }
 
-        $heading = html_entity_decode(strip_tags($matches[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $heading = trim((string) preg_replace('/\s+/u', ' ', $heading));
+        $pattern = '~\A\s*<h1\b[^>]*\bid="' . preg_quote(e($first->anchor), '~') . '"[^>]*>.*?</h1>\s*~s';
 
-        return $heading === $this->document->title
-            ? substr($this->html, strlen($matches[0]))
-            : $this->html;
+        return (string) preg_replace($pattern, '', $this->html, 1);
     }
 }

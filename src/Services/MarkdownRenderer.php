@@ -9,7 +9,6 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use DOMText;
-use DOMXPath;
 use Highlight\Highlighter;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
@@ -40,6 +39,7 @@ final class MarkdownRenderer {
     public function __construct(
         private readonly MarkdownEngine $markdown,
         private readonly ManualPathResolver $paths,
+        private readonly ImageLocator $images,
     ) {
         $this->highlighter = new Highlighter();
         // Guessing among every language is slow and unpredictable.
@@ -62,7 +62,6 @@ final class MarkdownRenderer {
             return $html;
         }
 
-        $this->addHeadingIds($dom);
         $this->highlightCodeBlocks($dom);
         $this->wrapTables($dom);
         $this->markCallouts($dom);
@@ -74,16 +73,6 @@ final class MarkdownRenderer {
         }
 
         return $this->innerHtml($container);
-    }
-
-    private function addHeadingIds(DOMDocument $dom): void {
-        $anchors = new HeadingAnchors();
-
-        foreach ((new DOMXPath($dom))->query('//h1|//h2|//h3|//h4|//h5|//h6') ?: [] as $heading) {
-            if ($heading instanceof DOMElement && trim($heading->textContent) !== '') {
-                $heading->setAttribute('id', $anchors->allocate(trim($heading->textContent)));
-            }
-        }
     }
 
     private function highlightCodeBlocks(DOMDocument $dom): void {
@@ -174,6 +163,11 @@ final class MarkdownRenderer {
             $type = strtolower($matches[1]);
             $marker->data = substr($marker->data, strlen($matches[0]));
 
+            // Two spaces after the marker are a line break in Markdown.
+            if ($marker->data === '' && $marker->nextSibling?->nodeName === 'br') {
+                $paragraph->removeChild($marker->nextSibling);
+            }
+
             $title = $dom->createElement('p');
             $title->setAttribute('class', 'manual-callout-title');
             $title->appendChild($dom->createTextNode(ManualText::get('callout_' . $type)));
@@ -225,16 +219,8 @@ final class MarkdownRenderer {
     }
 
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
-        foreach ($this->localReferences($dom, 'img', 'src') as [$node, $path, $suffix]) {
-            if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
-                continue;
-            }
-
-            $resolved = preg_match('~^@images?/~', $path) ? $path : $this->resolveRelativePath($document, $path);
-
-            if ($resolved !== '') {
-                $node->setAttribute('src', $imageUrlGenerator($resolved) . $suffix);
-            }
+        foreach ($this->imageReferences($dom, $document) as [$node, $attribute, , $suffix, $path]) {
+            $node->setAttribute($attribute, $imageUrlGenerator($path) . $suffix);
         }
     }
 
@@ -263,22 +249,40 @@ final class MarkdownRenderer {
     public function missingImages(DocumentDescriptor $document): array {
         $missing = [];
 
-        foreach ($this->localReferences($this->dom($this->markdown->toHtml($document->markdown)), 'img', 'src') as [, $path]) {
-            if (! str_starts_with($path, '/') && ! $this->imageExists($document, $path)) {
-                $missing[$path] = $path;
+        foreach ($this->imageReferences($this->dom($this->markdown->toHtml($document->markdown)), $document) as [, , $written, , $path]) {
+            if ($this->images->find($path) === null) {
+                $missing[$written] = $written;
             }
         }
 
         return array_values($missing);
     }
 
-    private function imageExists(DocumentDescriptor $document, string $path): bool {
-        $folder = realpath($this->paths->imagesPath());
-        $file = realpath(preg_match('~^@images?/+(.*)$~s', $path, $matches)
-            ? $this->paths->imagesPath() . '/' . $matches[1]
-            : $this->paths->sourcePath() . '/' . $this->resolveRelativePath($document, $path));
+    /**
+     * Images of the page, and links that point to the images folder.
+     *
+     * @return iterable<array{0: DOMElement, 1: string, 2: string, 3: string, 4: string}>  Node, attribute, path as written, suffix and path from the source folder.
+     */
+    private function imageReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
+        $folder = $this->paths->imagesFolder() . '/';
 
-        return $folder !== false && $file !== false && is_file($file) && str_starts_with($file, $folder . DIRECTORY_SEPARATOR);
+        foreach (['img' => 'src', 'a' => 'href'] as $tag => $attribute) {
+            foreach ($this->localReferences($dom, $tag, $attribute) as [$node, $path, $suffix]) {
+                if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
+                    continue;
+                }
+
+                $resolved = (string) preg_replace('~^@images?/+~', $folder, $path, count: $aliases);
+
+                if ($aliases === 0) {
+                    $resolved = $this->resolveRelativePath($document, $path);
+                }
+
+                if ($resolved !== '' && ($tag === 'img' || str_starts_with($resolved, $folder))) {
+                    yield [$node, $attribute, $path, $suffix, $resolved];
+                }
+            }
+        }
     }
 
     /**
@@ -333,6 +337,13 @@ final class MarkdownRenderer {
             '<?xml encoding="utf-8" ?><div id="manual-root">' . $html . '</div>',
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_PARSEHUGE,
         );
+
+        // Raw HTML, when allowed, may close the container early.
+        $container = $dom->getElementsByTagName('div')->item(0);
+
+        while ($container?->nextSibling !== null) {
+            $container->appendChild($container->nextSibling);
+        }
 
         libxml_clear_errors();
         libxml_use_internal_errors($previous);

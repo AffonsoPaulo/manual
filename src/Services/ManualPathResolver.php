@@ -25,13 +25,19 @@ final class ManualPathResolver {
     }
 
     public function imagesPath(): string {
-        $configured = trim((string) $this->config->get('manual.images.path', '_images'), '/\\');
+        return $this->sourcePath() . DIRECTORY_SEPARATOR . $this->imagesFolder();
+    }
 
-        if ($configured === '' || $this->isAbsolutePath($configured)) {
-            $configured = '_images';
-        }
+    /**
+     * Folder of the images, relative to the source folder. Absolute paths are not supported.
+     */
+    public function imagesFolder(): string {
+        $configured = trim((string) $this->config->get('manual.images.path', '_images'));
+        $folder = $this->isAbsolutePath($configured) || str_starts_with($configured, '/')
+            ? ''
+            : self::normalizeRoutePath($configured);
 
-        return $this->sourcePath() . DIRECTORY_SEPARATOR . $configured;
+        return $folder === '' ? '_images' : $folder;
     }
 
     public function resolveDocumentPath(string $path): ResolvedDocumentPath {

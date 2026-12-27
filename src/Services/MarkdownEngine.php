@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use League\CommonMark\Environment\Environment;
+use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
@@ -50,6 +51,9 @@ final class MarkdownEngine {
         foreach ((array) $this->config->get('manual.markdown.extensions', []) as $extension) {
             $environment->addExtension($this->container->make($extension));
         }
+
+        // Last of all, so ids set by extensions are respected.
+        $environment->addEventListener(DocumentParsedEvent::class, new HeadingAnchors(), -1000);
 
         return $this->environment = $environment;
     }

@@ -38,6 +38,8 @@ final class FrontMatterParser {
             ));
         }
 
+        // A field left blank is the same as a missing one.
+        $attributes = array_filter($attributes, fn(mixed $value): bool => $value !== null);
         $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $matches[1] ?? ''), $documentPath);
 
         return new ParsedFrontMatter(

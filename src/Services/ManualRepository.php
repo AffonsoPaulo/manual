@@ -119,7 +119,7 @@ final class ManualRepository {
         return [
             'documents' => count($manifest->documents),
             'visible_documents' => count($manifest->visibleDocuments),
-            'cached_pages' => count($manifest->documents),
+            'cached_pages' => $this->cache->enabled() ? count($manifest->documents) : 0,
             'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
             'broken_links' => array_filter($brokenLinks),
             'missing_images' => array_filter($missingImages),
@@ -270,11 +270,7 @@ final class ManualRepository {
             return null;
         }
 
-        $imagesPath = trim((string) $this->config->get('manual.images.path', '_images'), '/\\');
-
-        return fn(string $path): string => $urls->route('manual.image', [
-            'path' => preg_replace_callback('~^@images?/+~', fn(): string => $imagesPath . '/', $path),
-        ]);
+        return fn(string $path): string => $urls->route('manual.image', ['path' => $path]);
     }
 
     private function documentUrl(string $routePath): string {

@@ -150,7 +150,7 @@ php artisan vendor:publish --tag=manual-config
 | Key                 | Default                      | Description                                                                              |
 | ------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
 | `source_path`       | `'docs/manual'`              | Folder with the Markdown files, relative to the application or absolute                  |
-| `route_prefix`      | `'manual'`                   | Base URL. An empty string serves the manual at the application root                      |
+| `route_prefix`      | `'manual'`                   | Base URL. An empty string serves the manual at the root, replacing `Route::fallback()`   |
 | `middleware`        | `['web']`                    | Applied to pages, images and search. Add `'auth'` to restrict the manual                 |
 | `site_title`        | `APP_NAME`                   | Title in the sidebar and in the browser tab                                              |
 | `locale`            | `MANUAL_LOCALE` or `'pt_BR'` | `'pt_BR'`, `'en'` or a published translation. `null` follows the application             |
@@ -172,7 +172,7 @@ php artisan vendor:publish --tag=manual-config
 | `images.extensions` | `jpg`, `png`, `svg`…         | Extensions that can be served                                                            |
 | `strict`            | `MANUAL_STRICT` or `false`   | `true` makes one invalid page take the whole manual down                                 |
 | `cache_store`       | `MANUAL_CACHE_STORE`         | `null` uses the default store                                                            |
-| `cache_ttl`         | `3600`                       | Seconds. `null` keeps entries until the files change. `0` or less turns the cache off    |
+| `cache_ttl`         | `3600`                       | Seconds. `null` never expires. `0` or less turns the cache off. Changes are always noticed |
 
 ## Customization
 
@@ -191,7 +191,7 @@ Start with the configuration, which survives updates. A pair in `tokens` holds t
 
 Every token is listed at the top of [`layout.css`](resources/dist/layout.css).
 
-To go further, publish what you want to change. **Keep only the files you edit**, so the others keep following the package:
+To go further, publish what you want to change. **Keep only the files you edit**, so the others keep following the package. The exception is `fonts.css`, which needs the `fonts` folder next to it:
 
 | Tag             | Publishes                                         | To                             |
 | --------------- | ------------------------------------------------- | ------------------------------ |
@@ -208,7 +208,7 @@ Run `php artisan manual:init --reference` in a test application to read the comp
 
 ## Cache and deploy
 
-The cache is keyed by the path, size and modification time of the files, so any change is picked up on the next request. Cached pages do not depend on the host.
+The cache is keyed by the path, size and modification time of the files, so any change is picked up on the next request. Cached pages do not depend on the host, only on the scheme: set `APP_URL` with the `https` of production.
 
 Add the build to your deploy, to warm the cache and stop when a page is invalid:
 

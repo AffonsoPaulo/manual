@@ -53,6 +53,12 @@ An image alone in its paragraph is displayed as a figure. The text in quotes bec
 
 An image in the middle of a sentence stays in the line, which suits icons.
 
+To open the full image on click, link to it in the same way:
+
+```md
+[![Login screen](@image/login.png)](@image/login.png)
+```
+
 ---
 
 ## Relative paths

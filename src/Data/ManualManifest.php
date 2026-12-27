@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Data;
 
 use Closure;
+use Normalizer;
 
 final readonly class ManualManifest {
     /**
@@ -105,7 +106,18 @@ final readonly class ManualManifest {
     }
 
     public function documentForRelativePath(string $relativePath): ?DocumentDescriptor {
-        return $this->documentsByRelativePath[$relativePath] ?? null;
+        if (isset($this->documentsByRelativePath[$relativePath])) {
+            return $this->documentsByRelativePath[$relativePath];
+        }
+
+        // The same accent can be written in two ways, and macOS often uses the other one in file names.
+        foreach (preg_match('/[^\x00-\x7F]/', $relativePath) ? $this->documents : [] as $document) {
+            if (Normalizer::normalize($document->relativePath) === Normalizer::normalize($relativePath)) {
+                return $document;
+            }
+        }
+
+        return null;
     }
 
     public function errorForRoute(string $routePath): ?DocumentError {

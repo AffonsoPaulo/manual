@@ -140,12 +140,8 @@ final class ManualServiceProvider extends ServiceProvider {
         $searchEnabled = (bool) config('manual.search.enabled', true);
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
         $imagesEnabled = (bool) config('manual.images.enabled', true);
-        $imagesPath = trim((string) config('manual.images.path', '_images'), '/\\');
+        $imagesPath = $this->app->make(ManualPathResolver::class)->imagesFolder();
         $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']);
-
-        if ($imagesPath === '' || $this->isAbsolutePath($imagesPath)) {
-            $imagesPath = '_images';
-        }
 
         $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
 
@@ -181,10 +177,6 @@ final class ManualServiceProvider extends ServiceProvider {
 
                 Route::prefix($prefix)->group($register);
             });
-    }
-
-    private function isAbsolutePath(string $path): bool {
-        return str_starts_with($path, DIRECTORY_SEPARATOR) || (bool) preg_match('/^[A-Za-z]:[\\\\\\/]/', $path);
     }
 
     /**

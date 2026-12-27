@@ -44,7 +44,7 @@ final class DocumentController extends Controller {
         }
 
         // Without a prefix this route catches every unknown URL of the application,
-        // so its own 404 handling applies.
+        // so the 404 page of the application is shown.
         if ($request->expectsJson() || (! $isHome && trim((string) config('manual.route_prefix', 'manual'), '/') === '')) {
             abort(404);
         }

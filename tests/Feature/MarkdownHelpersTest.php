@@ -63,7 +63,7 @@ MD);
 
         $this->get('/manual/links')
             ->assertOk()
-            ->assertSee('href="' . route('manual.document', ['path' => 'guide/install']) . '"', false);
+            ->assertSee('<a href="' . route('manual.document', ['path' => 'guide/install']) . '">Doc Público</a>', false);
     }
 
     public function test_helpers_inside_code_and_unknown_helpers_remain_literal(): void {

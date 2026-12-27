@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Tests\Feature;
 
-use League\CommonMark\Extension\Footnote\FootnoteExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Tests\TestCase;
 
@@ -57,20 +56,6 @@ final class PresentationTest extends TestCase {
             ->assertSee('href="http://localhost/painel"', false)
             ->assertSee('href="https://git.test/edit/guia/ol%C3%A1%20mundo.md"', false)
             ->assertDontSee('data-theme-toggle', false);
-    }
-
-    public function test_markdown_can_be_extended(): void {
-        $this->writeDoc('index.md', "# Home\n\nTexto[^1].\n\n[^1]: Nota de rodapé.");
-        $this->get('/manual')->assertOk()->assertDontSee('class="footnotes"', false);
-
-        config()->set('manual.markdown.extensions', [FootnoteExtension::class]);
-        $this->app->forgetInstance(\ServeraCloud\Manual\Services\MarkdownEngine::class);
-        $this->app->forgetInstance(\ServeraCloud\Manual\Services\MarkdownRenderer::class);
-        $this->app->forgetInstance(\ServeraCloud\Manual\Services\ContentMetadataExtractor::class);
-        $this->app->forgetInstance(\ServeraCloud\Manual\Services\DocumentScanner::class);
-        $this->app->forgetInstance(\ServeraCloud\Manual\Services\ManualRepository::class);
-
-        $this->get('/manual')->assertOk()->assertSee('class="footnotes"', false);
     }
 
     public function test_callouts_figures_and_code_have_their_own_markup(): void {

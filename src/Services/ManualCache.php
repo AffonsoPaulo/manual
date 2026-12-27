@@ -17,7 +17,7 @@ final class ManualCache {
     /**
      * Bump whenever the shape of a cached payload changes.
      */
-    private const string FORMAT = '3';
+    private const string FORMAT = '4';
 
     public function __construct(
         private readonly CacheFactory $cacheFactory,
@@ -31,7 +31,7 @@ final class ManualCache {
     public function remember(string $key, Closure $callback): mixed {
         $ttl = $this->ttl();
 
-        if ($ttl !== null && $ttl <= 0) {
+        if (! $this->enabled()) {
             return $callback();
         }
 
@@ -58,6 +58,12 @@ final class ManualCache {
         }
 
         return $value;
+    }
+
+    public function enabled(): bool {
+        $ttl = $this->ttl();
+
+        return $ttl === null || $ttl > 0;
     }
 
     public function key(string $prefix, string ...$parts): string {

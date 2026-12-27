@@ -29,6 +29,31 @@ final class ContentEdgeCasesTest extends TestCase {
         yield 'unclosed fence in a quote' => ["> ```\n> {{ route('nada') }}\n\nFim"];
     }
 
+    public function test_fields_left_blank_are_the_same_as_missing_ones(): void {
+        $document = $this->document("---\ntitle:\nslug:\nurl:\norder:\ndescription:\nkey:\nhidden:\n---\n# Página");
+
+        $this->assertSame('Página', $document->title);
+        $this->assertNull($document->order);
+        $this->assertFalse($document->hidden);
+    }
+
+    public function test_a_stray_backtick_in_a_table_only_affects_its_row(): void {
+        $this->assertStringContainsString(
+            'href="http://localhost/manual"',
+            $this->html("| A | B |\n|---|---|\n| ` | x |\n| [i]({{ route('manual.document') }}) | y |\n| ` | z |"),
+        );
+    }
+
+    public function test_spaces_after_a_callout_marker_leave_no_blank_line(): void {
+        $this->assertStringContainsString("Nota</p><p>Texto</p>", str_replace("\n", '', $this->html("> [!NOTE]  \n> Texto")));
+    }
+
+    public function test_links_find_files_whose_accents_are_written_in_the_other_form(): void {
+        $this->writeDoc("instituic\u{327}a\u{303}o.md", '# Outra');
+
+        $this->assertStringNotContainsString('data-broken-link', $this->html('[a](instituição.md)'));
+    }
+
     public function test_headings_about_callouts_keep_their_anchor(): void {
         $this->writeDoc('a.md', "# Título\n\n## Usar `[!NOTE]` aqui\n\n## Fim");
 

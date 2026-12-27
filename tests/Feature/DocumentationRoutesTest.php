@@ -113,8 +113,8 @@ MD);
             ->assertSee('<ul>', false)
             ->assertSee('<table>', false)
             ->assertSee('manual-code-block', false)
-            ->assertSee('/manual/guide/install', false)
-            ->assertSee('/manual/guide/advanced', false);
+            ->assertSee('<a href="http://localhost/manual/guide/install">Instalar</a>', false)
+            ->assertSee('<a href="http://localhost/manual/guide/advanced">Avançado</a>', false);
     }
 
     public function test_runtime_returns_explicit_error_when_manual_is_invalid(): void {

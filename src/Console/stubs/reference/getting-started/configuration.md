@@ -46,7 +46,7 @@ The URL prefix for every route the package registers: documents, images, and the
 'route_prefix' => '',        // → /, /getting-started, ... (serves at the root)
 ```
 
-> When set to an empty string, documentation routes are registered at the application root. Make sure they do not conflict with other routes in your application.
+> When set to an empty string, documentation routes are registered at the application root. Make sure they do not conflict with other routes in your application. Unknown addresses show the 404 page of the application, and `Route::fallback()` is not called.
 
 ---
 
@@ -148,7 +148,7 @@ Controls how long cached content is kept before being re-rendered on the next re
 | Value | Behaviour |
 |---|---|
 | `3600` | Cached for one hour. |
-| `null` | Cached forever; only invalidated by a file change or `manual:clear`. |
+| `null` | Cached forever. File changes are still noticed, and `manual:clear` removes the entries of old versions. |
 | `0` or negative | Cache bypassed on every request. File changes are detected in every case, so this is rarely needed. |
 
 ---

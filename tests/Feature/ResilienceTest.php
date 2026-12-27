@@ -12,6 +12,7 @@ use RuntimeException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class ResilienceTest extends TestCase {
@@ -176,6 +177,18 @@ final class ResilienceTest extends TestCase {
         app()->setLocale('en');
 
         $this->get('/manual')->assertSee('Search the manual')->assertSee('lang="en"', false);
+    }
+
+    public function test_texts_without_a_translation_appear_in_english(): void {
+        $this->writeDoc('index.md', '# Home');
+        config()->set('manual.locale', 'es');
+        config()->set('app.fallback_locale', 'es');
+        app('translator')->setFallback('es');
+        app('translator')->addLines(['ui.script.copy' => 'Copiar'], 'es', 'manual');
+
+        $this->get('/manual')->assertSee('Search the manual')->assertDontSee('manual::ui');
+        $this->assertSame('Copiar', ManualText::forScript()['copy']);
+        $this->assertSame('Copied', ManualText::forScript()['copied']);
     }
 
     public function test_no_page_depends_on_external_resources(): void {

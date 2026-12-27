@@ -17,10 +17,13 @@
         return Array.prototype.slice.call((parent || document).querySelectorAll(selector));
     }
 
+    /* The same accent can be written as one or as two characters. */
+    function compose(value) { return String(value || '').normalize('NFC'); }
+
     /* Case and accent insensitive form. Keeps one output character per input character,
        so positions found in it are valid in the original text. */
     function fold(value) {
-        return Array.from(String(value || '')).map(function (character) {
+        return Array.from(compose(value)).map(function (character) {
             var folded = character.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             return folded.length === character.length ? folded : character;
         }).join('');
@@ -45,6 +48,9 @@
         function isSafeUrl(url) {
             return typeof url === 'string' && /^https?:\/\//i.test(url);
         }
+
+        /* The reader may have moved on while the index was loading. */
+        function isFocused() { return wrap.contains(document.activeElement); }
 
         function open(message) {
             status.textContent = message;
@@ -82,22 +88,26 @@
                 })
                 .then(function (payload) {
                     index = payload.documents.map(function (item) {
+                        item.title = compose(item.title);
+                        item.excerpt = compose(item.excerpt);
+                        item.content = compose(item.content);
+
                         return {
                             item: item,
                             title: fold(item.title),
                             description: fold(item.description),
                             content: fold(item.content),
                             sections: (item.sections || []).map(function (section) {
-                                return { title: section.title, anchor: section.anchor, folded: fold(section.title) };
+                                return { title: compose(section.title), anchor: section.anchor, folded: fold(section.title) };
                             }),
                         };
                     });
                     loading = false;
-                    search();
+                    if (isFocused()) { search(); }
                 })
                 .catch(function () {
                     loading = false;
-                    if (input.value.trim()) { open(text('searchError')); }
+                    if (input.value.trim() && isFocused()) { open(text('searchError')); }
                 });
         }
 
@@ -228,10 +238,7 @@
         input.addEventListener('keydown', function (e) {
             var links = all('a', results);
 
-            if (e.key === 'Escape' && !panel.hidden) {
-                e.stopPropagation();
-                close();
-            } else if (e.key === 'ArrowDown' && links.length) {
+            if (e.key === 'ArrowDown' && links.length) {
                 e.preventDefault();
                 setActive((active + 1) % links.length);
             } else if (e.key === 'ArrowUp' && links.length) {
@@ -240,6 +247,14 @@
             } else if (e.key === 'Enter' && links.length) {
                 e.preventDefault();
                 links[Math.max(active, 0)].click();
+            }
+        });
+
+        wrap.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !panel.hidden) {
+                e.stopPropagation();
+                input.focus();
+                close();
             }
         });
 
@@ -280,7 +295,7 @@
         var sidebar = document.querySelector('.manual-sidebar');
         var toggle  = document.querySelector('[data-sidebar-toggle]');
         var overlay = document.querySelector('[data-sidebar-overlay]');
-        var behind  = all('.manual-main, .manual-topbar');
+        var behind  = all('.manual-main, .manual-topbar, .manual-skip-link');
         var small   = window.matchMedia('(max-width: 960px)');
 
         if (!sidebar || !toggle) { return; }
