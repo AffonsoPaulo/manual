@@ -152,7 +152,9 @@ docs/manual
     └── first-steps.md        /manual/first-steps
 ```
 
-- Readers see the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
+- Readers start in the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
+- **A menu next to the theme button changes the language.** The choice is kept in a cookie and applies only to the manual. If your application already has a language switcher, set `'language_switcher' => false` and the manual follows only the application.
+- To choose the names in the menu, use `['en' => 'English', 'es' => 'Español']`.
 - **Give the translations the same file name.** The address is the same in every language, and only the content changes.
 - A page without a translation is shown in a language that has it. `manual:build` checks every language and lists what is not translated.
 - To translate an image, put a file with the same name in `es/_images`.
@@ -187,6 +189,7 @@ php artisan vendor:publish --tag=manual-config
 | `site_title`        | `APP_NAME`                   | Title in the sidebar and in the browser tab                                              |
 | `locale`            | `MANUAL_LOCALE` or `null`    | `null` follows the application. Set `'en'`, `'pt_BR'` or your own [translation](#translations) to fix it |
 | `languages`         | `[]`                         | Languages of the pages. See [Several languages](#several-languages)                      |
+| `language_switcher` | `true`                       | Lets readers choose the language. Turn off to follow only the application                |
 | `links`             | `[]`                         | Links below the navigation: `'Label' => 'URL or path'`                                   |
 | `edit_url`          | `MANUAL_EDIT_URL`            | "Edit this page" link, e.g. `https://github.com/you/app/edit/main/docs/manual/{path}`    |
 | `theme.mode`        | `'auto'`                     | `auto` follows the system. `light` and `dark` set the initial theme                      |

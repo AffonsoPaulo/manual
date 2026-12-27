@@ -61,6 +61,15 @@ final class ManualRepository {
     }
 
     /**
+     * Whether the page exists in the current language, even if it is invalid.
+     */
+    public function has(string $routePath): bool {
+        $manifest = $this->scanner->scanPortable();
+
+        return $manifest->documentForRoute($routePath) !== null || $manifest->errorForRoute($routePath) !== null;
+    }
+
+    /**
      * What the screens without a document need.
      *
      * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>}
@@ -322,6 +331,6 @@ final class ManualRepository {
             return null;
         }
 
-        return route('manual.search');
+        return ManualUrl::withLanguage(route('manual.search'));
     }
 }

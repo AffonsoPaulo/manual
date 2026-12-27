@@ -3,6 +3,7 @@
     <div class="manual-sidebar-header">
         <div class="manual-sidebar-title">
             @include('manual::partials.brand')
+            @include('manual::partials.language-switcher')
             @include('manual::partials.theme-toggle')
             <button type="button" class="manual-icon-button manual-sidebar-close" aria-label="{{ ManualText::get('nav_close') }}" data-sidebar-close>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

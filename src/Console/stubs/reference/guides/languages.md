@@ -32,9 +32,27 @@ Pages outside these folders are ignored. When you turn the option on in an exist
 
 ## Which language readers see
 
-The manual shows the language of the application, that is, `APP_LOCALE` or whatever `App::setLocale()` sets for the request. A variant also works: `es_MX` shows `es`. If the language is not on the list, the first one is used.
+The manual starts in the language of the application, that is, `APP_LOCALE` or whatever `App::setLocale()` sets for the request. A variant also works: `es_MX` shows `es`. If the language is not on the list, the first one is used.
 
-The manual has no language switcher of its own. If the application lets people choose a language, add its middleware to the `middleware` key and the manual follows it.
+### The language menu
+
+A menu next to the theme button lets readers change the language. The choice is kept in the `manual_language` cookie, applies only to the manual, and comes before the language of the application. When the page is not translated to the chosen language, the manual opens at its home page.
+
+The menu shows the name that each translation of the interface gives to its language, or the name of the folder. To choose the names yourself:
+
+```php
+'languages' => ['en' => 'English', 'es' => 'Español'],
+```
+
+### Using the switcher of the application
+
+If the application already lets people choose a language, turn the menu off:
+
+```php
+'language_switcher' => false,
+```
+
+The manual then follows only the application, and ignores choices made before in the menu. If the application sets the language in a middleware of its own, add it to the `middleware` key.
 
 ---
 

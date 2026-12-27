@@ -221,7 +221,9 @@ final class MarkdownRenderer {
 
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
         foreach ($this->imageReferences($dom, $document) as [$node, $attribute, , $suffix, $path]) {
-            $node->setAttribute($attribute, $imageUrlGenerator($path) . $suffix);
+            $url = $imageUrlGenerator($path);
+            // The address may already have a query of its own.
+            $node->setAttribute($attribute, $url . (str_contains($url, '?') && str_starts_with($suffix, '?') ? '&' . substr($suffix, 1) : $suffix));
         }
     }
 

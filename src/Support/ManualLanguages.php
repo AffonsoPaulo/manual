@@ -11,11 +11,43 @@ use Closure;
  * Without "manual.languages" the pages have a single language and no folder of their own.
  */
 final class ManualLanguages {
+    /** Name of the cookie with the choice of the reader and of the query parameter that changes it. */
+    public const string PARAMETER = 'manual_language';
+
     /**
      * @return list<string>
      */
     public static function all(): array {
-        return array_values(array_unique(array_filter(array_map(strval(...), (array) config('manual.languages', [])))));
+        return array_map(strval(...), array_keys(self::configured()));
+    }
+
+    /**
+     * Name shown to readers for each language: the one of the configuration, or the one of the translation.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array {
+        $labels = [];
+
+        foreach (self::configured() as $language => $label) {
+            $labels[$language] = $label ?? self::using($language, ManualText::languageName(...)) ?? $language;
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Whether readers can choose the language in the manual itself.
+     */
+    public static function switcher(): bool {
+        return (bool) config('manual.language_switcher', true) && count(self::configured()) > 1;
+    }
+
+    /**
+     * The language of the configuration with this exact name. The value may come from the visitor.
+     */
+    public static function find(mixed $language): ?string {
+        return in_array($language, self::all(), strict: true) ? $language : null;
     }
 
     /**
@@ -65,6 +97,23 @@ final class ManualLanguages {
         } finally {
             config(['manual.locale' => $previous]);
         }
+    }
+
+    /**
+     * Accepts ['en', 'es'] and ['en' => 'English', 'es' => 'Español'].
+     *
+     * @return array<string, string|null>
+     */
+    private static function configured(): array {
+        $languages = [];
+
+        foreach ((array) config('manual.languages', []) as $key => $value) {
+            $languages[is_string($key) ? $key : (string) $value] ??= is_string($key) ? (string) $value : null;
+        }
+
+        unset($languages['']);
+
+        return $languages;
     }
 
     private static function normalize(string $language): string {

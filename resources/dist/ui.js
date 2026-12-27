@@ -404,6 +404,23 @@
         refresh();
     }());
 
+    /* ── Languages ───────────────────────────────────────────────────────────── */
+    all('[data-language-switcher]').forEach(function (menu) {
+        document.addEventListener('click', function (e) { if (!menu.contains(e.target)) { menu.open = false; } });
+        menu.addEventListener('focusout', function (e) {
+            if (e.relatedTarget && !menu.contains(e.relatedTarget)) { menu.open = false; }
+        });
+        menu.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && menu.open) {
+                e.stopPropagation();
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            }
+        });
+        /* The Back button may restore the page with the menu open. */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { menu.open = false; } });
+    });
+
     /* ── Code blocks ─────────────────────────────────────────────────────────── */
     all('.manual-article .manual-code').forEach(function (block) {
         var code = block.querySelector('code');

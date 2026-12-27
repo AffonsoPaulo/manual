@@ -14,6 +14,7 @@ use ServeraCloud\Manual\Http\Controllers\AssetController;
 use ServeraCloud\Manual\Http\Controllers\DocumentController;
 use ServeraCloud\Manual\Http\Controllers\ImageController;
 use ServeraCloud\Manual\Http\Controllers\SearchIndexController;
+use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
 use ServeraCloud\Manual\Services\ContentMetadataExtractor;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FrontMatterParser;
@@ -104,7 +105,7 @@ final class ManualServiceProvider extends ServiceProvider {
             ->where('file', ManualAssets::FILE_PATTERN)
             ->name('manual.asset');
 
-        Route::middleware((array) config('manual.middleware', ['web']))
+        Route::middleware([...(array) config('manual.middleware', ['web']), SetManualLanguage::class])
             ->as('manual.')
             ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {
                 $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {

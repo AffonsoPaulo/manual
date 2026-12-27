@@ -15,6 +15,8 @@ return [
     'next' => 'Próxima',
     'toc' => 'Nesta página',
     'theme' => 'Alternar tema claro e escuro',
+    'language' => 'Mudar o idioma',
+    'language_name' => 'Português',
     'edit' => 'Editar esta página',
     'home_title' => 'Início',
     'home' => 'Ir para o início do manual',

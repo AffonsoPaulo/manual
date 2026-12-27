@@ -16,5 +16,6 @@
         </svg>
     </button>
     @endif
+    @include('manual::partials.language-switcher')
     @include('manual::partials.theme-toggle')
 </header>

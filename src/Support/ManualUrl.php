@@ -26,7 +26,16 @@ final class ManualUrl {
     }
 
     public static function image(string $path, ?UrlGenerator $urls = null): string {
-        return self::generate('manual.image', $path, $urls);
+        return self::withLanguage(self::generate('manual.image', $path, $urls));
+    }
+
+    /**
+     * Asks for the language of the page on the screen, which may not be the one of the reader.
+     */
+    public static function withLanguage(string $url): string {
+        $language = ManualLanguages::current();
+
+        return $language === null ? $url : $url . '?' . ManualLanguages::PARAMETER . '=' . rawurlencode($language);
     }
 
     private static function generate(string $route, string $path, ?UrlGenerator $urls): string {

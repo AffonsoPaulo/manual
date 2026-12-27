@@ -19,8 +19,13 @@ return [
 
     // Languages of the pages, such as ['en', 'es']: the pages of each one go in the folder with its name,
     // inside source_path. Readers see the language of the application, or the first of the list.
+    // Use ['en' => 'English', 'es' => 'Español'] to choose the names shown to readers.
     // Empty for pages in a single language.
     'languages' => [],
+
+    // Lets readers choose among these languages in the manual. Turn off when the application already
+    // has a switcher: the manual then follows only the language of the application.
+    'language_switcher' => true,
 
     // Links shown below the navigation, as 'Label' => 'URL or path'.
     'links' => [],

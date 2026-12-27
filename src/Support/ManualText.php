@@ -66,6 +66,13 @@ final class ManualText {
         return $locale;
     }
 
+    /**
+     * What the current language calls itself, or null when it has no translation.
+     */
+    public static function languageName(): ?string {
+        return app('translator')->hasForLocale('manual::ui.language_name', self::locale()) ? self::get('language_name') : null;
+    }
+
     public static function htmlLang(): string {
         return str_replace('_', '-', self::locale());
     }

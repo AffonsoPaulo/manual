@@ -15,6 +15,8 @@ return [
     'next' => 'Next',
     'toc' => 'On this page',
     'theme' => 'Toggle light and dark theme',
+    'language' => 'Change language',
+    'language_name' => 'English',
     'edit' => 'Edit this page',
     'home_title' => 'Home',
     'home' => 'Go to the start of the manual',
