@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Data;
 
 use Illuminate\Support\Str;
+use ServeraCloud\Manual\Support\FileLabel;
 
 final class NavigationNode {
     public ?DocumentDescriptor $indexDocument = null;
@@ -57,7 +58,7 @@ final class NavigationNode {
     }
 
     public function label(): string {
-        return $this->visibleIndex()->title ?? Str::headline($this->name);
+        return $this->visibleIndex()->title ?? FileLabel::of($this->name);
     }
 
     public function visibleIndex(): ?DocumentDescriptor {

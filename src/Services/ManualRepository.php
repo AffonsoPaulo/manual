@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\BreadcrumbItem;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\DocumentError;
@@ -17,6 +16,7 @@ use ServeraCloud\Manual\Data\NavigationNode;
 use ServeraCloud\Manual\Data\RenderedManualPage;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
+use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualText;
 
 final class ManualRepository {
@@ -218,7 +218,7 @@ final class ManualRepository {
                 continue;
             }
 
-            $breadcrumbs[] = new BreadcrumbItem(Str::headline($segment), null);
+            $breadcrumbs[] = new BreadcrumbItem(FileLabel::of($segment), null);
         }
 
         $breadcrumbs[] = new BreadcrumbItem($document->title, $this->documentUrl($document->routePath));

@@ -37,7 +37,7 @@ Every visual value is a CSS custom property that you can set in `config/manual.p
 | `sidebar-w`, `toc-w`, `content-max`, `radius` | Measures |
 
 > [!NOTE]
-> Fonts other than the bundled ones must be loaded by a stylesheet listed in `assets.css`.
+> Fonts other than the bundled ones must be loaded by a stylesheet listed in `assets.css`. The colors of highlighted code suit a dark `code-bg`: for a light one, replace `manual.css` too.
 
 ---
 
@@ -86,7 +86,7 @@ Every screen receives `$siteTitle`, `$navigation`, `$searchEndpoint` (`null` whe
 
 | Variable | Type | Description |
 |---|---|---|
-| `$page` | `RenderedManualPage` | The full page, including `articleHtml()`, `tableOfContents()`, `$children` and `$editUrl`. |
+| `$page` | `RenderedManualPage` | The full page, including `articleHtml()`, `titleAnchor()`, `tableOfContents()`, `$children` and `$editUrl`. |
 | `$document` | `DocumentDescriptor` | Metadata of the current document (title, route, headings, front matter). |
 | `$breadcrumbs` | `list<BreadcrumbItem>` | Items with `title` and `url`. |
 | `$previousPage`, `$nextPage` | `array{title: string, url: string}\|null` | Neighbors in reading order. |

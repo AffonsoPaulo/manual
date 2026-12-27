@@ -26,6 +26,12 @@ final class DocumentationRoutesTest extends TestCase {
             ->assertSee('Instituição');
     }
 
+    public function test_folders_named_with_acronyms_keep_them(): void {
+        $this->writeDoc('API/primeiros-passos.md', 'Texto.');
+
+        $this->get('/manual/API/primeiros-passos')->assertOk()->assertSee('<span>API</span>', false)->assertSee('<h1>Primeiros Passos</h1>', false);
+    }
+
     public function test_slug_and_route_front_matter_are_respected(): void {
         $this->writeDoc('guide/getting-started.md', "---\nslug: comecar\n---\n# Começar\n");
         $this->writeDoc('guide/deep-dive.md', "---\nurl: parceiros/especial\n---\n# Especial\n");

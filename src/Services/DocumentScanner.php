@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Filesystem\Filesystem;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\DocumentError;
+use ServeraCloud\Manual\Data\Heading;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteNameException;
@@ -150,39 +151,32 @@ final class DocumentScanner {
             throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
         }
 
-        $data = $this->cache->remember(
-            $this->cache->key('document-meta', $file->getPathname(), $relativePath, $this->fileVersion($file)),
-            function () use ($file, $relativePath): array {
-                $parsed = $this->frontMatterParser->parse(
-                    $this->toUtf8($this->files->get($file->getPathname())),
-                    $relativePath,
-                );
-                $attributes = $parsed->attributes;
-                [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
-                $description = trim($attributes['description'] ?? '');
-
-                return (new DocumentDescriptor(
-                    absolutePath: $file->getPathname(),
-                    relativePath: $relativePath,
-                    directorySegments: $directorySegments,
-                    basename: $basename,
-                    routePath: $this->resolveRoutePath($relativePath, $attributes),
-                    key: $attributes['key'] ?? null,
-                    isIndex: $isIndex,
-                    title: trim($attributes['title'] ?? ''),
-                    description: $description === '' ? null : $description,
-                    hidden: $attributes['hidden'] ?? false,
-                    order: $attributes['order'] ?? null,
-                    frontMatter: $attributes,
-                    headings: [],
-                    markdown: $parsed->body,
-                    plainText: '',
-                    fileMtime: (int) $file->getMTime(),
-                ))->toArray();
-            },
+        $parsed = $this->frontMatterParser->parse(
+            $this->toUtf8($this->files->get($file->getPathname())),
+            $relativePath,
         );
+        $attributes = $parsed->attributes;
+        [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
+        $description = trim($attributes['description'] ?? '');
 
-        return DocumentDescriptor::fromArray($data);
+        return new DocumentDescriptor(
+            absolutePath: $file->getPathname(),
+            relativePath: $relativePath,
+            directorySegments: $directorySegments,
+            basename: $basename,
+            routePath: $this->resolveRoutePath($relativePath, $attributes),
+            key: $attributes['key'] ?? null,
+            isIndex: $isIndex,
+            title: trim($attributes['title'] ?? ''),
+            description: $description === '' ? null : $description,
+            hidden: $attributes['hidden'] ?? false,
+            order: $attributes['order'] ?? null,
+            frontMatter: $attributes,
+            headings: [],
+            markdown: $parsed->body,
+            plainText: '',
+            fileMtime: (int) $file->getMTime(),
+        );
     }
 
     /**
@@ -190,7 +184,19 @@ final class DocumentScanner {
      */
     private function resolveContent(DocumentDescriptor $document, ManualManifest $lookup): DocumentDescriptor {
         $markdown = $this->markdownHelperResolver->resolve($document->markdown, $lookup, $document->relativePath);
-        ['headings' => $headings, 'plainText' => $plainText] = $this->contentMetadataExtractor->extract($markdown);
+        // Parsing is the slow part of a scan. Kept by content, so saving a page only parses that page.
+        $metadata = $this->cache->remember(
+            $this->cache->key('metadata', $markdown, $this->markdownSettings()),
+            function () use ($markdown): array {
+                ['headings' => $headings, 'plainText' => $plainText] = $this->contentMetadataExtractor->extract($markdown);
+
+                return [
+                    'headings' => array_map(fn(Heading $heading): array => $heading->jsonSerialize(), $headings),
+                    'plainText' => $plainText,
+                ];
+            },
+        );
+        $headings = array_map(fn(array $heading): Heading => new Heading(...$heading), $metadata['headings']);
         $title = $document->title;
 
         foreach ($headings as $heading) {
@@ -207,8 +213,12 @@ final class DocumentScanner {
             'title' => $title === '' ? $document->fallbackLabel() : $title,
             'headings' => $headings,
             'markdown' => $markdown,
-            'plainText' => $plainText,
+            'plainText' => $metadata['plainText'],
         ]);
+    }
+
+    private function markdownSettings(): string {
+        return (string) json_encode($this->config->get('manual.markdown'), JSON_PARTIAL_OUTPUT_ON_ERROR);
     }
 
     /**
@@ -323,7 +333,7 @@ final class DocumentScanner {
             trim((string) $this->config->get('manual.search.endpoint', '_manual/search.json'), '/'),
             $this->markdownHelperResolver->cacheFingerprint(),
             ManualText::locale(),
-            json_encode($this->config->get('manual.markdown'), JSON_PARTIAL_OUTPUT_ON_ERROR),
+            $this->markdownSettings(),
         ];
 
         foreach ($markdownFiles as $file) {

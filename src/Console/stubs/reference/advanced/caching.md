@@ -17,7 +17,7 @@ The manifest cache stores the entire scanned document graph for the source direc
 
 **Cache key:** derived from the `source_path` value and an **inventory signature** — a hash of every file path and its size and modification time (`mtime`) in the source directory.
 
-**Automatic invalidation:** any file added, removed, or saved invalidates the manifest on the next request. The page is re-scanned transparently — no manual intervention is required in development.
+**Automatic invalidation:** any file added, removed, or saved invalidates the manifest on the next request. The page is re-scanned transparently — no manual intervention is required in development. Only the pages whose text changed are parsed again.
 
 ---
 

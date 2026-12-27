@@ -15,6 +15,8 @@ A Laravel package that turns a directory of Markdown files into a searchable doc
 
 Requires PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
 
+The interface and the first pages are in Brazilian Portuguese. For English, set `MANUAL_LOCALE=en` in `.env` before running `manual:init`.
+
 ```bash
 composer require affonsopaulo/manual
 php artisan manual:init
@@ -124,7 +126,7 @@ Helpers write addresses that depend on the application. They are ignored inside 
 | ------------------------------- | --------------------------------------------- |
 | `{{ route('dashboard') }}`      | A named route of the application              |
 | `{{ doc('guides.first') }}`     | The page with `key: guides.first`             |
-| `{{ doc_public('guides/api') }}` | The page at that path, relative to the prefix |
+| `{{ doc_public('guides') }}`    | The page at that path, relative to the prefix |
 
 ## Search
 

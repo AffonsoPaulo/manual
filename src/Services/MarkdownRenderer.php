@@ -262,6 +262,8 @@ final class MarkdownRenderer {
      */
     private function hasSection(DocumentDescriptor $document, string $suffix): bool {
         $anchor = rawurldecode((string) parse_url('x' . $suffix, PHP_URL_FRAGMENT));
+        // Browsers read what comes after ":~:" as an instruction, such as a text to highlight.
+        $anchor = explode(':~:', $anchor)[0];
 
         if (in_array($anchor, ['', 'top', 'manual-content'], strict: true)
             || in_array($anchor, array_column($document->headings, 'anchor'), strict: true)) {

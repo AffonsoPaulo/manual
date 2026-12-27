@@ -57,14 +57,16 @@ final class DocumentWriter {
         return is_file($path);
     }
 
-    public function write(string $path, string $contents): void {
-        $directory = dirname($path);
-
+    public function ensureDirectory(string $directory): void {
         try {
             $this->files->ensureDirectoryExists($directory);
         } catch (Throwable $exception) {
             throw new UnwritableDocumentException(sprintf('The directory "%s" could not be created.', $directory), previous: $exception);
         }
+    }
+
+    public function write(string $path, string $contents): void {
+        $this->ensureDirectory(dirname($path));
 
         try {
             $written = $this->files->put($path, $contents);

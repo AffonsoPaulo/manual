@@ -42,7 +42,7 @@ When `title` is not set, the package resolves it in this order:
 2. The filename converted to a headline — `front-matter.md` becomes `Front Matter`.
 
 > [!TIP]
-> The first heading is usually enough. Set `title` only when the sidebar needs a different text.
+> The first heading is usually enough. Set `title` when the menu needs a shorter text: the page then shows both, the `title` in the header and the `# heading` in the content.
 
 ---
 

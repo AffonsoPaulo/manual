@@ -26,6 +26,20 @@ final class ResilienceTest extends TestCase {
         }
     }
 
+    public function test_saving_a_page_only_parses_that_page(): void {
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->writeDoc($name . '.md', '# ' . $name);
+        }
+
+        $this->get('/manual/a')->assertOk();
+        $parsed = fn(): array => array_filter(app(ManualCache::class)->trackedKeys(), fn(string $key): bool => str_starts_with($key, 'manual:metadata:'));
+        $this->assertCount(3, $parsed());
+
+        $this->writeDoc('b.md', "# Novo título\n\n## Seção\n\n## Outra");
+        $this->get('/manual/b')->assertOk()->assertSee('<h1>Novo título</h1>', false)->assertSee('href="#secao"', false);
+        $this->assertCount(4, $parsed());
+    }
+
     public function test_an_invalid_document_only_affects_itself(): void {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('yaml.md', "---\ntitle: [foo\n---\n");

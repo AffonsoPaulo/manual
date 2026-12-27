@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Data;
 
 use Closure;
-use Illuminate\Support\Str;
-use ServeraCloud\Manual\Support\ManualText;
 use JsonSerializable;
+use ServeraCloud\Manual\Support\FileLabel;
+use ServeraCloud\Manual\Support\ManualText;
 
 final readonly class DocumentDescriptor implements JsonSerializable {
     /**
@@ -52,14 +52,14 @@ final readonly class DocumentDescriptor implements JsonSerializable {
 
     public function fallbackLabel(): string {
         if ($this->isIndex && $this->directorySegments !== []) {
-            return Str::headline($this->directorySegments[count($this->directorySegments) - 1]);
+            return FileLabel::of($this->directorySegments[count($this->directorySegments) - 1]);
         }
 
         if ($this->isIndex) {
             return ManualText::get('home_title');
         }
 
-        return Str::headline($this->basename);
+        return FileLabel::of($this->basename);
     }
 
     public function isHomePage(): bool {

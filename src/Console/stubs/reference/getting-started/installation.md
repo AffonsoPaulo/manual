@@ -28,6 +28,8 @@ php artisan manual:init
 
 The command creates a home page, a section and a page with Markdown examples, in the language set by `manual.locale`, and prints the address of the manual. Open it: the manual is live.
 
+For English, set `MANUAL_LOCALE=en` in `.env` before running it.
+
 Existing files are skipped. Use `--force` to overwrite them, or `--reference` to create these reference pages instead of the short starter.
 
 ## Step 3: write

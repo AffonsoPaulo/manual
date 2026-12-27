@@ -36,6 +36,17 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->assertSame(['a.md' => ['b.md#código', 'b#nada', 'c.md', '#nada']], app(ManualRepository::class)->build()['broken_links']);
     }
 
+    public function test_links_to_the_title_of_the_page_have_a_target(): void {
+        $this->writeDoc('a.md', "# Meu manual\n\n## Um\n\n[Voltar ao topo](#meu-manual) [b](b.md#um-titulo) [c](b.md#:~:text=foo)");
+        $this->writeDoc('b.md', "---\ntitle: Outro\n---\n# Um título");
+
+        foreach (['a' => 'meu-manual', 'b' => 'um-titulo'] as $path => $anchor) {
+            $this->assertSame(1, substr_count((string) $this->get('/manual/' . $path)->getContent(), ' id="' . $anchor . '"'));
+        }
+
+        $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
+    }
+
     public function test_fields_left_blank_are_the_same_as_missing_ones(): void {
         $document = $this->document("---\ntitle:\nslug:\nurl:\norder:\ndescription:\nkey:\nhidden:\n---\n# Página");
 

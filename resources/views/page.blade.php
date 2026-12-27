@@ -9,7 +9,7 @@
     <div class="manual-page">
         @include('manual::partials.breadcrumbs')
 
-        <header class="manual-page-header">
+        <header class="manual-page-header" @if ($page->titleAnchor()) id="{{ $page->titleAnchor() }}" @endif>
             <h1>{{ $document->title }}</h1>
             @if ($document->description)
             <p class="manual-meta">{{ $document->description }}</p>

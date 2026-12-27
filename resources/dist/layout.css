@@ -561,6 +561,9 @@ ul, ol { list-style: none; }
     .manual-page { max-width: none; }
     .manual-code pre { background: none; color: #111827; border-color: #cbd5e1; white-space: pre-wrap; overflow-wrap: anywhere; }
     .manual-code pre * { color: inherit !important; }
+    /* Paper does not scroll. */
+    .manual-table-wrap { overflow: visible; }
+    .manual-article th { white-space: normal; }
     .manual-code, .manual-article figure, .manual-article tr { break-inside: avoid; }
     .manual-article :is(h2, h3, h4) { break-after: avoid; }
 }

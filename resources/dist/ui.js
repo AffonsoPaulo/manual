@@ -40,7 +40,7 @@
 
         if (!endpoint || !wrap || !input || !panel || !results || !status) { return; }
 
-        var MAX_RESULTS = 10;
+        var MAX_RESULTS = 50;
         var index  = null;
         var loading = false;
         var active = -1;
@@ -155,7 +155,7 @@
             if (position === -1) { return entry.item.excerpt || ''; }
 
             var start = Math.max(0, position - 40);
-            if (start > 0) { start = entry.item.content.indexOf(' ', start) + 1; }
+            if (start > 0) { start = entry.item.content.indexOf(' ', start) + 1 || position; }
             if (start > position) { start = position; }
 
             return (start > 0 ? '…' : '') + entry.item.content.slice(start, start + 160);
@@ -407,6 +407,8 @@
     /* ── Table of contents ───────────────────────────────────────────────────── */
     (function initToc() {
         var links = all('[data-toc] a');
+        var box = document.querySelector('[data-toc]');
+        var shown = null;
         var pending = false;
 
         var sections = links.map(function (link) {
@@ -427,6 +429,12 @@
             sections.forEach(function (section) {
                 if (section === current) { section.link.setAttribute('aria-current', 'true'); } else { section.link.removeAttribute('aria-current'); }
             });
+
+            /* A long table of contents follows the reading. */
+            if (current && current !== shown && box.scrollHeight > box.clientHeight) {
+                box.scrollTop = current.link.offsetTop - box.clientHeight / 2;
+            }
+            shown = current;
         }
 
         window.addEventListener('scroll', function () {

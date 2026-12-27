@@ -55,6 +55,13 @@ final class InitDocCommandTest extends TestCase {
         $this->assertSame("# Keep Me\n", $this->readDoc('custom.md'));
     }
 
+    public function test_it_explains_when_the_folder_cannot_be_created(): void {
+        $this->files->put($this->docsPath . '/arquivo', '');
+        config()->set('manual.source_path', $this->docsPath . '/arquivo');
+
+        $this->artisan('manual:init')->expectsOutputToContain('could not be created')->assertFailed();
+    }
+
     /**
      * @param  array<string, mixed>  $options
      */

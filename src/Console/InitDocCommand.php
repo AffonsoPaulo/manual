@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
@@ -18,7 +17,7 @@ final class InitDocCommand extends Command {
 
     protected $description = 'Create the first pages of the manual, ready to be edited.';
 
-    public function handle(Filesystem $files, ManualPathResolver $paths, DocumentWriter $writer): int {
+    public function handle(ManualPathResolver $paths, DocumentWriter $writer): int {
         $directory = $this->option('reference') ? 'reference' : 'starter/' . ManualText::locale();
 
         if (! $writer->bundledDirectoryExists($directory)) {
@@ -28,7 +27,7 @@ final class InitDocCommand extends Command {
         $count = ['created' => 0, 'overwritten' => 0, 'skipped' => 0];
 
         try {
-            $files->ensureDirectoryExists($paths->imagesPath());
+            $writer->ensureDirectory($paths->imagesPath());
 
             foreach ($writer->bundledFiles($directory) as $relativePath) {
                 $target = $paths->resolveDocumentPath($relativePath);

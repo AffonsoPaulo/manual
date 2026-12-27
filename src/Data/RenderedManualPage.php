@@ -56,4 +56,11 @@ final readonly class RenderedManualPage {
 
         return (string) preg_replace($pattern, '', $this->html, 1);
     }
+
+    /**
+     * Anchor of the H1 left out of the content, so that links to it lead to the title in the layout.
+     */
+    public function titleAnchor(): ?string {
+        return $this->articleHtml() === $this->html ? null : $this->document->headings[0]->anchor;
+    }
 }
