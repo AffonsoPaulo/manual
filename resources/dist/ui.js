@@ -1320,10 +1320,15 @@
 
         /* The same for the singular and the plural: "button" and "buttons", "botao" and "botoes", "company" and "companies". */
         function stem(word) {
-            if (word.length > 4) { word = word.replace(/oes$/, 'ao').replace(/([aeou])is$/, '$1l'); }
-            if (word.length > 3) { word = word.replace(/([^s])s$/, '$1'); }
+            if (word.length > 4) { word = word.replace(/oes$/, 'ao').replace(/([aeou])is$/, '$1l').replace(/([^aeiou])is$/, '$1el'); }
 
-            return word.replace(/(?:y|ie)$/, 'i').replace(/il$/, 'el').replace(/m$/, 'n').replace(/(.{4}|[rzx])e$/, '$1');
+            /* More than once, because the singular may also end like a plural: "pais" and "paises", "alias" and "aliases". */
+            for (var before = ''; before !== word;) {
+                before = word;
+                word = word.replace(/(..[^s])s$/, '$1').replace(/(.{4}|[rzxs])e$/, '$1');
+            }
+
+            return word.replace(/(?:y|ie)$/, 'i').replace(/il$/, 'el').replace(/m$/, 'n');
         }
 
         /* All the words of the manual, by their stems. */
@@ -1347,11 +1352,12 @@
             });
         }
 
-        /* How many letters are missing, extra, changed or in the opposite order, up to the limit. The word may still be incomplete. */
+        /* How many letters are missing, extra, changed or in the opposite order, up to the limit. A long word may still be
+           incomplete. A short one is compared with whole words, or too many would be close. */
         function mistakes(typed, word, limit) {
             var before = [];
             var row = [];
-            word = word.slice(0, typed.length + limit);
+            word = word.slice(0, typed.length + limit + (typed.length < 6 ? 1 : 0));
             for (var j = 0; j <= word.length; j++) { row.push(j); }
 
             for (var i = 1; i <= typed.length; i++) {
@@ -1367,7 +1373,7 @@
                 row = next;
             }
 
-            return Math.min.apply(null, row);
+            return typed.length < 6 ? row[row.length - 1] : Math.min.apply(null, row);
         }
 
         function lettersOf(word) { return Array.from(word).sort().join(''); }
@@ -1376,12 +1382,17 @@
         function closest(term) {
             var best = term.length < 4 ? 0 : term.length < 8 ? 1 : 2;
             var stems = [];
-            if (!best) { return stems; }
+            /* Another year, version or error code is not a mistake. */
+            if (!best || /\p{N}/u.test(term)) { return stems; }
 
             words.forEach(function (forms, key) {
                 var least = best + 1;
                 forms.forEach(function (word) {
-                    if (word.length > 3 && (term.length > 5 || word[0] === term[0])) { least = Math.min(least, mistakes(term, word, best)); }
+                    var sameStart = word[0] === term[0];
+                    /* "import" is not "export", nor "install" the same as "uninstall". */
+                    var allowed = sameStart ? best : term.length > 5 ? 1 : 0;
+                    var found = word.length > 3 && allowed ? mistakes(term, word, allowed) : best + 1;
+                    if (found <= allowed) { least = Math.min(least, found); }
                 });
 
                 if (least < best) { best = least; stems = []; }
