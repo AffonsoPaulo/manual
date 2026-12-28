@@ -72,4 +72,4 @@ MANUAL_EDIT_URL=https://github.com/you/app/edit/main/docs/manual/{path}
 
 ## Content Security Policy
 
-If the application uses the nonce of `Vite::useCspNonce()`, the styles and scripts of the manual carry it too.
+If the application uses the nonce of `Vite::useCspNonce()`, the scripts and the inline style of the manual carry it too. The stylesheets come from the same domain, so `style-src 'self'` covers them.

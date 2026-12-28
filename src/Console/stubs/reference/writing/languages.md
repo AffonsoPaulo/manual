@@ -55,12 +55,12 @@ Languages and folders are named by ISO 15897, as in Laravel: `es` for the langua
 ## Which language readers see
 
 1. The one they chose in the menu of the manual.
-2. The one of the application: `APP_LOCALE`, or what `App::setLocale()` sets for the visitor. A variant also counts, so `es_MX` sees `es`.
+2. The one of the application: `APP_LOCALE`, or what `App::setLocale()` sets for the visitor. `MANUAL_LOCALE` replaces it, if set. A variant also counts, so `es_MX` sees `es`.
 3. The first of the list.
 
 ### The language menu
 
-It appears next to the theme button when there are two or more languages. The choice is kept in a cookie, `manual_language`, and applies only to the manual.
+It appears next to the theme button when there are two or more languages. The choice is kept in a cookie, `manual_language`, and applies only to the manual. Changing the language keeps the reader on the same page, or opens the home page when that page is not translated.
 
 Each language appears by its own name, such as *Español*, when PHP has the `intl` extension. The country is included only to tell variants apart: *Português (Brasil)* and *Português (Portugal)*. Without `intl`, languages other than English and Portuguese appear by their code. You can also write the names yourself:
 
@@ -70,7 +70,7 @@ Each language appears by its own name, such as *Español*, when PHP has the `int
 
 ### If the application already has a language menu
 
-Turn off the one of the manual, which then follows only the application:
+Turn off the one of the manual, which then follows only the application and ignores choices made before:
 
 ```php
 'language_switcher' => false,

@@ -61,11 +61,13 @@ Use it to keep an old address after moving a file. The position in the menu stil
 
 ## `key`
 
-A name that never changes, used to [link with `doc()`](links.md#to-a-page-that-may-move). Names with dots, such as `invoices.issue`, are easy to read. A key belongs to a single page of the manual.
+A name that never changes, used to [link with `doc()`](links.md#to-a-page-that-may-move). Names with dots, such as `invoices.issue`, are easy to read. A key belongs to a single page of the manual, or to a page and its [translations](languages.md).
 
 ## Mistakes
 
 A page with an invalid value is left out of the manual, and the others keep working. Its address shows an error, with the file and the reason while `APP_DEBUG` is on. `manual:build` lists every invalid page and fails.
+
+`order` must be a whole number, `hidden` must be `true` or `false`, and `slug`, `url` and `key` cannot be empty.
 
 The most common one is a text with `:` and no quotes:
 

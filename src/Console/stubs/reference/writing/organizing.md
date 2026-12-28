@@ -52,7 +52,7 @@ The address is the path of the file, without `.md`. When you need another one, u
 
 If two files lead to the same address, the first in alphabetical order keeps it. The other is left out and `manual:build` fails.
 
-Some addresses belong to the package: `_images/…`, `_manual/search.json` and `_manual/assets/…`.
+Some addresses belong to the package: `_images/…`, `_manual/search.json` and `_manual/assets/…`. In a manual with [several languages](languages.md), so does the parameter `?manual_language=`.
 
 ## Previous and next
 
