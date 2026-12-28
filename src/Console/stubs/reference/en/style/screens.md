@@ -58,6 +58,7 @@ These are the files you can change:
 | `partials/pagination.blade.php` | The *Previous* and *Next* buttons |
 | `partials/children.blade.php` | The cards for the pages in a section |
 | `partials/cards.blade.php` | Each card, on every page that has them |
+| `partials/video.blade.php` | The player of each [video](../write/images.md#videos) |
 | `partials/problems.blade.php` | The warnings at the top of the page, shown while `APP_DEBUG` is on |
 | `partials/footer.blade.php` | Nothing. It's reserved for your footer |
 | `blocks/` | One view for each [block](../write/blocks.md#create-your-own-block), such as `blocks/hero.blade.php` |

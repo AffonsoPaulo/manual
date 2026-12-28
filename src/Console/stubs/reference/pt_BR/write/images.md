@@ -115,15 +115,15 @@ O `#dark=` também funciona com `@image/`, para quando a versão escura tem outr
 
 ## Vídeos
 
-Salve o vídeo na pasta `_files`, na raiz do manual, e use o bloco `[!VIDEO]`:
+Um vídeo é escrito como uma imagem, com descrição e legenda. A diferença é a pasta: salve-o em `_files`, na raiz do manual, e comece o caminho com `@file/`:
 
 ```md
-[!VIDEO url="@file/como-buscar.mp4" title="Como encontrar uma página pela busca"]
+![Como encontrar uma página pela busca](@file/como-buscar.mp4 "Pressione Ctrl + K e digite")
 ```
 
-[!VIDEO url="@file/como-buscar.mp4" title="Como encontrar uma página pela busca"]
+![Como encontrar uma página pela busca](@file/como-buscar.mp4 "Pressione Ctrl + K e digite")
 
-O `title` diz o que o vídeo mostra para quem usa leitor de tela. São aceitos arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. O `.mp4` é o que funciona em mais navegadores.
+Deixe o vídeo sozinho no parágrafo, com uma linha em branco antes e depois. No meio de uma frase, ele vira um link. A legenda é opcional, mas a descrição não: é ela que diz o que o vídeo mostra para quem usa leitor de tela. São aceitos arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. O `.mp4` é o que funciona em mais navegadores.
 
 [!TIP]
 Grave uma tarefa por vídeo, com menos de um minuto, e escreva os passos no texto também. Quem está com pressa prefere ler, e a busca só encontra o que está escrito.
@@ -134,7 +134,7 @@ Grave uma tarefa por vídeo, com menos de um minuto, e escreva os passos no text
 Cole o endereço do vídeo, o mesmo da barra do navegador:
 
 ```md
-[!VIDEO url="https://www.youtube.com/watch?v=…" title="Como emitir uma nota"]
+![Como emitir uma nota](https://www.youtube.com/watch?v=…)
 ```
 
 Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
@@ -145,7 +145,7 @@ Se a sua aplicação define uma *Content Security Policy*, libere `https://www.y
 
 ### Vídeos de outros lugares
 
-Também funcionam o endereço completo de um arquivo de vídeo em outro site e o caminho de um arquivo da pasta `public` da aplicação, como `url="/videos/emitir.mp4"`. Vídeos grandes ficam melhor fora do repositório, em um desses lugares ou no YouTube e no Vimeo.
+Também funcionam o endereço completo de um arquivo de vídeo em outro site e o caminho de um arquivo da pasta `public` da aplicação, como `/videos/emitir.mp4`. Vídeos grandes ficam melhor fora do repositório, em um desses lugares ou no YouTube e no Vimeo.
 
 ## Formatos de imagem aceitos
 

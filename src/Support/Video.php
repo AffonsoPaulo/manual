@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 /**
- * How to show the address written in "[!VIDEO url="…"]".
+ * How to show a video, written like an image: "![What it shows](@file/tour.mp4)".
  */
 final readonly class Video {
     private const string FILE = '~\.(?:mp4|webm|ogv|mov|m4v)(?:[?#]|$)~i';
@@ -15,6 +15,13 @@ final readonly class Video {
         public bool $isFile,
         public string $url,
     ) {
+    }
+
+    /**
+     * Whether the address ends as a file of video does, wherever it is.
+     */
+    public static function isFile(string $url): bool {
+        return preg_match(self::FILE, $url) === 1;
     }
 
     /**

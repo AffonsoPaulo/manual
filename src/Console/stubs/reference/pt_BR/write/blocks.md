@@ -228,7 +228,6 @@ Sem `layout: home`, o `index.md` é exibido como uma página comum.
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Avisos](markdown.md#avisos) | `title` |
 | `[!DETAILS]` | Um título que [abre e fecha](#respostas-que-abrem-e-fecham) o conteúdo | `title` |
 | `[!TABS]` e `[!TAB]` | [Conteúdo em abas](#conteúdo-em-abas) | `title`, no `[!TAB]` |
-| `[!VIDEO]` | Um [vídeo](images.md#vídeos) | `url`, `title` |
 | `[!FILE]` | Um [arquivo](files.md) para abrir ou baixar, com o tipo e o tamanho | `url`, `title` |
 | `[!INCLUDE]` | O [texto de outro arquivo](#repetir-um-texto-em-várias-páginas) | `file` |
 

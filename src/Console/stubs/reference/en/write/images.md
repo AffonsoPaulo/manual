@@ -115,15 +115,15 @@ You can use `#dark=` with `@image/` too, when the dark version has a different n
 
 ## Videos
 
-Save the video in the `_files` folder at the root of your manual, and use the `[!VIDEO]` block:
+You write a video just like an image, with a description and a caption. The difference is the folder: save it in `_files`, at the root of your manual, and start the path with `@file/`:
 
 ```md
-[!VIDEO url="@file/how-to-search.mp4" title="How to find a page with search"]
+![How to find a page with search](@file/how-to-search.mp4 "Press Ctrl + K and start typing")
 ```
 
-[!VIDEO url="@file/how-to-search.mp4" title="How to find a page with search"]
+![How to find a page with search](@file/how-to-search.mp4 "Press Ctrl + K and start typing")
 
-The `title` tells people who use a screen reader what the video shows. You can use `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. `.mp4` works in the most browsers.
+Keep the video in a paragraph of its own, with a blank line before and after it. In the middle of a sentence, it becomes a link. The caption is optional, but the description isn't: it tells people who use a screen reader what the video shows. You can use `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. `.mp4` works in the most browsers.
 
 [!TIP]
 Record one task per video, keep it under a minute, and write the steps in the text too. People in a hurry would rather read, and search only finds what's written.
@@ -134,7 +134,7 @@ Record one task per video, keep it under a minute, and write the steps in the te
 Paste the video's address, straight from the browser's address bar:
 
 ```md
-[!VIDEO url="https://www.youtube.com/watch?v=…" title="How to issue an invoice"]
+![How to issue an invoice](https://www.youtube.com/watch?v=…)
 ```
 
 To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube videos are loaded from its cookie-free address.
@@ -145,7 +145,7 @@ If your app sets a *Content Security Policy*, allow `https://www.youtube-nocooki
 
 ### Videos from other places
 
-The full address of a video file on another site works too, and so does the path to a file in your app's `public` folder, such as `url="/videos/issue.mp4"`. Large videos are better kept out of your repository, in one of those places or on YouTube or Vimeo.
+The full address of a video file on another site works too, and so does the path to a file in your app's `public` folder, such as `/videos/issue.mp4`. Large videos are better kept out of your repository, in one of those places or on YouTube or Vimeo.
 
 ## Supported image formats
 

@@ -27,7 +27,6 @@ final class ManualBlock extends AbstractBlock {
         'tab' => ['title'],
         'tabs' => [],
         'tip' => ['title'],
-        'video' => ['url', 'title'],
         'warning' => ['title'],
     ];
 

@@ -92,7 +92,7 @@ final class BlockChecker {
                     $this->misplacedSettings($node),
                     $node->getLevel() === 1 && ++$titles === 2 ? 'a page has only one title with "#". Write the others with "##", or the outline leaves them out.' : null,
                 ],
-                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node)],
+                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->videoProblem($node)],
                 $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
             };
@@ -353,10 +353,14 @@ final class BlockChecker {
         $before = $link->previous();
         $text = $link->firstChild();
 
-        // "[!VIDEO](https://…)".
+        if ($text instanceof Text && preg_match('/^!v[ií]deo\b/iu', $text->getLiteral()) === 1) {
+            return $this->videoBlock($link->getUrl());
+        }
+
+        // "[!FILE](https://…)".
         if ($text instanceof Text && preg_match('/^!([a-z]+)\s*$/i', $text->getLiteral(), $matches) === 1 && isset(ManualBlock::OPTIONS[strtolower($matches[1])])) {
             $name = strtolower($matches[1]);
-            $option = ['video' => ' url="%s"', 'file' => ' url="%s"', 'include' => ' file="%s"'][$name] ?? '';
+            $option = ['file' => ' url="%s"', 'include' => ' file="%s"'][$name] ?? '';
 
             return sprintf('"%s" is the text of the link. Write [!%s%s], alone in its line.', trim($text->getLiteral()), strtoupper($name), sprintf($option, $link->getUrl()));
         }
@@ -582,6 +586,10 @@ final class BlockChecker {
     }
 
     private function unknownBlock(string $name): string {
+        if (strtolower(Str::ascii($name)) === 'video') {
+            return $this->videoBlock();
+        }
+
         $plain = strtolower(Str::ascii($name));
         $meant = self::TRANSLATED[$plain] ?? Suggestion::closest($plain, array_keys(ManualBlock::OPTIONS));
 
@@ -595,6 +603,7 @@ final class BlockChecker {
         return match (true) {
             $block->name === 'include' => 'a file that is included cannot include another one.',
             $this->blocks->view($block->name) === null && in_array($block->name, ManualSyntax::MARKERS, strict: true) => sprintf('[!%s] goes before a link, in the same line: [!%s] [Text](page.md).', $name, $name === 'ICON' ? 'ICON github' : $name),
+            $this->blocks->view($block->name) === null && $block->name === 'video' => $this->videoBlock($block->options['url'] ?? '', $block->options['title'] ?? ''),
             $this->blocks->view($block->name) === null => $this->unknownBlock($name),
             ! $block->closed && $block->needsContent() => sprintf('[!%s] was opened and never closed. Add [/%s] after its content.', $name, $name),
             $block->name === 'cards' && $source !== null && ! in_array($source, self::SOURCES, strict: true) => sprintf(
@@ -604,7 +613,6 @@ final class BlockChecker {
             ),
             $block->name === 'cards' && $source !== null && $block->closed && $this->visibleChildren($block) !== [] => sprintf('what is between [!CARDS] and [/CARDS] does not appear, because from=%s creates the cards.', $source),
             $block->name === 'cards' && $source === null && ! $this->blocks->isCustom('cards') => $this->cardsProblem($block),
-            $block->name === 'video' => $this->videoProblem($block),
             $block->name === 'file' && FileCard::from($block->options['url'] ?? '') === null => '[!FILE] needs the "url" of a file, such as "@file/guide.pdf".',
             $block->name === 'tabs' => $this->tabsProblem($block),
             $block->name === 'tab' => match (true) {
@@ -616,12 +624,26 @@ final class BlockChecker {
         };
     }
 
-    private function videoProblem(ManualBlock $block): ?string {
+    private function videoProblem(Image $node): ?string {
+        $url = trim($node->getUrl());
+        $title = StringContainerHelper::getChildText($node);
+        $parent = $node->parent();
+
         return match (true) {
-            Video::from((string) preg_replace('~^@files?/~', '/', $block->options['url'] ?? '')) === null => '[!VIDEO] needs the "url" of a video on YouTube or Vimeo, or of a file such as "@file/tour.mp4".',
-            ($block->options['title'] ?? '') === '' => '[!VIDEO] needs a "title" that says what the video shows, for those who cannot see it.',
+            ! Video::isFile($url) && Video::from($url) === null => preg_match('~^https?://(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com)(?:[/?#]|$)~i', $url) === 1
+                ? sprintf('"%s" is not the address of a video. Copy the one of the page that plays it.', $url)
+                : null,
+            trim($title) === '' => sprintf('the video has no description, for those who cannot see it. Write ![What it shows](%s).', $url),
+            ! ($parent instanceof Paragraph || $parent instanceof TableCell) || $node->previous() !== null || $node->next() !== null => sprintf('the video "%s" appears as a link, because it is not alone. Leave a blank line before and after it.', $title),
             default => null,
         };
+    }
+
+    /**
+     * Written like the other blocks.
+     */
+    private function videoBlock(string $url = '', string $title = ''): string {
+        return sprintf('there is no block named [!VIDEO]. A video is written like an image: ![%s](%s).', $title ?: 'What it shows', $url ?: '@file/tour.mp4');
     }
 
     /**

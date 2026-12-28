@@ -10,6 +10,7 @@ use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\Suggestion;
+use ServeraCloud\Manual\Support\Video;
 
 /**
  * Everything in a page that will not appear as the author expects. "manual:build" shows it for the whole manual, and
@@ -205,7 +206,9 @@ final class PageChecker {
         $folder = $this->paths->imagesFolder() . '/';
         $names = $missing === [] ? [] : array_map(fn(string $path): string => '@image/' . substr($path, strlen($folder)), $this->images->all());
 
-        return array_map(fn(string $written): string => 'missing image' . $this->placeOf($written, $document) . ': ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
+        return array_map(fn(string $written): string => 'missing image' . $this->placeOf($written, $document) . ': ' . $written . (Video::isFile($written)
+            ? sprintf('. Videos go in the folder "%s", and are written as "@file/%s".', $this->paths->filesFolder(), basename($written))
+            : Suggestion::sentence(Suggestion::closestFile($written, $names))), $missing);
     }
 
     /**

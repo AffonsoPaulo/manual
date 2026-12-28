@@ -228,7 +228,6 @@ Without `layout: home`, `index.md` looks like any other page.
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Callouts](markdown.md#callouts) | `title` |
 | `[!DETAILS]` | A title that [opens and closes](#collapsible-answers) its content | `title` |
 | `[!TABS]` and `[!TAB]` | [Content tabs](#content-tabs) | `title`, on `[!TAB]` |
-| `[!VIDEO]` | A [video](images.md#videos) | `url`, `title` |
 | `[!FILE]` | A [file](files.md) to open or download, with its type and size | `url`, `title` |
 | `[!INCLUDE]` | The [text of another file](#reuse-text-on-several-pages) | `file` |
 

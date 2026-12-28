@@ -67,7 +67,7 @@ No `[!FILE]`, o ícone à direita mostra se o arquivo abre ou é baixado, como n
 
 [!FILE url="@file/modelo-de-importacao.xlsx" title="Modelo de importação"]
 
-Para exibir um vídeo dentro da página, use o bloco [`[!VIDEO]`](images.md#vídeos).
+Para exibir um vídeo dentro da página, [escreva-o como uma imagem](images.md#vídeos).
 
 ## Arquivos de outros lugares
 

@@ -435,14 +435,33 @@ final class WritingTest extends TestCase {
         yield ['', null];
     }
 
-    public function test_the_video_block(): void {
-        $html = $this->html("[!VIDEO url=\"https://youtu.be/dQw4w9WgXcQ\" title=\"Um passeio\"]\n\n[!VIDEO url=/a.mp4 title=b]\n\n[!VIDEO url=\"javascript:alert(1)\"]");
+    public function test_a_video_is_written_like_an_image(): void {
+        $html = $this->html("![Um passeio](https://youtu.be/dQw4w9WgXcQ?t=5 \"Legenda\")\n\n![b](/a.mp4)\n\n- ![c](/c.webm)\n\n| V |\n|---|\n| ![d](/d.mp4) |\n\nVeja ![e](/e.mp4) aqui\n\n![f](/f.png)");
 
-        $this->assertStringContainsString('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Um passeio"', $html);
-        $this->assertStringContainsString('<video src="/a.mp4" title="b" controls', $html);
-        $this->assertStringNotContainsString('javascript', $html);
-        $this->assertCount(1, $this->warnings('index.md'));
+        $this->assertMatchesRegularExpression('~<figure><div class="manual-video">\s*<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\?start=5" title="Um passeio".*?</div>\s*<figcaption>Legenda</figcaption></figure>~s', $html);
+
+        foreach (['<video src="/a.mp4" title="b" controls', '<video src="/c.webm" title="c"', '<video src="/d.mp4" title="d"', 'Veja <a href="/e.mp4">e</a> aqui', '<img src="/f.png" alt="f"'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        $this->assertSame(['line 11: the video "e" appears as a link, because it is not alone. Leave a blank line before and after it.'], $this->warnings('index.md'));
     }
+
+    public function test_a_mistake_in_a_video_has_a_warning(): void {
+        $this->writeDoc('_files/a.mp4', 'x');
+        $this->writeDoc('a.md', "![](@file/a.mp4)\n\n![Canal](https://www.youtube.com/@canal)\n\n![V](@image/a.mp4)\n\n[!VIDEO url=\"@file/a.mp4\" title=\"Tour\"]\n\n[!VIDEO](https://youtu.be/dQw4w9WgXcQ)\n\n[!VÍDEO]\n\n![x](javascript:1/a.mp4)");
+
+        $this->assertSame([
+            'line 1: the video has no description, for those who cannot see it. Write ![What it shows](@file/a.mp4).',
+            'line 3: "https://www.youtube.com/@canal" is not the address of a video. Copy the one of the page that plays it.',
+            'line 7: there is no block named [!VIDEO]. A video is written like an image: ![Tour](@file/a.mp4).',
+            'line 9: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](https://youtu.be/dQw4w9WgXcQ).',
+            'line 11: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](@file/tour.mp4).',
+            'missing image: @image/a.mp4. Videos go in the folder "_files", and are written as "@file/a.mp4".',
+        ], $this->warnings('a.md'));
+        $this->assertStringNotContainsString('javascript', app(ManualRepository::class)->page('a')->html);
+    }
+
 
     public function test_marked_lines_of_code(): void {
         $html = $this->html("```php mark=\"1,3-4\" wrap\na\nb\nc\nd\n```\n\n``` mark=9\na\n```\n\n```bash mark=\"x\"\na\n```");
@@ -998,7 +1017,7 @@ final class WritingTest extends TestCase {
             'line 3: there is no block named [!ATENÇÃO]. Did you mean "[!WARNING]"?',
             'line 7: there is no block named [!DICA]. Did you mean "[!TIP]"?',
             'line 11: there is no block named [!AÇÃO].',
-            'line 13: "!VIDEO" is the text of the link. Write [!VIDEO url="https://youtu.be/dQw4w9WgXcQ"], alone in its line.',
+            'line 13: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](https://youtu.be/dQw4w9WgXcQ).',
             'line 19: [!BOTÃO] appears as text. Did you mean "[!BUTTON]"?',
         ], array_values(array_filter($this->warnings('a.md'), fn(string $warning): bool => ! str_contains($warning, 'broken'))));
     }

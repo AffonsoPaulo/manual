@@ -761,6 +761,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-tabs:has(> .manual-tab) > .manual-tabs-list { margin-right: 0; }
 
 .manual-video { margin: 24px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+figure > .manual-video { margin: 0; }
 .manual-video > iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .manual-video > video { display: block; width: 100%; }
 

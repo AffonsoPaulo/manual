@@ -167,8 +167,8 @@ final class FilesTest extends TestCase {
 
     public function test_a_video_can_be_one_of_the_files(): void {
         $this->writeDoc('_files/tour.mp4', 'x');
-        $this->writeDoc('index.md', '[!VIDEO url="@file/tour.mp4#t=10" title="Tour"]');
-        $this->writeDoc('b.md', '[!VIDEO url="@file/apresentacao.mp4" title="Tour"]');
+        $this->writeDoc('index.md', '![Tour](@file/tour.mp4#t=10)');
+        $this->writeDoc('b.md', '![Tour](@file/apresentacao.mp4)');
 
         $this->get('/manual')->assertSee('src="http://localhost/manual/_files/tour.mp4#t=10"', false);
         $this->assertSame(['b.md' => ['missing file in line 1: @file/apresentacao.mp4']], app(ManualRepository::class)->build()['warnings']);

@@ -67,7 +67,7 @@ In `[!FILE]`, the icon on the right shows whether the file opens or downloads, a
 
 [!FILE url="@file/import-template.xlsx" title="Import template"]
 
-To play a video inside the page, use the [`[!VIDEO]`](images.md#videos) block.
+To play a video inside the page, [write it like an image](images.md#videos).
 
 ## Files from other places
 

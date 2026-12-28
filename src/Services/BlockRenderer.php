@@ -108,17 +108,27 @@ final class BlockRenderer {
             $name === 'cards' => ['cards' => $this->cards($element, $options, $document, $manifest, $url, $imageUrl)],
             in_array($name, ManualBlock::CALLOUTS, strict: true) => ['title' => $options['title'] ?? ManualText::get('callout_' . $name)],
             $name === 'file' => ['file' => FileCard::from($options['url'] ?? '', $this->files->details($element->getAttribute('data-file')))],
-            $name === 'video' => ['video' => Video::from($options['url'] ?? '')],
             default => [],
         };
 
-        return $this->views->make($view, [
+        return $this->html($view, [
             'name' => $name,
             'options' => $options,
             'document' => $document,
             'content' => new HtmlString(trim($this->innerHtml($element))),
             ...$data,
-        ])->render();
+        ]);
+    }
+
+    public function video(Video $video, string $title): string {
+        return $this->html('manual::partials.video', ['video' => $video, 'title' => $title ?: ManualText::get('video')]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function html(string $view, array $data): string {
+        return $this->views->make($view, $data)->render();
     }
 
     /**

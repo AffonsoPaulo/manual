@@ -23,6 +23,7 @@ use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\RawHtml;
+use ServeraCloud\Manual\Support\Video;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Throwable;
 use WeakMap;
@@ -153,6 +154,7 @@ final class MarkdownRenderer {
             }
         }
 
+        $this->embedVideos($dom, $raw);
         $this->decorateLinks($dom, $raw);
         $this->markSteps($container);
         $this->blocks->renderAll($dom, $raw, $document, $manifest, $urlGenerator, $imageUrlGenerator);
@@ -362,6 +364,31 @@ final class MarkdownRenderer {
                 $caption->appendChild($dom->createTextNode($image->getAttribute('title')));
                 $figure->appendChild($caption);
                 $image->removeAttribute('title');
+            }
+        }
+    }
+
+    /**
+     * "![What it shows](@file/tour.mp4)". Among other things there is no room for a player, so it becomes a link.
+     */
+    private function embedVideos(DOMDocument $dom, RawHtml $raw): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
+            $video = Video::from($image->getAttribute('src'));
+            $parent = $image->parentNode;
+
+            if ($video === null || ! $parent instanceof DOMElement || $parent->tagName === 'a') {
+                continue;
+            }
+
+            $title = $image->getAttribute('alt');
+
+            if ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td'], strict: true) && $parent->childNodes->length === 1)) {
+                $parent->replaceChild($raw->node($dom, $this->blocks->video($video, $title)), $image);
+            } else {
+                $link = $dom->createElement('a');
+                $link->setAttribute('href', $image->getAttribute('src'));
+                $link->appendChild($dom->createTextNode($title ?: ManualText::get('video')));
+                $parent->replaceChild($link, $image);
             }
         }
     }
@@ -820,7 +847,7 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Links, images and blocks that point to the folder of the files.
+     * Links, images, videos and blocks that point to the folder of the files.
      *
      * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string): void}>  Path as written, suffix, path from the source folder and what changes the address.
      */
@@ -840,7 +867,7 @@ final class MarkdownRenderer {
         }
 
         foreach (iterator_to_array($dom->getElementsByTagName('div')) as $block) {
-            if (! in_array($block->getAttribute('data-manual-block'), ['video', 'file'], strict: true)) {
+            if ($block->getAttribute('data-manual-block') !== 'file') {
                 continue;
             }
 
