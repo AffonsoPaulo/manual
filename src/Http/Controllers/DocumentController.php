@@ -74,7 +74,7 @@ final class DocumentController extends Controller {
             ...$manual->layout(),
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
             'homeUrl' => route('manual.document'),
-            'sourcePath' => rtrim(config('manual.source_path', 'docs/manual') . '/' . ManualLanguages::current(), '/'),
+            'sourcePath' => rtrim((trim((string) config('manual.source_path')) ?: 'docs/manual') . '/' . ManualLanguages::current(), '/'),
         ], 404);
     }
 

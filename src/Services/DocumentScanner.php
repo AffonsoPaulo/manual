@@ -6,6 +6,8 @@ namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Sleep;
+use Normalizer;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\DocumentError;
 use ServeraCloud\Manual\Data\Heading;
@@ -19,6 +21,7 @@ use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\NumberedName;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 
 final class DocumentScanner {
@@ -83,10 +86,8 @@ final class DocumentScanner {
             return [];
         }
 
-        $markdownFiles = array_filter(
-            $this->files->allFiles($folder),
-            fn(SplFileInfo $file): bool => strtolower($file->getExtension()) === 'md',
-        );
+        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude($this->pathResolver->imagesFolder())->in($folder);
+        $markdownFiles = iterator_to_array($found, preserve_keys: false);
 
         usort($markdownFiles, fn(SplFileInfo $left, SplFileInfo $right): int => strcmp(
             $this->relativePath($left),
@@ -118,10 +119,19 @@ final class DocumentScanner {
 
         $fail = function (ManualException $exception, string $relativePath, ?string $routePath) use (&$errors): void {
             report($exception);
-            $errors[] = new DocumentError($relativePath, $routePath, $exception::class, $exception->getMessage());
+            $errors[] = new DocumentError(mb_scrub($relativePath), $routePath === null ? null : mb_scrub($routePath), $exception::class, $exception->getMessage());
         };
 
         $rules = $this->rules([...$markdownFiles, ...$otherFiles]);
+
+        foreach ($this->unreadableFolders() as $folder => $isOwn) {
+            // The rule of the section may be in there.
+            $rules[ManualManifest::ruleKey($folder . '/index.md')] = false;
+
+            if ($isOwn) {
+                $fail(new UnreadableDocumentException(sprintf('The folder "%s" is not readable.', $folder)), $folder, $this->defaultRoutePath($folder . '/index.md'));
+            }
+        }
 
         foreach ($markdownFiles as $file) {
             $relativePath = $this->relativePath($file);
@@ -161,6 +171,29 @@ final class DocumentScanner {
             'others' => array_map(fn(DocumentDescriptor $document): array => $document->toArray(), $others),
             'rules' => $rules,
         ];
+    }
+
+    /**
+     * @return array<string, bool>  By relative path: whether the folder is in the current language.
+     */
+    private function unreadableFolders(): array {
+        $folders = [];
+
+        foreach (ManualLanguages::byPreference() as $position => $language) {
+            $path = $this->pathResolver->languagePath($language);
+
+            if (! $this->files->isDirectory($path)) {
+                continue;
+            }
+
+            foreach (Finder::create()->directories()->ignoreUnreadableDirs()->exclude($this->pathResolver->imagesFolder())->in($path) as $folder) {
+                if (! $folder->isReadable()) {
+                    $folders[$this->relativePath($folder)] ??= $position === 0;
+                }
+            }
+        }
+
+        return $folders;
     }
 
     /**
@@ -218,8 +251,10 @@ final class DocumentScanner {
             if ($own->documentForRoute($document->routePath) === null
                 || $own->documentForRelativePath($document->relativePath) === null
                 || ($document->key !== null && $own->documentForKey($document->key) === null)) {
+                $headings = $this->metadata($document->markdown)['headings'];
                 $documents[] = $document->with([
-                    'headings' => $this->metadata($document->markdown)['headings'],
+                    'title' => $this->title($document, $headings),
+                    'headings' => $headings,
                     'markdown' => '',
                 ]);
             }
@@ -229,6 +264,10 @@ final class DocumentScanner {
     }
 
     private function readDocument(SplFileInfo $file, string $relativePath): DocumentDescriptor {
+        if (! mb_check_encoding($relativePath, 'UTF-8')) {
+            throw new UnreadableDocumentException(sprintf('The name of the document "%s" is not valid UTF-8. Rename the file.', mb_scrub($relativePath)));
+        }
+
         if (! $file->isReadable()) {
             throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
         }
@@ -266,24 +305,30 @@ final class DocumentScanner {
     private function resolveContent(DocumentDescriptor $document, ManualManifest $lookup): DocumentDescriptor {
         $markdown = $this->markdownHelperResolver->resolve($document->markdown, $lookup, $document->relativePath);
         ['headings' => $headings, 'plainText' => $plainText] = $this->metadata($markdown);
-        $title = $document->title;
-
-        foreach ($headings as $heading) {
-            if ($title !== '') {
-                break;
-            }
-
-            if ($heading->level === 1) {
-                $title = $heading->text;
-            }
-        }
 
         return $document->with([
-            'title' => $title === '' ? $document->fallbackLabel() : $title,
+            'title' => $this->title($document, $headings),
             'headings' => $headings,
             'markdown' => $markdown,
             'plainText' => $plainText,
         ]);
+    }
+
+    /**
+     * @param  list<Heading>  $headings
+     */
+    private function title(DocumentDescriptor $document, array $headings): string {
+        if ($document->title !== '') {
+            return $document->title;
+        }
+
+        foreach ($headings as $heading) {
+            if ($heading->level === 1 && $heading->text !== '') {
+                return $heading->text;
+            }
+        }
+
+        return $document->fallbackLabel();
     }
 
     /**
@@ -331,6 +376,14 @@ final class DocumentScanner {
             ));
         }
 
+        if ($this->isFileAddress($document->routePath)) {
+            throw new ReservedRouteException(sprintf(
+                'The document "%s" resolves to "%s", an address reserved for the files of the manual.',
+                $document->relativePath,
+                $document->routePath,
+            ));
+        }
+
         if (isset($byRoute[$document->routePath])) {
             throw new DuplicateRouteException(sprintf(
                 'Duplicate manual route "%s" for "%s" and "%s".',
@@ -351,10 +404,25 @@ final class DocumentScanner {
     }
 
     /**
+     * Addresses of the images and of the styles and scripts, where a page would never open.
+     */
+    private function isFileAddress(string $routePath): bool {
+        if (preg_match('~^_manual/assets/[^/]+$~', $routePath) === 1) {
+            return true;
+        }
+
+        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.images.extensions'));
+
+        return (bool) $this->config->get('manual.images.enabled', true)
+            && str_starts_with($routePath, $this->pathResolver->imagesFolder() . '/')
+            && in_array(strtolower(pathinfo($routePath, PATHINFO_EXTENSION)), $extensions, strict: true);
+    }
+
+    /**
      * Editors on Windows may add a byte order mark or save in a legacy encoding.
      */
     private function toUtf8(string $contents): string {
-        if (str_starts_with($contents, "\xEF\xBB\xBF")) {
+        while (str_starts_with($contents, "\xEF\xBB\xBF")) {
             $contents = substr($contents, 3);
         }
 
@@ -413,10 +481,13 @@ final class DocumentScanner {
     private function defaultRoutePath(string $relativePath): string {
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
 
-        return implode('/', array_map(
+        $path = implode('/', array_map(
             NumberedName::without(...),
             $isIndex ? $directorySegments : [...$directorySegments, $basename],
         ));
+
+        // macOS may write an accent in two characters, which nobody types.
+        return Normalizer::normalize($path) ?: $path;
     }
 
     /**
@@ -431,6 +502,7 @@ final class DocumentScanner {
             $this->markdownHelperResolver->cacheFingerprint(),
             ManualText::get('home_title'), // Not the locale, which a visitor may be able to choose.
             $this->markdownSettings(),
+            (string) json_encode([$this->config->get('manual.images'), $this->pathResolver->imagesFolder()], JSON_PARTIAL_OUTPUT_ON_ERROR),
         ];
 
         foreach ($markdownFiles as $file) {
@@ -442,6 +514,25 @@ final class DocumentScanner {
         }
 
         return sha1(serialize($parts));
+    }
+
+    /**
+     * The pages prepared by "manual:build" are found later only when no file has just been saved. See fileVersion().
+     */
+    public function waitForSavedFiles(): void {
+        $latest = 0;
+
+        foreach (ManualLanguages::byPreference() as $language) {
+            foreach ($this->markdownFiles($this->pathResolver->languagePath($language)) as $file) {
+                $latest = max($latest, (int) $file->getMTime());
+            }
+        }
+
+        $wait = $latest + 2 - time();
+
+        if ($wait > 0 && $wait <= 2) {
+            Sleep::for($wait)->seconds();
+        }
     }
 
     /**

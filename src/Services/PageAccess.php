@@ -137,13 +137,18 @@ final class PageAccess {
     private function remember(Request $request): Closure {
         $config = $this->container->make('config');
         $guard = $config->get('auth.defaults.guard');
+        $locale = $this->container->make('translator')->getLocale();
         $session = $request->hasSession() ? $request->session() : null;
         $id = $session?->getId();
         $attributes = $session?->all() ?? [];
 
-        return function () use ($config, $guard, $session, $id, $attributes): void {
+        return function () use ($config, $guard, $locale, $session, $id, $attributes): void {
             if ($config->get('auth.defaults.guard') !== $guard && $this->container->bound('auth')) {
                 $this->container->make('auth')->shouldUse($guard);
+            }
+
+            if ($this->container->make('translator')->getLocale() !== $locale) {
+                app()->setLocale($locale);
             }
 
             // A session that was ended on purpose stays that way.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Tests;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Sleep;
 use Orchestra\Testbench\TestCase as Orchestra;
 use ServeraCloud\Manual\ManualServiceProvider;
 
@@ -30,6 +31,7 @@ abstract class TestCase extends Orchestra {
 
     protected function setUp(): void {
         parent::setUp();
+        Sleep::fake(); // "manual:build" waits for files that have just been saved.
 
         $this->files = new Filesystem();
         $this->useManualSourcePath($this->createTempDirectory());

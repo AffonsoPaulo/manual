@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
+use Normalizer;
 use ServeraCloud\Manual\Data\BreadcrumbItem;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\DocumentError;
@@ -41,6 +42,7 @@ final class ManualRepository {
         $portable = $this->portableForReader();
         $manifest = $this->scanner->localize($portable);
         $normalizedRoute = trim($routePath, '/');
+        $normalizedRoute = Normalizer::normalize($normalizedRoute) ?: $normalizedRoute;
         $document = $manifest->documentForRoute($normalizedRoute);
         $portableDocument = $portable->documentForRoute($normalizedRoute);
 
@@ -136,7 +138,11 @@ final class ManualRepository {
      * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
+        $this->scanner->waitForSavedFiles();
         $manifest = $this->scanner->scanPortable();
+        $limited = array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $document): bool => $manifest->middlewareOf($document->relativePath) !== []);
+        // What a visitor who did not sign in sees: menus, links and cards without these pages.
+        $public = $manifest->without(array_fill_keys(array_column($limited, 'relativePath'), true));
         $brokenLinks = [];
         $missingImages = [];
         $warnings = [];
@@ -145,6 +151,11 @@ final class ManualRepository {
 
         foreach ($manifest->documents as $document) {
             $this->portableHtml($document, $manifest);
+
+            if ($public !== $manifest && ! isset($public->denied[$document->relativePath])) {
+                $this->portableHtml($document, $public);
+            }
+
             $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
             $missingImages[$document->relativePath] = $imagesEnabled ? $this->renderer->missingImages($document) : [];
             $warnings[$document->relativePath] = [

@@ -68,12 +68,13 @@ final readonly class ManualManifest {
         $directoryIndexes = [];
 
         foreach ($documents as $document) {
-            $byRoute[$document->routePath] = $document;
-            $byRelativePath[$document->relativePath] = $document;
+            // The pages of the other languages come in order of preference, and the first one is the one that opens.
+            $byRoute[$document->routePath] ??= $document;
+            $byRelativePath[$document->relativePath] ??= $document;
             $byLooseName[self::looseName($document->relativePath)] ??= $document;
 
             if ($document->key !== null) {
-                $byKey[$document->key] = $document;
+                $byKey[$document->key] ??= $document;
             }
 
             if (isset($denied[$document->relativePath])) {
@@ -176,6 +177,8 @@ final readonly class ManualManifest {
     }
 
     public function documentForPublicPath(string $routePath): ?DocumentDescriptor {
+        $routePath = Normalizer::normalize($routePath) ?: $routePath;
+
         return $this->documentForRoute($routePath) ?? $this->others?->documentForRoute($routePath);
     }
 
@@ -194,10 +197,13 @@ final readonly class ManualManifest {
      * in two ways, and macOS often uses the other one in file names.
      */
     private static function looseName(string $relativePath): string {
-        return (string) Normalizer::normalize(implode('/', array_map(
+        // Without the extension, which would be the name of "404.md" after its number.
+        $extension = preg_match('/\.md$/i', $relativePath, $matches) ? $matches[0] : '';
+
+        return Normalizer::normalize(implode('/', array_map(
             NumberedName::without(...),
-            explode('/', $relativePath),
-        )));
+            explode('/', substr($relativePath, 0, strlen($relativePath) - strlen($extension))),
+        ))) . $extension;
     }
 
     public function errorForRoute(string $routePath): ?DocumentError {

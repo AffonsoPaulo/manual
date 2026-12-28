@@ -30,7 +30,8 @@ final class ManualPathResolver {
      * Folder of the configuration, which holds one folder for each language when there are several.
      */
     public function rootPath(): string {
-        $configured = (string) $this->config->get('manual.source_path', 'docs/manual');
+        // Never the root of the application, not even with an empty value: every Markdown file in it would be a page.
+        $configured = trim((string) $this->config->get('manual.source_path')) ?: 'docs/manual';
 
         if ($this->isAbsolutePath($configured)) {
             return rtrim($configured, DIRECTORY_SEPARATOR);
@@ -241,6 +242,6 @@ final class ManualPathResolver {
     }
 
     private function isAbsolutePath(string $path): bool {
-        return str_starts_with($path, DIRECTORY_SEPARATOR) || (bool) preg_match('/^[A-Za-z]:[\\\\\\/]/', $path);
+        return str_starts_with($path, DIRECTORY_SEPARATOR) || str_starts_with($path, '//') || (bool) preg_match('/^[A-Za-z]:[\\\\\\/]/', $path);
     }
 }

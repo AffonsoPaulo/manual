@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Services;
 
 use Closure;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Throwable;
@@ -52,7 +53,7 @@ final class ManualCache {
 
         try {
             $this->store()->put($key, $value, $ttl);
-            $this->track($key, $ttl);
+            $this->exclusively(fn() => $this->track($key, $ttl));
         } catch (Throwable $exception) {
             $this->logFailure($exception, $key);
         }
@@ -120,6 +121,27 @@ final class ManualCache {
         $registry[$key] = $ttl === null ? true : $now + $ttl;
 
         $this->store()->forever($this->registryKey(), $registry);
+    }
+
+    /**
+     * Two requests at the same time would each write a list without the key of the other.
+     */
+    private function exclusively(Closure $callback): void {
+        $store = $this->store()->getStore();
+        $lock = null;
+
+        try {
+            $lock = $store instanceof LockProvider ? $store->lock($this->registryKey() . ':lock', 5) : null;
+            $lock?->block(2);
+        } catch (Throwable) {
+            $lock = null; // Better a list that may miss a key than a page that fails.
+        }
+
+        try {
+            $callback();
+        } finally {
+            $lock?->release();
+        }
     }
 
     /**

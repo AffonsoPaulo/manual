@@ -116,7 +116,7 @@ final class ImageLocator {
             $folder = $root . DIRECTORY_SEPARATOR . $this->paths->imagesFolder();
             $names[$root] = [];
 
-            if (is_dir($folder)) {
+            if (is_dir($folder) && is_readable($folder)) {
                 foreach (Finder::create()->files()->ignoreUnreadableDirs()->in($folder)->sortByName() as $file) {
                     $names[$root][] = $this->paths->imagesFolder() . '/' . str_replace('\\', '/', $file->getRelativePathname());
                 }
