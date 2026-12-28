@@ -10,7 +10,11 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 final class FrontMatterParser {
-    private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key'];
+    private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key', 'icon', 'image', 'layout'];
+
+    private const array DATE_FIELDS = ['published', 'updated'];
+
+    public const array PAGE_ACTIONS = ['markdown', 'link', 'edit'];
 
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
         // BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å".
@@ -19,7 +23,8 @@ final class FrontMatterParser {
         }
 
         try {
-            $attributes = Yaml::parse($matches[1] ?? '');
+            $yaml = $this->protectUnquotedColor($matches[1] ?? '');
+            $attributes = Yaml::parse($yaml);
         } catch (ParseException $exception) {
             if ($exception->getParsedLine() > 0) {
                 $linesBefore = substr_count((string) strstr($contents, '---', before_needle: true), "\n") + 1;
@@ -46,7 +51,7 @@ final class FrontMatterParser {
 
         // A field left blank is the same as a missing one.
         $attributes = array_filter($attributes, fn(mixed $value): bool => $value !== null);
-        $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $matches[1] ?? ''), $documentPath);
+        $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath);
 
         return new ParsedFrontMatter(
             attributes: $normalized,
@@ -55,14 +60,26 @@ final class FrontMatterParser {
     }
 
     /**
+     * YAML reads "color: #0f766e" as a comment, and a list of such colors is an error. The value is
+     * kept as text, with its spaces, so manual:build can warn about the missing quotes.
+     */
+    private function protectUnquotedColor(string $yaml): string {
+        return preg_replace_callback(
+            '/^(color[ \t]*:)([ \t]+(?:#[\da-f]{3,8}\b|\[(?=[ \t]*#|[^"\'\r\n]*,[ \t]*#))[^\r\n]*)/mi',
+            fn(array $matches): string => $matches[1] . ' ' . json_encode($matches[2], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
+            $yaml,
+        ) ?? $yaml;
+    }
+
+    /**
      * YAML reads unquoted values such as "2024", "1.10" or "2024-01-01" as numbers. Text
-     * fields keep them exactly as written.
+     * fields and dates keep them exactly as written.
      *
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
      */
     private function restoreNumericText(array $attributes, string $yaml): array {
-        foreach (self::TEXT_FIELDS as $key) {
+        foreach ([...self::TEXT_FIELDS, ...self::DATE_FIELDS] as $key) {
             $value = $attributes[$key] ?? null;
 
             if (! is_int($value) && ! is_float($value)) {
@@ -90,6 +107,33 @@ final class FrontMatterParser {
                     $documentPath,
                 ));
             }
+        }
+
+        foreach (self::DATE_FIELDS as $key) {
+            if (array_key_exists($key, $attributes)) {
+                $attributes[$key] = $this->date($attributes[$key]) ?? throw new InvalidFrontMatterException(sprintf(
+                    'The "%s" front matter for "%s" must be a date written as year-month-day, such as 2026-12-03.',
+                    $key,
+                    $documentPath,
+                ));
+            }
+        }
+
+        $actions = $attributes['page_actions'] ?? [];
+
+        if (! is_array($actions) || array_filter($actions, fn(mixed $action): bool => ! in_array($action, self::PAGE_ACTIONS, strict: true)) !== []) {
+            throw new InvalidFrontMatterException(sprintf(
+                'The "page_actions" front matter for "%s" must be a list with any of: %s.',
+                $documentPath,
+                implode(', ', self::PAGE_ACTIONS),
+            ));
+        }
+
+        if (($attributes['layout'] ?? 'home') !== 'home') {
+            throw new InvalidFrontMatterException(sprintf(
+                'The "layout" front matter for "%s" only accepts "home".',
+                $documentPath,
+            ));
         }
 
         if (array_key_exists('hidden', $attributes) && ! is_bool($attributes['hidden'])) {
@@ -126,5 +170,15 @@ final class FrontMatterParser {
         }
 
         return $attributes;
+    }
+
+    private function date(mixed $value): ?string {
+        if (! is_string($value)
+            || ! preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', trim($value), $matches)
+            || ! checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])) {
+            return null;
+        }
+
+        return sprintf('%04d-%02d-%02d', $matches[1], $matches[2], $matches[3]);
     }
 }
