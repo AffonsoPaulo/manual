@@ -1218,6 +1218,8 @@
         var failed  = false;
         var active  = 0;
         var places  = null;
+        var words   = null;
+        var similar = new Map();
 
         /* The menu knows the section of each page, with its icon and color. */
         function placeOf(url) {
@@ -1291,33 +1293,156 @@
             return { item: item, title: fold(item.title), description: fold(item.description), parts: parts };
         }
 
+        function isWordCharacter(character) { return character !== undefined && /[\p{L}\p{N}]/u.test(character); }
+
+        /* What was typed is found anywhere. The words similar to it, only whole. */
+        function find(value, needle, from) {
+            var at = value.indexOf(needle.text, from || 0);
+
+            while (at !== -1 && needle.whole && (isWordCharacter(value[at - 1]) || isWordCharacter(value[at + needle.text.length]))) {
+                at = value.indexOf(needle.text, at + 1);
+            }
+
+            return at;
+        }
+
         /* 1 at the start of a word, 0.5 only inside one ("api" in "rapid"), 0 when missing. */
-        function match(value, term) {
-            var at = value.indexOf(term);
+        function match(value, needle) {
+            var at = find(value, needle);
             var found = at === -1 ? 0 : 0.5;
 
-            for (; at !== -1; at = value.indexOf(term, at + 1)) {
-                if (at === 0 || !/[\p{L}\p{N}]/u.test(value[at - 1])) { return 1; }
+            for (; at !== -1; at = find(value, needle, at + 1)) {
+                if (!isWordCharacter(value[at - 1])) { return 1; }
             }
 
             return found;
         }
 
+        /* The same for the singular and the plural: "button" and "buttons", "botao" and "botoes", "company" and "companies". */
+        function stem(word) {
+            if (word.length > 4) { word = word.replace(/oes$/, 'ao').replace(/([aeou])is$/, '$1l'); }
+            if (word.length > 3) { word = word.replace(/([^s])s$/, '$1'); }
+
+            return word.replace(/(?:y|ie)$/, 'i').replace(/il$/, 'el').replace(/m$/, 'n').replace(/(.{4}|[rzx])e$/, '$1');
+        }
+
+        /* All the words of the manual, by their stems. */
+        function collectWords() {
+            words = new Map();
+
+            function add(word) {
+                var key = stem(word);
+                if (!words.has(key)) { words.set(key, new Set()); }
+                words.get(key).add(word);
+            }
+
+            index.forEach(function (entry) {
+                [entry.title, entry.description].concat(entry.parts.map(function (part) { return part.foldedTitle + ' ' + part.folded; })).forEach(function (value) {
+                    (value.match(/[\p{L}\p{N}]+(?:[-_.:'’][\p{L}\p{N}]+)*/gu) || []).forEach(function (word) {
+                        add(word);
+                        var pieces = word.split(/[^\p{L}\p{N}]+/u);
+                        if (pieces.length > 1) { pieces.forEach(add); }
+                    });
+                });
+            });
+        }
+
+        /* How many letters are missing, extra, changed or in the opposite order, up to the limit. The word may still be incomplete. */
+        function mistakes(typed, word, limit) {
+            var before = [];
+            var row = [];
+            word = word.slice(0, typed.length + limit);
+            for (var j = 0; j <= word.length; j++) { row.push(j); }
+
+            for (var i = 1; i <= typed.length; i++) {
+                var next = [i];
+
+                for (j = 1; j <= word.length; j++) {
+                    next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (typed[i - 1] === word[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && typed[i - 1] === word[j - 2] && typed[i - 2] === word[j - 1]) { next[j] = Math.min(next[j], before[j - 2] + 1); }
+                }
+
+                if (Math.min.apply(null, next) > limit) { return limit + 1; }
+                before = row;
+                row = next;
+            }
+
+            return Math.min.apply(null, row);
+        }
+
+        function lettersOf(word) { return Array.from(word).sort().join(''); }
+
+        /* The stems of the words closest to one that the manual does not have. In short words, almost any other is close. */
+        function closest(term) {
+            var best = term.length < 4 ? 0 : term.length < 8 ? 1 : 2;
+            var stems = [];
+            if (!best) { return stems; }
+
+            words.forEach(function (forms, key) {
+                var least = best + 1;
+                forms.forEach(function (word) {
+                    if (word.length > 3 && (term.length > 5 || word[0] === term[0])) { least = Math.min(least, mistakes(term, word, best)); }
+                });
+
+                if (least < best) { best = least; stems = []; }
+                if (least === best) { stems.push(key); }
+            });
+
+            /* With two mistakes, a word of this size is only close when it has the same letters: "bottun" and "button". */
+            if (!stems.length && term.length > 4 && term.length < 8) {
+                words.forEach(function (forms, key) {
+                    forms.forEach(function (word) {
+                        if (word[0] === term[0] && lettersOf(word) === lettersOf(term) && stems.indexOf(key) === -1) { stems.push(key); }
+                    });
+                });
+            }
+
+            return stems.slice(0, 20);
+        }
+
+        /* What to look for: the term, its singular or plural and, when no word starts with it, the ones with a similar spelling. */
+        function needlesOf(term) {
+            if (!words) { collectWords(); }
+
+            if (!similar.has(term)) {
+                var typed = { text: term, whole: false, weight: 1 };
+                var needles = [typed];
+                var add = function (key, weight) {
+                    (words.get(key) || []).forEach(function (word) {
+                        if (word.indexOf(term) !== 0) { needles.push({ text: word, whole: true, weight: weight }); }
+                    });
+                };
+                var exists = index.some(function (entry) {
+                    return [entry.title, entry.description].concat(entry.parts.map(function (part) { return part.foldedTitle; }), entry.parts.map(function (part) { return part.folded; }))
+                        .some(function (value) { return match(value, typed) === 1; });
+                });
+
+                add(stem(term), 0.8);
+                if (!exists && needles.length === 1) { closest(term).forEach(function (key) { add(key, 0.5); }); }
+                similar.set(term, needles);
+            }
+
+            return similar.get(term);
+        }
+
         /* Every term must be found somewhere; where it is found decides the relevance. */
-        function score(entry, terms) {
+        function score(entry, groups) {
             var total = 0;
             var parts = entry.parts.map(function () { return 0; });
 
-            for (var i = 0; i < terms.length; i++) {
-                var term  = terms[i];
-                var found = Math.max(
-                    entry.title.indexOf(term) === 0 ? 100 : [0, 25, 60][match(entry.title, term) * 2],
-                    entry.description.indexOf(term) !== -1 ? 15 : 0
-                );
+            for (var i = 0; i < groups.length; i++) {
+                var needles = groups[i];
+                var best = function (points) { return Math.max.apply(null, needles.map(function (needle) { return points(needle) * needle.weight; })); };
+                var found = best(function (needle) {
+                    return Math.max(
+                        find(entry.title, needle) === 0 ? 100 : [0, 25, 60][match(entry.title, needle) * 2],
+                        find(entry.description, needle) !== -1 ? 15 : 0
+                    );
+                });
 
                 entry.parts.forEach(function (part, n) {
-                    var inTitle = part.title ? [0, 12, 30][match(part.foldedTitle, term) * 2] : 0;
-                    var here = inTitle || (part.folded.indexOf(term) !== -1 ? [0, 2, 5][match(part.folded, term) * 2] : 0);
+                    var here = (part.title && best(function (needle) { return [0, 12, 30][match(part.foldedTitle, needle) * 2]; }))
+                        || best(function (needle) { return [0, 2, 5][match(part.folded, needle) * 2]; });
                     parts[n] += here;
                     found = Math.max(found, here);
                 });
@@ -1340,9 +1465,9 @@
         }
 
         /* The part of the text around the first term found. */
-        function excerpt(content, terms) {
+        function excerpt(content, needles) {
             var folded = fold(content);
-            var positions = terms.map(function (term) { return folded.indexOf(term); }).filter(function (at) { return at !== -1; });
+            var positions = needles.map(function (needle) { return find(folded, needle); }).filter(function (at) { return at !== -1; });
             var position = positions.length ? Math.min.apply(null, positions) : 0;
             var start = position < 40 ? 0 : content.lastIndexOf(' ', position - 30) + 1;
             if (position - start > 80) { start = position - 30; } // Languages without spaces.
@@ -1355,7 +1480,7 @@
         }
 
         /* Appends the text with the matching terms emphasized. Never interprets HTML. */
-        function appendHighlighted(parent, value, terms) {
+        function appendHighlighted(parent, value, needles) {
             var folded = fold(value);
             var offset = 0;
 
@@ -1363,9 +1488,9 @@
                 var next = -1;
                 var size = 0;
 
-                terms.forEach(function (term) {
-                    var at = folded.indexOf(term, offset);
-                    if (at !== -1 && (next === -1 || at < next || (at === next && term.length > size))) { next = at; size = term.length; }
+                needles.forEach(function (needle) {
+                    var at = find(folded, needle, offset);
+                    if (at !== -1 && (next === -1 || at < next || (at === next && needle.text.length > size))) { next = at; size = needle.text.length; }
                 });
 
                 if (next === -1) { break; }
@@ -1380,7 +1505,7 @@
             parent.appendChild(document.createTextNode(value.slice(offset)));
         }
 
-        function addResult(page, part, terms) {
+        function addResult(page, part, needles) {
             var place = placeOf(page.url);
             var link  = create('a', {
                 id: 'manual-search-result-' + results.querySelectorAll('a').length,
@@ -1391,12 +1516,12 @@
                 href: page.url + (part ? '#' + encodeURIComponent(part.anchor) : ''),
             });
             var body  = create('span', {}, create('strong'));
-            var small = part ? excerpt(part.content, terms) : page.description;
+            var small = part ? excerpt(part.content, needles) : page.description;
 
             if (part) { link.setAttribute('data-part', ''); }
             link.appendChild((part ? icon('hash') : place.icon ? place.icon.cloneNode(true) : icon('file-text')) || create('span'));
-            appendHighlighted(body.firstChild, part ? part.title : page.title, terms);
-            if (small) { appendHighlighted(body.appendChild(create('small')), small, terms); }
+            appendHighlighted(body.firstChild, part ? part.title : page.title, needles);
+            if (small) { appendHighlighted(body.appendChild(create('small')), small, needles); }
             link.appendChild(body);
             if (!part && place.section && place.section !== page.title) { link.appendChild(create('em', {}, place.section)); }
             list.appendChild(link);
@@ -1460,15 +1585,17 @@
             if (!terms.length) {
                 suggest();
             } else {
+                var groups = terms.map(needlesOf);
+                var needles = [].concat.apply([], groups);
                 var matches = index
                     .filter(function (entry) { return !(scope && scope.checked) || placeOf(entry.item.url).item === currentSection; })
-                    .map(function (entry) { return isSafeUrl(entry.item.url) ? score(entry, terms) : null; })
+                    .map(function (entry) { return isSafeUrl(entry.item.url) ? score(entry, groups) : null; })
                     .filter(Boolean)
                     .sort(function (a, b) { return b.total - a.total; });
 
                 matches.slice(0, MAX_RESULTS).forEach(function (found) {
-                    addResult(found.entry.item, null, terms);
-                    found.parts.forEach(function (part) { addResult(found.entry.item, part, terms); });
+                    addResult(found.entry.item, null, needles);
+                    found.parts.forEach(function (part) { addResult(found.entry.item, part, needles); });
                 });
 
                 if (!matches.length) { empty(query); }

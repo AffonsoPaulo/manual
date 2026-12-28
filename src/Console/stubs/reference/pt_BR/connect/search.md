@@ -12,7 +12,9 @@ Antes mesmo de você digitar, a janela mostra a última página que você leu e 
 
 ## Como melhorar os resultados
 
-A busca encontra as páginas que contêm todas as palavras digitadas. Maiúsculas e acentos não fazem diferença: "emissao" encontra "Emissão".
+A busca encontra as páginas que contêm todas as palavras digitadas. Maiúsculas e acentos não fazem diferença: "emissao" encontra "Emissão". O singular encontra o plural e vice-versa, como em "botão" e "botões".
+
+Pequenos erros de digitação também são aceitos em palavras de quatro letras ou mais: uma letra que falta, que sobra, trocada ou fora de ordem. Isso só acontece quando nenhuma palavra do manual começa com o que foi digitado.
 
 Primeiro aparecem as páginas com as palavras no título. Em seguida, as que têm as palavras nos subtítulos, na descrição e, por último, no texto. Palavras que começam com o termo digitado vêm antes das que apenas o contêm.
 

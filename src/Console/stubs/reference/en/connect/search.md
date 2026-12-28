@@ -12,7 +12,9 @@ Even before you type, you'll see the last page you read and a few suggestions. R
 
 ## Get better results
 
-Search finds the pages that contain every word you typed. Uppercase letters and accents don't matter, so "resume" finds "Résumé".
+Search finds the pages that contain every word you typed. Uppercase letters and accents don't matter, so "resume" finds "Résumé". Singular finds plural and the other way around, as with "company" and "companies".
+
+Small typos are fine too, in words of four letters or more: a letter that is missing, extra, wrong or out of order. This only happens when no word in the manual starts with what you typed.
 
 Pages with those words in the title come first. Next come matches in headings, in the description and, last of all, in the text. Words that start with what you typed rank above words that merely contain it.
 
