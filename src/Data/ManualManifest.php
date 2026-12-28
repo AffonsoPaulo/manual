@@ -208,12 +208,29 @@ final readonly class ManualManifest {
     }
 
     /**
-     * The page that had this address before.
+     * The page that had this address before. The old address of a section is also the one of what is inside it.
      */
     public function documentMovedFrom(string $routePath): ?DocumentDescriptor {
         foreach ($this->documents as $document) {
             if (in_array($routePath, $document->redirectFrom, strict: true)) {
                 return $document;
+            }
+        }
+
+        $folder = $routePath;
+
+        // From the closest section to the farthest one.
+        while (($end = strrpos($folder, '/')) !== false) {
+            $folder = substr($folder, 0, $end);
+
+            foreach ($this->documents as $document) {
+                if ($document->isIndex && in_array($folder, $document->redirectFrom, strict: true)) {
+                    $page = $this->documentForRoute(ltrim($document->routePath . substr($routePath, $end), '/'));
+
+                    if ($page !== null) {
+                        return $page;
+                    }
+                }
             }
         }
 

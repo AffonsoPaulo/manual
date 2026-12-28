@@ -59,7 +59,10 @@ final class FrontMatterParser {
             $attributes = [];
         }
 
-        if (! is_array($attributes) || ($attributes !== [] && array_is_list($attributes))) {
+        // In "title:Invoices: how to", YAML takes "title:Invoices" as the name.
+        $isGlued = is_array($attributes) && preg_grep('/^(?:' . implode('|', self::FIELDS) . '):/', array_map(strval(...), array_keys($attributes))) !== [];
+
+        if (! is_array($attributes) || $isGlued || ($attributes !== [] && array_is_list($attributes))) {
             throw new InvalidFrontMatterException(sprintf(
                 'The settings at the start of "%s" must be written as "name: value", one in each line.%s',
                 $documentPath,
@@ -247,9 +250,18 @@ final class FrontMatterParser {
      * with its spaces, so manual:build can warn about the missing quotes.
      */
     private function protectText(string $yaml): string {
+        // The space of a text copied from Word or from a site may be another character.
+        $yaml = preg_replace('/^([ \t]*[\w-]+:)[ \t]*(?:\xC2\xA0)+/m', '$1 ', $yaml) ?? $yaml;
         $yaml = preg_replace_callback(
-            '/^((?:title|description)[ \t]*:[ \t]+)(?=[^\n]*(?::(?:[ \t]|$)|[ \t]#\S))([^\s"\'#\[\]{}|>&*!%@`][^\n]*)$(?!\n[ \t]+\S)/m',
-            fn(array $matches): string => $matches[1] . json_encode(rtrim($matches[2]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            '/^((?:title|description)[ \t]*:[ \t]+)([^\s"\'\[\]{}|>&*!%@`][^\n]*)$(?!\n[ \t]+\S)/m',
+            function (array $matches): string {
+                // With a space on both sides, it is a comment.
+                $text = rtrim((string) preg_replace('/(?:^|[ \t])#(?:[ \t].*)?$/', '', preg_replace('/((?:^|[ \t])#)[ \t].*$/U', '$1', $matches[2]) ?? ''));
+
+                return preg_match('/:(?:[ \t]|$)|(?:^|[ \t])#\S/', $text) === 1
+                    ? $matches[1] . json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
+                    : $matches[0];
+            },
             $yaml,
         ) ?? $yaml;
 

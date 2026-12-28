@@ -96,6 +96,8 @@ hidden: true
 
 The page disappears from the menu, cards, search and the *Previous* and *Next* buttons, but its URL still works. To show it again, set the field to `false` or delete the line.
 
+In a folder's `index.md`, `hidden` applies only to that page. To hide the whole section, use it on every page.
+
 [!CAUTION]
 Hiding a page doesn't protect it. Anyone with the URL can still open it. To restrict your content, choose [who can read it](#who-can-read-it).
 [/CAUTION]

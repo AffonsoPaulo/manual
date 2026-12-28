@@ -82,7 +82,7 @@ final class BlockChecker {
      */
     private function removedHtml(string $html): ?string {
         return ($this->config->get('manual.markdown.options.html_input') ?? 'strip') === 'strip' && preg_match('/^\s*(<[a-z][^>]*>)/i', $html, $matches) === 1
-            ? sprintf('"%s" does not appear, because HTML is removed. To show it, write "\%s" or put it between backticks.', $matches[1], $matches[1])
+            ? sprintf('"%s" does not appear, because HTML is removed. To show it, put it between backticks.', $matches[1])
             : null;
     }
 
@@ -99,7 +99,7 @@ final class BlockChecker {
      * "draft: true" between two lines, but below the title.
      */
     private function misplacedSettings(Heading $heading): ?string {
-        return $heading->previous() instanceof ThematicBreak && preg_match('/^(' . implode('|', FrontMatterParser::FIELDS) . '): /', StringContainerHelper::getChildText($heading), $matches) === 1
+        return $heading->previous() instanceof ThematicBreak && preg_match('/^(' . implode('|', FrontMatterParser::FIELDS) . '): /m', StringContainerHelper::getChildText($heading), $matches) === 1
             ? sprintf('"%s" does nothing here. The settings of a page only work at the start of the file, before any text.', $matches[1])
             : null;
     }
@@ -133,8 +133,16 @@ final class BlockChecker {
             $text .= $child instanceof Text ? $child->getLiteral() : "\n";
         }
 
-        return preg_match('~\]\(((?=[^()\n"]*[^ ()\n"] +[^ ()\n"])(?:@(?:image|file)s?/[^()\n"]+?|[^()\n"]+?\.md(?:#[^ ()\n"]*)?))( +"[^"\n]*")?\)~i', $text, $matches) === 1
-            ? sprintf('the address has spaces, so the link appears as text. Write (<%s>%s).', $matches[1], $matches[2] ?? '')
+        // Names of files may have parentheses, as in "Screenshot (12).png".
+        $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?)';
+
+        return preg_match('~\]\(' . $file . '(?: +(["“”])(.*?)["“”])?\)~iu', $text, $matches) === 1 && (str_contains($matches[1], ' ') || isset($matches[2]))
+            ? sprintf(
+                '%s, so the link appears as text. Write (%s%s).',
+                str_contains($matches[1], ' ') ? 'the address has spaces' : 'the caption is not between straight quotes',
+                str_contains($matches[1], ' ') ? '<' . $matches[1] . '>' : $matches[1],
+                isset($matches[2]) ? ' "' . $matches[3] . '"' : '',
+            )
             : null;
     }
 
@@ -259,8 +267,13 @@ final class BlockChecker {
             return null;
         }
 
-        return ! isset(ManualBlock::OPTIONS[$name]) && $this->blocks->view($name) === null
-            ? null
+        if (! isset(ManualBlock::OPTIONS[$name]) && $this->blocks->view($name) === null) {
+            return null;
+        }
+
+        // title="Is "free" free?", title="\"Free\"" or title='Free'.
+        return preg_match('/=(?:\'|"[^"]*"[^\s\]])/', $line) === 1
+            ? sprintf('[!%s] appears as text. A value goes between straight double quotes, and cannot have others inside. In the text, use “these”.', strtoupper($name))
             : sprintf('[!%s] appears as text. A block must be alone in its line, with its options written as name="value".', strtoupper($name));
     }
 

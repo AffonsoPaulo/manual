@@ -21,6 +21,11 @@ final class WritingTest extends TestCase {
     /**
      * @return list<string>
      */
+    protected function defineEnvironment($app): void {
+        parent::defineEnvironment($app);
+        $app['router']->get('/manual/api', fn(): string => 'x');
+    }
+
     private function warnings(string $page): array {
         return app(ManualRepository::class)->build()['warnings'][$page] ?? [];
     }
@@ -413,6 +418,44 @@ final class WritingTest extends TestCase {
         $this->get('/manual')->assertSee('src="http://localhost/manual/_files/f.png?manual_language=pt_BR"', false)->assertSee('href="http://localhost/manual/_files/modelo.md?manual_language=pt_BR"', false);
     }
 
+    public function test_a_renamed_folder_keeps_the_links_to_its_pages(): void {
+        $this->writeDoc('pedidos/index.md', "---\nredirect_from: [compras, antigo/compras]\n---\n# P");
+        $this->writeDoc('pedidos/rastrear.md', '# R');
+        $this->writeDoc('pedidos/dentro/index.md', "---\nmiddleware: auth\n---\n# D");
+        $this->writeDoc('outra.md', "---\nredirect_from: compras/outra\n---\n# O");
+        $this->writeDoc('a.md', '[a](/manual/compras/rastrear) [b](/manual/compras/nada)');
+
+        $this->get('/manual/compras')->assertRedirect('/manual/pedidos');
+        $this->get('/manual/compras/rastrear')->assertRedirect('/manual/pedidos/rastrear');
+        $this->get('/manual/antigo/compras/rastrear')->assertRedirect('/manual/pedidos/rastrear');
+        $this->get('/manual/compras/outra')->assertRedirect('/manual/outra');
+        $this->get('/manual/compras/nada')->assertNotFound();
+        $this->assertStringNotContainsString('pedidos/dentro', (string) $this->get('/manual/compras/dentro')->headers->get('Location'));
+        $this->assertSame(['broken link: /manual/compras/nada'], $this->warnings('a.md'));
+    }
+
+    public function test_spaces_copied_from_other_programs_work(): void {
+        $this->writeDoc('a.md', "---\ntitle:\u{A0}Oi\n---\n##\u{A0}Parte\n\n-\u{A0}item");
+        $this->get('/manual/a')->assertOk()->assertSee('<h1', false)->assertSee('id="parte"', false)->assertSee('<li>item</li>', false);
+
+        $this->writeDoc('a.md', "---\nmiddleware:\u{A0}auth\n---\n# A");
+        $this->assertNotSame(200, $this->get('/manual/a')->getStatusCode());
+    }
+
+    public function test_the_command_shows_the_message_as_it_is(): void {
+        $this->writeDoc('a.md', 'x <info>');
+        $this->artisan('manual:build')->expectsOutputToContain('"<info>" does not appear, because HTML is removed. To show it, put it between backticks.');
+        $this->artisan('manual:make', ['name' => 'guia/Trocas'])->assertSuccessful();
+        $this->assertContains('trocas.md', array_map(basename(...), glob($this->docsPath . '/guia/*') ?: []));
+    }
+
+    public function test_routes_of_the_application_below_the_prefix_are_not_broken(): void {
+        $this->writeDoc('guia/index.md', '# G');
+        $this->writeDoc('a.md', '[a](/manual/api) [b](/manual/index) [c](/manual/guia/index)');
+
+        $this->assertSame([], $this->warnings('a.md'));
+    }
+
     public function test_a_file_beside_the_page_is_not_a_file_to_download(): void {
         $this->writeDoc('_files/modelo.xlsx', 'x');
         $this->writeDoc('guia/planilha.csv', 'x');
@@ -448,8 +491,11 @@ final class WritingTest extends TestCase {
         yield 'icon without name' => ['[!ICON] [B](b.md)', 'line 1: [!ICON] needs a name, such as [!ICON github]. The names are in https://lucide.dev/icons.'];
         yield 'spaces in the address' => ['See [B](@file/my b.pdf) (a note.md)', 'line 1: the address has spaces, so the link appears as text. Write (<@file/my b.pdf>).'];
         yield 'spaces and caption' => ['![B](@image/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@image/my b.png> "My caption").'];
+        yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
+        yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
+        yield 'quotes in a value' => ["[!DETAILS title=\"Can I say \\\"no\\\"?\"]", 'line 1: [!DETAILS] appears as text. A value goes between straight double quotes, and cannot have others inside. In the text, use “these”.'];
         yield 'spaces and section' => ['[B](my b.md#top)', 'line 1: the address has spaces, so the link appears as text. Write (<my b.md#top>).'];
-        yield 'word taken as HTML' => ['Type <name> and go.', 'line 1: "<name>" does not appear, because HTML is removed. To show it, write "\\<name>" or put it between backticks.'];
+        yield 'word taken as HTML' => ['Type <name> and go.', 'line 1: "<name>" does not appear, because HTML is removed. To show it, put it between backticks.'];
         yield 'draft below the title' => ["# A\n\n---\ndraft: true\n---\n\ntext", 'line 4: "draft" does nothing here. The settings of a page only work at the start of the file, before any text.'];
         yield 'draft in Portuguese' => ["---\nrascunho: true\n---\n# A", '"rascunho" does nothing. Did you mean "draft"?'];
         yield 'link without file' => ['[x](nowhere-at-all)', 'broken link: nowhere-at-all'];
@@ -469,12 +515,17 @@ final class WritingTest extends TestCase {
         $this->writeDoc('a.md', "---\ntitle: Nota: o \"erro\" #42 da nota\ndescription: Impostos: como são\ncolor: #fff\n---\ntexto");
         $this->get('/manual/a')->assertOk()->assertSee('Nota: o "erro" #42 da nota')->assertSee('Impostos: como são');
 
+        foreach (['Guia # TODO: rever' => 'Guia', 'A: b # nota #2' => 'A: b', '#42 no ERP' => '#42 no ERP', 'C# básico' => 'C# básico', 'Guia #' => 'Guia', 'Fim:' => 'Fim:'] as $written => $title) {
+            $this->writeDoc('t.md', "---\ntitle: $written\n---\ntexto");
+            $this->assertSame($title, app(ManualRepository::class)->page('t')->document->title, $written);
+        }
+
         $this->writeDoc('a.md', "---\ntitle: 'A: b' # comentário\ndescription: >\n  c: d\n---\ntexto");
         $this->get('/manual/a')->assertOk()->assertSee('A: b')->assertSee('c: d')->assertDontSee('comentário');
     }
 
     public function test_a_missing_space_in_the_settings_is_explained(): void {
-        foreach (["title:Oi" => 2, "order: 1\ntitle:Oi" => 3] as $settings => $line) {
+        foreach (["title:Oi" => 2, "title:Oi: tudo" => 2, "order: 1\ntitle:Oi" => 3] as $settings => $line) {
             $this->writeDoc('a.md', "---\n$settings\n---\n# A");
             $this->artisan('manual:build')->expectsOutputToContain('Add a space after "title:", at line ' . $line . '.')->assertFailed();
         }
@@ -482,6 +533,9 @@ final class WritingTest extends TestCase {
 
     public function test_a_page_goes_to_the_folder_shown_in_the_menu(): void {
         $this->writeDoc('3.contas-a-pagar/a.md', '# A');
+        $this->writeDoc('_images/a.png', 'x');
+        $this->artisan('manual:make', ['name' => 'images/Formatos'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/images/formatos.md');
         $this->artisan('manual:make', ['name' => 'Contas a pagar/Estornar boleto'])->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/3.contas-a-pagar/estornar-boleto.md');
     }

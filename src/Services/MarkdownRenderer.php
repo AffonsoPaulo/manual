@@ -11,6 +11,8 @@ use DOMNode;
 use DOMText;
 use Highlight\Highlighter;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
 use ReflectionClass;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
@@ -19,6 +21,7 @@ use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\RawHtml;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 use WeakMap;
 
@@ -85,6 +88,7 @@ final class MarkdownRenderer {
         private readonly FileLocator $files,
         private readonly PageCards $cards,
         private readonly BlockRenderer $blocks,
+        private readonly Router $router,
         private readonly ConfigRepository $config,
     ) {
         $this->highlighter = self::highlighter();
@@ -658,12 +662,25 @@ final class MarkdownRenderer {
             return false;
         }
 
-        $route = ManualPathResolver::normalizeRoutePath(substr($address, strlen($prefix)));
+        // The address of an "index.md" leads to its section.
+        $route = (string) preg_replace('~(?:^|/)index$~', '', ManualPathResolver::normalizeRoutePath(substr($address, strlen($prefix))));
 
         return $route !== '' && ! str_starts_with($route, '_')
             && $manifest->documentForPublicPath($route) === null
             && $manifest->documentMovedFrom($route) === null
-            && $manifest->others?->documentMovedFrom($route) === null;
+            && $manifest->others?->documentMovedFrom($route) === null
+            && ! $this->isOfTheApplication($address);
+    }
+
+    /**
+     * The application may have a route of its own below the prefix of the manual.
+     */
+    private function isOfTheApplication(string $address): bool {
+        try {
+            return $this->router->getRoutes()->match(Request::create($address))->getName() !== 'manual.document';
+        } catch (HttpExceptionInterface) {
+            return false;
+        }
     }
 
     /**

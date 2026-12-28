@@ -32,7 +32,7 @@ São só três regras:
 - **Blocos sem conteúdo** ocupam uma linha só, como `[!CONTINUE]` e `[!CARDS from=sections]`.
 - **Marcações de link** vêm antes do link e valem só para ele, como `[!BUTTON]` e `[!ICON github]`.
 
-As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas. Se você errar um nome ou esquecer de fechar um bloco, e `APP_DEBUG` estiver ativo, um aviso no topo da página mostra a linha e, quando possível, a correção.
+As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas duplas. Para aspas dentro do valor, use as curvas: `title="O frete “grátis” é grátis?"`. Se você errar um nome ou esquecer de fechar um bloco, e `APP_DEBUG` estiver ativo, um aviso no topo da página mostra a linha e, quando possível, a correção.
 
 ## Abertura da página
 

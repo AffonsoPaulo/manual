@@ -664,6 +664,9 @@ final class DocumentScanner {
             $contents = substr($contents, 3);
         }
 
+        // Copied from Word or from a site, the space after "##" or "-" may be another character, which Markdown does not read.
+        $contents = preg_replace('/^([ \t]*(?:#{1,6}|[-*+]|\d{1,9}[.)]))(?:\xC2\xA0)+/m', '$1 ', $contents) ?? $contents;
+
         foreach (["\xFF\xFE" => 'UTF-16LE', "\xFE\xFF" => 'UTF-16BE'] as $mark => $encoding) {
             if (str_starts_with($contents, $mark)) {
                 return mb_convert_encoding(substr($contents, 2), 'UTF-8', $encoding);

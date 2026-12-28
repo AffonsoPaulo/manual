@@ -32,7 +32,7 @@ There are only three rules:
 - **Blocks without content** take up a single line, like `[!CONTINUE]` and `[!CARDS from=sections]`.
 - **Link markers** go in front of a link and only affect that link, like `[!BUTTON]` and `[!ICON github]`.
 
-Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in quotes. If you misspell a name or forget to close a block while `APP_DEBUG` is on, a warning at the top of the page tells you the line and, whenever possible, how to fix it.
+Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in double quotes. For quotes inside the value, use curly ones: `title="Is “free” shipping free?"`. If you misspell a name or forget to close a block while `APP_DEBUG` is on, a warning at the top of the page tells you the line and, whenever possible, how to fix it.
 
 ## Page header
 

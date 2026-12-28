@@ -96,6 +96,8 @@ hidden: true
 
 A página some do menu, dos cartões, da busca e dos botões *Anterior* e *Próxima*, mas a URL continua funcionando. Para voltar a exibi-la, use `false` ou apague a linha.
 
+No `index.md` de uma pasta, `hidden` vale só para essa página. Para ocultar a seção inteira, use-o em todas as páginas.
+
 [!CAUTION]
 Ocultar não é proteger: quem tiver a URL consegue abrir a página. Para restringir o conteúdo, defina [quem pode ler](#quem-pode-ler).
 [/CAUTION]

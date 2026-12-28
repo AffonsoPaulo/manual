@@ -9,6 +9,7 @@ use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 final class BuildManualCommand extends Command {
     protected $signature = 'manual:build
@@ -67,7 +68,7 @@ final class BuildManualCommand extends Command {
     public function warn($string, $verbosity = null): void {
         $this->hasWarnings = true;
 
-        parent::warn($string, $verbosity);
+        parent::warn(OutputFormatter::escape($string), $verbosity);
     }
 
     /**
@@ -121,7 +122,7 @@ final class BuildManualCommand extends Command {
         }
 
         foreach ($result['errors'] as $error) {
-            $this->error($error->message);
+            $this->error(OutputFormatter::escape($error->message));
         }
 
         if ($result['errors'] !== []) {

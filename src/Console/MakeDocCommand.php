@@ -109,7 +109,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      */
     private function fileNameAndTitle(string $name): array {
         if (! preg_match('~^(.*?)([^/\\\\]+?)(?:\.md)?$~isu', trim($name), $matches)
-            || ! preg_match('/\s|[^\x00-\x7F]/', $matches[2])) {
+            || ! preg_match(preg_match('/\.md$/i', trim($name)) ? '/\s|[^\x00-\x7F]/' : '/\s|[^\x00-\x7F]|^(?:\d+\.)?[A-Z][a-z]+$/', $matches[2])) {
             return [$name, null];
         }
 
@@ -130,7 +130,8 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
         foreach ($segments as &$segment) {
             if (! is_dir($folder . '/' . $segment)) {
-                $folders = array_map(basename(...), glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: []);
+                // The ones with "_", such as "_images", have no pages.
+                $folders = preg_grep('/^_/', array_map(basename(...), glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: []), PREG_GREP_INVERT) ?: [];
                 $same = array_filter($folders, fn(string $existing): bool => NumberedName::without($existing) === $segment);
                 // As the menu shows it: "Accounts payable" for "3.accounts-payable".
                 $similar = array_filter($folders, fn(string $existing): bool => Str::slug($segment) !== '' && Str::slug(NumberedName::without($existing)) === Str::slug($segment));
