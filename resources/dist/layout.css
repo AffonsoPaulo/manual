@@ -432,7 +432,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-nav-row { display: flex; align-items: center; margin-bottom: 2px; }
 .manual-nav-row .manual-nav-item { flex: 1; min-height: 36px; color: var(--text); font-weight: 500; }
 .manual-nav-row .manual-nav-item[aria-current] { color: var(--accent); }
-.manual-nav-row .manual-nav-item:has(> .manual-nav-icon) { padding-left: 8px; }
+.manual-nav > ul > .manual-nav-group > .manual-nav-row .manual-nav-item:has(> .manual-nav-icon) { padding-left: 8px; }
 .manual-nav-children .manual-nav-row .manual-nav-item { min-height: 32px; }
 .manual-nav-icon {
     display: grid;
