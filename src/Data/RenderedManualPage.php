@@ -74,7 +74,7 @@ final readonly class RenderedManualPage {
         $words = fn(string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text);
         $shown = $words(html_entity_decode(strip_tags($this->html), ENT_QUOTES | ENT_HTML5));
         $source = trim((string) preg_replace_callback(
-            '~<!--.*?-->|^[^\n\p{L}\p{N}]*<!--.*\z~msu', // A comment that opens a line and never ends goes to the end of the page.
+            '~<!--.*?(?:-->|\z)~su', // One that never ends may hide everything after it.
             fn(array $matches): string => str_contains($shown, $words($matches[0])) ? $matches[0] : '',
             $this->document->markdown,
         ));

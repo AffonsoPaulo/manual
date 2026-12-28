@@ -103,6 +103,13 @@ final class DisplayOptionsTest extends TestCase {
         yield 'none in the page' => [null, "page_actions: []\n", []];
     }
 
+    public function test_a_comment_without_an_end_is_not_copied(): void {
+        foreach (['1. ', '1) ', '- 2. ', '> ', ''] as $number => $start) {
+            $this->writeDoc("p{$number}.md", "# P\n\nTexto.\n\n{$start}<!-- segredo\n\nmais");
+            $this->get('/manual/p' . $number)->assertOk()->assertSee('data-page-markdown', false)->assertDontSee('segredo');
+        }
+    }
+
     public function test_the_copied_source_has_no_comments_of_the_author(): void {
         $this->writeDoc('index.md', <<<'MD'
             # Home
