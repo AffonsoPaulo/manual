@@ -46,7 +46,7 @@ Search doesn't need a server of its own: the browser downloads a file with the c
 ```
 
 [!NOTE]
-If the manual has [its own domain](location.md#give-your-manual-its-own-domain), use the full address in `fetch` and add `_manual/search.json` to `paths` in `config/cors.php`. Otherwise the browser blocks the request, because it goes to another domain.
+If the manual has [its own domain](location.md#give-your-manual-its-own-domain), use the full address in `fetch` and add `*_manual/search.json` to `paths` in `config/cors.php`, which `php artisan config:publish cors` creates. Otherwise the browser blocks the request, because it goes to another domain.
 [/NOTE]
 
 Each entry in `documents` is a page:

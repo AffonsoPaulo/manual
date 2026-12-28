@@ -860,15 +860,46 @@ final class WritingTest extends TestCase {
     }
 
     public function test_a_title_may_have_an_address_of_its_own(): void {
-        $this->writeDoc('a.md', "# **Compras** {#compras}\n\n[um](#1.-solicitação) [dois](b.md#prazo) [três](#prazo)\n\n## **1\\. Solicitação** {#1.-solicitação}\n\n## Prazo\n\n## Um `código` {#x_y_z}\n\n## Outro {#x_y_z}\n\n## Menu {#manual-toc}\n\n## {#so}\n\n## `{#fica}`\n\n## Meta {#50%-a}\n\n## Dica {#d'agua}");
+        $this->writeDoc('a.md', "# **Compras** {#compras}\n\n[um](#1.-solicitação) [dois](b.md#prazo) [três](#prazo)\n\n## **1\\. Solicitação** {#1.-solicitação}\n\n## Prazo\n\n## Um `código` {#x_y_z}\n\n## Outro {#x_y_z}\n\n## Menu {#manual-tab-1}\n\n## Uso {#manual-de-uso}\n\n## {#so}\n\n## `{#fica}`\n\n## Meta {#50%-a}\n\n## Dica {#d'agua}");
         $this->writeDoc('b.md', "# B\n\n## Prazo de entrega até sexta {#prazo}");
 
         $this->assertSame([], $this->warnings('a.md'));
         $html = (string) $this->get('/manual/a')->assertOk()->assertSee('<title>Compras ·', false)->getContent();
 
-        foreach (['id="1.-solicitação"><strong>1. Solicitação</strong></h2>', 'id="prazo">Prazo<', 'id="x_y_z">Um <code>código</code></h2>', 'id="outro">Outro<', 'id="menu">Menu<', 'id="meta">Meta<', 'id="dica">Dica<', '>{#so}<', '<code>{#fica}</code>'] as $expected) {
+        foreach (['id="1.-solicitação"><strong>1. Solicitação</strong></h2>', 'id="prazo">Prazo<', 'id="x_y_z">Um <code>código</code></h2>', 'id="outro">Outro<', 'id="menu">Menu<', 'id="manual-de-uso">Uso<', 'id="meta">Meta<', 'id="dica">Dica<', '>{#so}<', '<code>{#fica}</code>'] as $expected) {
             $this->assertStringContainsString($expected, $html);
         }
+    }
+
+    public function test_blocks_with_names_in_portuguese_have_the_right_one(): void {
+        $this->writeDoc('a.md', "# A\n\n[!ATENÇÃO]\nx\n[/ATENÇÃO]\n\n[!Dica]\ny\n[/Dica]\n\n[!AÇÃO]\n\n[!VIDEO](https://youtu.be/dQw4w9WgXcQ)\n\n[!NOTE](b.md) \\[!ATENÇÃO]\n\n`[!ATENÇÃO]` [!Ótimo texto](a.md)\n\n[!BOTÃO] [A](a.md)");
+
+        $this->assertSame([
+            'line 3: there is no block named [!ATENÇÃO]. Did you mean "[!WARNING]"?',
+            'line 7: there is no block named [!DICA]. Did you mean "[!TIP]"?',
+            'line 11: there is no block named [!AÇÃO].',
+            'line 13: "!VIDEO" is the text of the link. Write [!VIDEO url="https://youtu.be/dQw4w9WgXcQ"], alone in its line.',
+            'line 19: [!BOTÃO] appears as text. Did you mean "[!BUTTON]"?',
+        ], array_values(array_filter($this->warnings('a.md'), fn(string $warning): bool => ! str_contains($warning, 'broken'))));
+    }
+
+    public function test_a_page_with_the_name_of_a_folder_is_the_one_of_the_folder(): void {
+        $this->writeDoc('2.agenda/a.md', '# A');
+        $this->artisan('manual:make', ['name' => 'Agenda'])->expectsOutputToContain('/manual/agenda')->assertSuccessful();
+        $this->assertStringContainsString('# Agenda', $this->files->get($this->docsPath . '/2.agenda/index.md'));
+        $this->assertFileDoesNotExist($this->docsPath . '/agenda.md');
+        $this->artisan('manual:make', ['name' => 'Agenda'])->assertFailed();
+
+        // Who writes the name of the file wants that file.
+        $this->writeDoc('guia/a.md', '# A');
+        $this->artisan('manual:make', ['name' => 'guia.md'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/guia.md');
+        $this->assertStringContainsString('move the page to "guia/index.md"', implode("\n", $this->warnings('guia.md')));
+        $this->files->move($this->docsPath . '/guia.md', $this->docsPath . '/1.guia.md');
+        $this->files->moveDirectory($this->docsPath . '/guia', $this->docsPath . '/3.guia');
+        $this->assertStringContainsString('move the page to "3.guia/index.md"', implode("\n", $this->warnings('1.guia.md')));
+        $this->writeDoc('1.guia.md', '# Visão geral');
+        $this->assertSame([], $this->warnings('1.guia.md'));
     }
 
     public function test_a_language_without_pages_is_only_not_translated(): void {

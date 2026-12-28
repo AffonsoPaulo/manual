@@ -75,7 +75,7 @@ final class HeadingAnchors {
 
         // One that is taken, that belongs to the layout or that an address cannot have as it is gives place to the one
         // made from the title.
-        if (isset($used[$matches[2]]) || preg_match('/^manual-|[%\'"<>&]/', $matches[2]) === 1) {
+        if (isset($used[$matches[2]]) || preg_match('/^manual-(?:tab|search-result)-|[%\'"<>&]/', $matches[2]) === 1) {
             return null;
         }
 

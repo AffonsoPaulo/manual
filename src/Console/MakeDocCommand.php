@@ -59,10 +59,14 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             // "guides/" is the page "guides".
             [$name, $title] = $this->fileNameAndTitle(rtrim((string) $this->argument('name'), " \t\n\r/\\") ?: (string) $this->argument('name'));
             [$name, $folders] = $this->inNumberedFolders($name, $paths);
+            $section = $this->sectionOf($name, $paths);
+            $isSection = $section !== null;
+            $name = $section ?? $name;
             $target = $paths->resolveDocumentPath($name);
             $exists = $writer->exists($target->absolutePath);
 
-            if ($target->isIndex) {
+            // The page of a folder that already exists keeps the title that was typed.
+            if ($target->isIndex && ! $isSection) {
                 $title = $folders[implode('/', $target->directorySegments)] ?? null;
             }
 
@@ -230,6 +234,22 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $numbered = NumberedName::position($basename) === null ? $this->sameName($basename, $roots, $path, 0) : null;
 
         return [substr($path . '/' . ($numbered ?? $file), 1), $titles];
+    }
+
+    /**
+     * "guides" is the page of the folder "guides" when it has none. Beside it, the menu would show the two.
+     */
+    private function sectionOf(string $name, ManualPathResolver $paths): ?string {
+        $path = ltrim(str_replace('\\', '/', $name), '/');
+        $parent = str_contains($path, '/') ? '/' . dirname($path) : '';
+        $folder = preg_match('/\.md$/i', $path) === 1 || is_file($paths->sourcePath() . '/' . $path . '.md')
+            ? null
+            : $this->sameName(NumberedName::without(basename($path)), [$paths->sourcePath()], $parent, GLOB_ONLYDIR);
+        $section = ltrim($parent . '/' . $folder, '/');
+
+        return $folder !== null && ! is_file($paths->sourcePath() . '/' . $section . '/index.md') && (glob(addcslashes($paths->sourcePath() . '/' . $section, '[]{}*?') . '/*.md') ?: []) !== []
+            ? $section . '/index'
+            : null;
     }
 
     /**

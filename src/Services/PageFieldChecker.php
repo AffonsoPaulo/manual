@@ -8,9 +8,12 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
+use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualIcon;
+use ServeraCloud\Manual\Support\NumberedName;
 use ServeraCloud\Manual\Support\SectionColor;
 use ServeraCloud\Manual\Support\Suggestion;
 
@@ -28,6 +31,26 @@ final class PageFieldChecker {
     ];
 
     public function __construct(private readonly Container $container, private readonly ConfigRepository $config) {
+    }
+
+    /**
+     * The folder "guides" beside "guides.md", when both have the same name in the menu.
+     */
+    private function folderWithoutPage(DocumentDescriptor $document): ?string {
+        $name = NumberedName::without($document->basename);
+
+        if ($document->isIndex || $document->hidden || Str::slug($document->title) !== Str::slug(FileLabel::of($name))) {
+            return null;
+        }
+
+        // The position numbers of the two may be different.
+        foreach (glob(addcslashes(dirname($document->absolutePath), '[]{}*?') . '/*' . addcslashes($name, '[]{}*?'), GLOB_ONLYDIR) ?: [] as $folder) {
+            if (NumberedName::without(basename($folder)) === $name && ! is_file($folder . '/index.md') && (glob(addcslashes($folder, '[]{}*?') . '/*.md') ?: []) !== []) {
+                return basename($folder);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -92,6 +115,12 @@ final class PageFieldChecker {
         // As GitHub shows it, but only when the folder has no page of its own.
         if (strtolower($document->basename) === 'readme' && ! is_file(dirname($document->absolutePath) . '/index.md') && $manifest->documentForRoute(trim(dirname('/' . $document->routePath), '/\\')) === null) {
             $warnings[] = 'to make this the page of its folder, rename it to "index.md".';
+        }
+
+        $folder = $this->folderWithoutPage($document);
+
+        if ($folder !== null) {
+            $warnings[] = sprintf('the menu shows this page and the folder "%1$s" with the same name. To have only one, move the page to "%1$s/index.md". The address stays the same.', $folder);
         }
 
         // Without the ones that only a translation has, which are checked there.

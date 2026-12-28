@@ -43,6 +43,13 @@ final class BlockChecker {
 
     private const array CODE_OPTIONS = ['tab', 'mark', 'wrap'];
 
+    /** Names in Portuguese, too far from the ones in English to look like a typing mistake. Without accents. */
+    private const array TRANSLATED = [
+        'nota' => 'note', 'observacao' => 'note', 'dica' => 'tip', 'importante' => 'important', 'atencao' => 'warning', 'aviso' => 'warning',
+        'cuidado' => 'caution', 'perigo' => 'caution', 'detalhes' => 'details', 'pergunta' => 'details', 'abas' => 'tabs', 'aba' => 'tab',
+        'cartoes' => 'cards', 'continuar' => 'continue', 'incluir' => 'include', 'botao' => 'button', 'icone' => 'icon',
+    ];
+
     public function __construct(
         private readonly MarkdownEngine $markdown,
         private readonly BlockRenderer $blocks,
@@ -332,15 +339,24 @@ final class BlockChecker {
         $before = $link->previous();
         $text = $link->firstChild();
 
+        // "[!VIDEO](https://…)".
+        if ($text instanceof Text && preg_match('/^!([a-z]+)\s*$/i', $text->getLiteral(), $matches) === 1 && isset(ManualBlock::OPTIONS[strtolower($matches[1])])) {
+            $name = strtolower($matches[1]);
+            $option = ['video' => ' url="%s"', 'include' => ' file="%s"'][$name] ?? '';
+
+            return sprintf('"%s" is the text of the link. Write [!%s%s], alone in its line.', trim($text->getLiteral()), strtoupper($name), sprintf($option, $link->getUrl()));
+        }
+
         if ($text instanceof Text && preg_match('/^!(' . implode('|', ManualSyntax::MARKERS) . ')\b/i', $text->getLiteral(), $matches) === 1) {
             return sprintf('"%s" is the text of the link. Write [!%s] [%s](…).', $text->getLiteral(), strtoupper($matches[1]), trim(substr($text->getLiteral(), strlen($matches[0]))) ?: 'Text');
         }
 
-        if (! $before instanceof Text || ! preg_match('/\[!([a-z][\w-]*)[^\[\]]*\]\s*$/i', $before->getLiteral(), $matches)) {
+        if (! $before instanceof Text || ! preg_match('/\[!(\p{L}[\p{L}\w-]*)[^\[\]]*\]\s*$/u', $before->getLiteral(), $matches)) {
             return null;
         }
 
-        $closest = Suggestion::closest($matches[1], ManualSyntax::MARKERS);
+        $translated = self::TRANSLATED[strtolower(Str::ascii($matches[1]))] ?? null;
+        $closest = in_array($translated, ManualSyntax::MARKERS, strict: true) ? $translated : Suggestion::closest($matches[1], ManualSyntax::MARKERS);
 
         return sprintf('%s appears as text', trim($matches[0])) . ($closest === null || in_array(strtolower($matches[1]), ManualSyntax::MARKERS, strict: true)
             ? '. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].'
@@ -428,11 +444,16 @@ final class BlockChecker {
     }
 
     private function unreadLine(string $line, Paragraph $paragraph): ?string {
-        if (! preg_match('/^\s*\[!([a-z][\w-]*)/i', $line, $matches)) {
+        if (! preg_match('/^\s*\[!(\p{L}[\p{L}\w-]*)/u', $line, $matches)) {
             return null;
         }
 
         $name = strtolower($matches[1]);
+
+        // The name of a block has no accents, so "[!ATENÇÃO]" is not even read as one. A marker has its own message.
+        if (preg_match('/[^\x00-\x7F]/', $name) === 1) {
+            return in_array(self::TRANSLATED[strtolower(Str::ascii($name))] ?? null, ManualSyntax::MARKERS, strict: true) ? null : $this->unknownBlock(mb_strtoupper($matches[1]));
+        }
 
         // "> [!NOTE]", as in GitHub.
         if ($paragraph->parent() instanceof BlockQuote && in_array($name, ManualBlock::CALLOUTS, strict: true) && preg_match('/^\s*\[!\w+\]\s*$/', $line)) {
@@ -538,6 +559,13 @@ final class BlockChecker {
         return $names;
     }
 
+    private function unknownBlock(string $name): string {
+        $plain = strtolower(Str::ascii($name));
+        $meant = self::TRANSLATED[$plain] ?? Suggestion::closest($plain, array_keys(ManualBlock::OPTIONS));
+
+        return sprintf('there is no block named [!%s]', $name) . (Suggestion::sentence($meant === null ? null : '[!' . strtoupper($meant) . ']') ?: '.');
+    }
+
     private function problem(ManualBlock $block): ?string {
         $name = strtoupper($block->name);
         $source = $block->options['from'] ?? null;
@@ -545,8 +573,7 @@ final class BlockChecker {
         return match (true) {
             $block->name === 'include' => 'a file that is included cannot include another one.',
             $this->blocks->view($block->name) === null && in_array($block->name, ManualSyntax::MARKERS, strict: true) => sprintf('[!%s] goes before a link, in the same line: [!%s] [Text](page.md).', $name, $name === 'ICON' ? 'ICON github' : $name),
-            $this->blocks->view($block->name) === null => sprintf('there is no block named [!%s]', $name)
-                . (Suggestion::sentence(($closest = Suggestion::closest($block->name, array_keys(ManualBlock::OPTIONS))) === null ? null : '[!' . strtoupper($closest) . ']') ?: '.'),
+            $this->blocks->view($block->name) === null => $this->unknownBlock($name),
             ! $block->closed && $block->needsContent() => sprintf('[!%s] was opened and never closed. Add [/%s] after its content.', $name, $name),
             $block->name === 'cards' && $source !== null && ! in_array($source, self::SOURCES, strict: true) => sprintf(
                 '"from=%s" does not exist in [!CARDS]. Use %s.',
