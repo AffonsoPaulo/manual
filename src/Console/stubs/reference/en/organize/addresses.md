@@ -12,7 +12,7 @@ The address of a page is the path of the file inside the folder of the manual, w
 ```
 index.md                           /manual
 invoices/index.md                  /manual/invoices
-invoices/01-issue-an-invoice.md    /manual/invoices/issue-an-invoice
+invoices/1.issue-an-invoice.md     /manual/invoices/issue-an-invoice
 ```
 
 Most of the time, you do not need to think about this. This page is for when you do.
@@ -30,8 +30,6 @@ slug: new
 ```
 
 If the file is in `invoices/`, the page now opens at `/manual/invoices/new`.
-
-`slug` is also how you keep two digits that are part of the name, and not of the order. The file `10-tips.md` opens at `/manual/tips`. With `slug: 10-tips`, it opens at `/manual/10-tips`.
 
 ## Keep the address of a page that moved
 
@@ -51,7 +49,7 @@ The links written with the path of the file, such as `[invoices](../invoices/ind
 
 ## When two files have the same address
 
-It can happen with `invoices/01-issue.md` and `invoices/02-issue.md`, for example. The first in alphabetical order keeps the address, the other is left out of the manual, and `manual:build` fails and names both. Rename one of them or give it a `slug`.
+It can happen with `invoices/1.issue.md` and `invoices/2.issue.md`, for example. The first in alphabetical order keeps the address, the other is left out of the manual, and `manual:build` fails and names both. Rename one of them or give it a `slug`.
 
 ## Reserved addresses
 

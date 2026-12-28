@@ -31,7 +31,7 @@ To create this documentation instead of the first pages, use `--reference`.
 php artisan manual:make "invoices/Issue an invoice"
 ```
 
-What comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already written. If the folder has a [number](../organize/sections.md#choose-the-order), such as `01-invoices`, the page goes to it, and you do not need to type the number.
+What comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already written. If the folder has a [number](../organize/sections.md#choose-the-order), such as `1.invoices`, the page goes to it, and you do not need to type the number.
 
 You can set the [page settings](../write/page-settings.md) on the same line:
 

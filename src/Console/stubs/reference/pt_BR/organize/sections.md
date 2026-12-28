@@ -43,20 +43,20 @@ O `index.md` da raiz é a página inicial do manual. Se ele não existir, o manu
 
 ## Escolher a ordem
 
-Por padrão, a ordem é alfabética, com "Passo 2" antes de "Passo 10". Para escolher a sua, comece os nomes com dois dígitos:
+Por padrão, a ordem é alfabética, com "Passo 2" antes de "Passo 10". Para escolher a sua, comece os nomes com um número e um ponto:
 
 ```
 docs/manual
 ├── index.md
-├── 01-notas/
+├── 1.notas/
 │   ├── index.md
-│   ├── 01-emitir-uma-nota.md
-│   └── 02-cancelar-uma-nota.md
-└── 02-clientes/
+│   ├── 1.emitir-uma-nota.md
+│   └── 2.cancelar-uma-nota.md
+└── 2.clientes/
     └── cadastrar-um-cliente.md
 ```
 
-"Notas" agora vem antes de "Clientes". Os números não aparecem no menu nem no endereço: `01-emitir-uma-nota.md` continua em `/manual/notas/emitir-uma-nota`. Você pode renumerar quando quiser, porque [os links também os ignoram](../write/links.md#levar-a-outra-página).
+"Notas" agora vem antes de "Clientes". Os números não aparecem no menu nem no endereço: `1.emitir-uma-nota.md` continua em `/manual/notas/emitir-uma-nota`. Você pode renumerar quando quiser, porque [os links também os ignoram](../write/links.md#levar-a-outra-página).
 
 Se não quiser renomear os arquivos, defina `order` no topo da página. Para uma seção, defina no `index.md` dela:
 
@@ -71,7 +71,7 @@ order: 1
 `order` vale mais que o número do nome. As páginas com posição vêm primeiro, e as outras seguem em ordem alfabética.
 
 > [!NOTE]
-> Só contam como posição dois dígitos seguidos de hífen, sublinhado ou espaço e de uma letra. Nomes como `2024-relatorio.md`, `404-erro.md` e `2-etapas.md` ficam como estão.
+> O número pode ter quantos dígitos você quiser. Sem o ponto, ele faz parte do nome, por isso `2024-relatorio.md` e `404-erro.md` ficam como estão.
 
 ## Guiar a leitura
 

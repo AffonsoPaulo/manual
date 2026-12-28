@@ -57,10 +57,10 @@ The block at the top is optional. Links point to files, `{{ route() }}` points t
 docs/manual
 ├── _images/
 ├── index.md                              /manual
-└── 01-invoices/                          section in the menu
+└── 1.invoices/                           section in the menu
     ├── index.md                          /manual/invoices
-    ├── 01-issuing-an-invoice.md          /manual/invoices/issuing-an-invoice
-    └── 02-canceling-an-invoice.md        /manual/invoices/canceling-an-invoice
+    ├── 1.issuing-an-invoice.md           /manual/invoices/issuing-an-invoice
+    └── 2.canceling-an-invoice.md         /manual/invoices/canceling-an-invoice
 ```
 
 Two digits before a name set the position, and do not appear in the menu or in the address.

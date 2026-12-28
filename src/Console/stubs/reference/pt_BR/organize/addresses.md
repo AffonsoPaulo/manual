@@ -12,7 +12,7 @@ O endereço de uma página é o caminho do arquivo dentro da pasta do manual, se
 ```
 index.md                        /manual
 notas/index.md                  /manual/notas
-notas/01-emitir-uma-nota.md     /manual/notas/emitir-uma-nota
+notas/1.emitir-uma-nota.md      /manual/notas/emitir-uma-nota
 ```
 
 Na maioria das vezes, você não precisa pensar nisso. Esta página é para quando precisar.
@@ -30,8 +30,6 @@ slug: nova
 ```
 
 Se o arquivo está em `notas/`, a página agora abre em `/manual/notas/nova`.
-
-`slug` também serve para manter dois dígitos que fazem parte do nome, e não da ordem. O arquivo `10-dicas.md` abre em `/manual/dicas`. Com `slug: 10-dicas`, abre em `/manual/10-dicas`.
 
 ## Manter o endereço de uma página que mudou de lugar
 
@@ -51,7 +49,7 @@ Os links escritos com o caminho do arquivo, como `[notas](../notas/index.md)`, p
 
 ## Quando dois arquivos têm o mesmo endereço
 
-Pode acontecer com `notas/01-emitir.md` e `notas/02-emitir.md`, por exemplo. O primeiro em ordem alfabética fica com o endereço, o outro fica fora do manual, e o `manual:build` falha dizendo quais são. Renomeie um deles ou dê a ele um `slug`.
+Pode acontecer com `notas/1.emitir.md` e `notas/2.emitir.md`, por exemplo. O primeiro em ordem alfabética fica com o endereço, o outro fica fora do manual, e o `manual:build` falha dizendo quais são. Renomeie um deles ou dê a ele um `slug`.
 
 ## Endereços reservados
 

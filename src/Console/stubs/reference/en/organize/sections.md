@@ -43,20 +43,20 @@ The `index.md` at the root is the home page of the manual. If it does not exist,
 
 ## Choose the order
 
-By default, the order is alphabetical, with "Step 2" before "Step 10". To choose yours, start the names with two digits:
+By default, the order is alphabetical, with "Step 2" before "Step 10". To choose yours, start the names with a number and a dot:
 
 ```
 docs/manual
 ├── index.md
-├── 01-invoices/
+├── 1.invoices/
 │   ├── index.md
-│   ├── 01-issue-an-invoice.md
-│   └── 02-cancel-an-invoice.md
-└── 02-customers/
+│   ├── 1.issue-an-invoice.md
+│   └── 2.cancel-an-invoice.md
+└── 2.customers/
     └── register-a-customer.md
 ```
 
-"Invoices" now comes before "Customers". The numbers do not appear in the menu or in the address: `01-issue-an-invoice.md` is still at `/manual/invoices/issue-an-invoice`. You can renumber whenever you want, because [the links ignore them too](../write/links.md#lead-to-another-page).
+"Invoices" now comes before "Customers". The numbers do not appear in the menu or in the address: `1.issue-an-invoice.md` is still at `/manual/invoices/issue-an-invoice`. You can renumber whenever you want, because [the links ignore them too](../write/links.md#lead-to-another-page).
 
 If you do not want to rename the files, set `order` at the top of the page. For a section, set it in its `index.md`:
 
@@ -71,7 +71,7 @@ order: 1
 `order` counts more than the number in the name. The pages with a position come first, and the others follow in alphabetical order.
 
 > [!NOTE]
-> Only two digits followed by a dash, underscore or space and by a letter count as a position. Names such as `2024-report.md`, `404-error.md` and `2-steps.md` stay as they are.
+> The number can have any number of digits. Without the dot it is part of the name, so `2024-report.md` and `404-error.md` stay as they are.
 
 ## Guide the reading
 

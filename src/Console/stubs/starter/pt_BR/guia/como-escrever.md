@@ -21,7 +21,7 @@ order: 2
 ---
 ```
 
-O título vem do primeiro `# Título` do texto. `order` define a posição no menu. Outra opção é começar o nome do arquivo ou da pasta com dois dígitos, como em `01-instalacao.md`: o número não aparece no endereço. Sem nenhum dos dois, a ordem é alfabética. Com `hidden: true`, a página sai do menu e da busca, mas continua acessível pelo endereço.
+O título vem do primeiro `# Título` do texto. `order` define a posição no menu. Outra opção é começar o nome do arquivo ou da pasta com um número e um ponto, como em `1.instalacao.md`: o número não aparece no endereço. Sem nenhum dos dois, a ordem é alfabética. Com `hidden: true`, a página sai do menu e da busca, mas continua acessível pelo endereço.
 
 ## Links e imagens
 

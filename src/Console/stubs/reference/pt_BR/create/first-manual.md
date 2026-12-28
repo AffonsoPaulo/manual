@@ -89,14 +89,14 @@ Recarregue: os links em vermelho sumiram, e as duas páginas têm links de *Ante
 
 ## 4. Coloque as páginas em ordem
 
-O menu segue a ordem alfabética, e por isso *Cancelar* aparece antes de *Emitir*. Para quem está aprendendo, o contrário faz mais sentido. Renomeie os arquivos, começando com dois dígitos:
+O menu segue a ordem alfabética, e por isso *Cancelar* aparece antes de *Emitir*. Para quem está aprendendo, o contrário faz mais sentido. Renomeie os arquivos, começando com um número e um ponto:
 
 ```
 docs/manual
 ├── index.md
 └── notas/
-    ├── 01-emitir-uma-nota.md
-    └── 02-cancelar-uma-nota.md
+    ├── 1.emitir-uma-nota.md
+    └── 2.cancelar-uma-nota.md
 ```
 
 *Emitir* agora vem primeiro. Os números não aparecem no menu nem nos endereços, e os links que você já escreveu continuam funcionando.

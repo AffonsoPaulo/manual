@@ -25,7 +25,7 @@ First, [register the customer](../customers/register-a-customer.md).
 
 These links also work in your editor and on GitHub, because they are paths of real files.
 
-If you use [numbers to order](../organize/sections.md#choose-the-order) the pages, you can leave them out: `cancel-an-invoice.md` finds `02-cancel-an-invoice.md`. The links do not break when you change the order.
+If you use [numbers to order](../organize/sections.md#choose-the-order) the pages, you can leave them out: `cancel-an-invoice.md` finds `2.cancel-an-invoice.md`. The links do not break when you change the order.
 
 > [!TIP]
 > A file name with spaces must go between `<` and `>`: `[Steps](<first steps.md>)`. The character `#` in a name becomes `%23`: `[C#](C%23.md)`.

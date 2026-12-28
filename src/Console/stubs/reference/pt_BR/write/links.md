@@ -25,7 +25,7 @@ Antes, [cadastre o cliente](../clientes/cadastrar-um-cliente.md).
 
 Esses links também funcionam no seu editor e no GitHub, porque são caminhos de arquivos de verdade.
 
-Se você usa [números para ordenar](../organize/sections.md#escolher-a-ordem) as páginas, pode deixá-los de fora: `cancelar-uma-nota.md` encontra `02-cancelar-uma-nota.md`. Os links não quebram quando você muda a ordem.
+Se você usa [números para ordenar](../organize/sections.md#escolher-a-ordem) as páginas, pode deixá-los de fora: `cancelar-uma-nota.md` encontra `2.cancelar-uma-nota.md`. Os links não quebram quando você muda a ordem.
 
 > [!TIP]
 > Um nome de arquivo com espaços precisa ficar entre `<` e `>`: `[Passos](<primeiros passos.md>)`. O caractere `#` em um nome vira `%23`: `[C#](C%23.md)`.

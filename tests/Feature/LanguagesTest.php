@@ -18,8 +18,8 @@ final class LanguagesTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->writeDoc('pt_BR/index.md', "# Boas-vindas\n\n[Instalar](01-install.md)\n\n> [!NOTE]\n> Texto");
-        $this->writeDoc('pt_BR/01-install.md', '# Instalação');
+        $this->writeDoc('pt_BR/index.md', "# Boas-vindas\n\n[Instalar](1.install.md)\n\n> [!NOTE]\n> Texto");
+        $this->writeDoc('pt_BR/1.install.md', '# Instalação');
         $this->writeDoc('pt_BR/2024.md', '# Só em português');
         $this->writeDoc('en/index.md', "# Welcome\n\n[Install](install.md)\n\n> [!NOTE]\n> Text");
         $this->writeDoc('en/install.md', '# Installation');
@@ -122,7 +122,7 @@ final class LanguagesTest extends TestCase {
     public function test_the_edit_link_includes_the_folder_of_the_language(): void {
         config()->set('manual.edit_url', 'https://git.test/{path}');
 
-        $this->get('/manual/install')->assertSee('https://git.test/pt_BR/01-install.md');
+        $this->get('/manual/install')->assertSee('https://git.test/pt_BR/1.install.md');
     }
 
     public function test_init_creates_the_first_pages_in_every_language(): void {

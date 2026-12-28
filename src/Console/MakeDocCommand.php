@@ -95,13 +95,16 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             return [$name, null];
         }
 
-        $slug = Str::slug($matches[2]);
+        $title = NumberedName::without(trim($matches[2]));
+        $slug = Str::slug($title);
+        // "4. Error codes" keeps its position: 4.error-codes.
+        $number = rtrim(substr(trim($matches[2]), 0, -strlen($title)));
 
-        return $slug === '' ? [$name, null] : [$matches[1] . $slug, NumberedName::without(trim($matches[2]))];
+        return $slug === '' ? [$name, null] : [$matches[1] . $number . $slug, $title];
     }
 
     /**
-     * "guides/intro" goes to the folder "01-guides" when it exists, instead of creating a second section.
+     * "guides/intro" goes to the folder "1.guides" when it exists, instead of creating a second section.
      */
     private function inNumberedFolders(string $name, string $folder): string {
         $segments = explode('/', str_replace('\\', '/', $name));

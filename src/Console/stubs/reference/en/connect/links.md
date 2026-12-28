@@ -52,6 +52,6 @@ If the code is on GitHub, GitLab or another place with editing on the web, show 
 MANUAL_EDIT_URL=https://github.com/your-company/system/edit/main/docs/manual/{path}
 ```
 
-On the page *Issue an invoice*, the link opens `…/docs/manual/invoices/01-issue-an-invoice.md`, ready to edit. In a manual with several languages, `{path}` includes the folder of the language.
+On the page *Issue an invoice*, the link opens `…/docs/manual/invoices/1.issue-an-invoice.md`, ready to edit. In a manual with several languages, `{path}` includes the folder of the language.
 
 Without this line, the link does not appear.

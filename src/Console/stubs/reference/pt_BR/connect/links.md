@@ -52,6 +52,6 @@ Se o código está no GitHub, no GitLab ou em outro lugar com edição pela web,
 MANUAL_EDIT_URL=https://github.com/sua-empresa/sistema/edit/main/docs/manual/{path}
 ```
 
-Na página *Emitir uma nota*, o link abre `…/docs/manual/notas/01-emitir-uma-nota.md`, pronto para editar. Em um manual com vários idiomas, `{path}` inclui a pasta do idioma.
+Na página *Emitir uma nota*, o link abre `…/docs/manual/notas/1.emitir-uma-nota.md`, pronto para editar. Em um manual com vários idiomas, `{path}` inclui a pasta do idioma.
 
 Sem essa linha, o link não aparece.

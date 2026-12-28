@@ -89,14 +89,14 @@ Reload: the red links are gone, and the two pages have *Previous* and *Next* lin
 
 ## 4. Put the pages in order
 
-The menu follows the alphabetical order, so *Cancel* appears before *Issue*. For someone who is learning, the opposite makes more sense. Rename the files, starting with two digits:
+The menu follows the alphabetical order, so *Cancel* appears before *Issue*. For someone who is learning, the opposite makes more sense. Rename the files, starting with a number and a dot:
 
 ```
 docs/manual
 ├── index.md
 └── invoices/
-    ├── 01-issue-an-invoice.md
-    └── 02-cancel-an-invoice.md
+    ├── 1.issue-an-invoice.md
+    └── 2.cancel-an-invoice.md
 ```
 
 *Issue* now comes first. The numbers do not appear in the menu or in the addresses, and the links you already wrote keep working.

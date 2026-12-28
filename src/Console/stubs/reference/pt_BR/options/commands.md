@@ -31,7 +31,7 @@ Para criar esta documentação em vez das páginas iniciais, use `--reference`.
 php artisan manual:make "notas/Emitir uma nota"
 ```
 
-O que vem antes da última barra é a pasta, e o resto é o título. O comando cria `notas/emitir-uma-nota.md` com o título já escrito. Se a pasta tem um [número](../organize/sections.md#escolher-a-ordem), como `01-notas`, a página vai para ela, e você não precisa digitá-lo.
+O que vem antes da última barra é a pasta, e o resto é o título. O comando cria `notas/emitir-uma-nota.md` com o título já escrito. Se a pasta tem um [número](../organize/sections.md#escolher-a-ordem), como `1.notas`, a página vai para ela, e você não precisa digitá-lo.
 
 Você pode definir os [ajustes da página](../write/page-settings.md) na mesma linha:
 
