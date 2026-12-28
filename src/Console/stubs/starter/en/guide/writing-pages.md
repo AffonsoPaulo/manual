@@ -1,62 +1,71 @@
 ---
-description: Examples ready to copy into any page of the manual.
+description: Examples you can copy. Delete this page when you no longer need it.
+icon: pen-line
 ---
 
 # Writing pages
 
-Each `.md` file is a page and each folder is a section of the menu. To create a page:
+Every `.md` file is a page, and every folder is a section in the menu. To create a page:
 
 ```bash
-php artisan manual:make "guide/Issuing invoices"
+php artisan manual:make "guide/Issue an invoice"
 ```
 
-## Page details
+## Page settings
 
 The block at the top of the file is optional:
 
-```yaml
+```md
 ---
-description: One-line summary, shown on the page and in the search.
+description: A sentence shown at the top of the page, on cards and in search.
 order: 2
 ---
+
+# Issue an invoice
 ```
 
-The title comes from the first `# Title` of the text. `order` sets the position in the menu. You can also start the name of the file or folder with a number and a dot, as in `1.install.md`: the number does not appear in the address. Without either, the order is alphabetical. With `hidden: true`, the page leaves the menu and the search but keeps working at its address.
+The title comes from the line that starts with `#`. The position in the menu comes from `order`, or from a number in the file name, as in `2.issue-an-invoice.md`. Without either, pages are sorted alphabetically.
 
 ## Links and images
 
-Point to the file, and the manual takes care of the address:
+Write the path to the file, and the manual takes care of the URL:
 
 ```md
-[Home](../index.md)
-[Links and images](writing-pages.md#links-and-images)
+[Home page](../index.md)
+[Callouts](writing-pages.md#callouts)
 ```
 
-Put images in the `_images` folder. The text in quotes becomes the caption:
+Save images in the `_images` folder. The text in quotes is the caption:
 
 ```md
 ![Login screen](@image/login.png "Login screen")
 ```
 
-When the name has spaces, put the address between `<` and `>`:
-
-```md
-![Login screen](<@image/login screen.png>)
-```
-
 ## Callouts
 
 ```md
-> [!WARNING]
-> This action cannot be undone.
+[!WARNING]
+This can't be undone.
+[/WARNING]
 ```
 
-> [!WARNING]
-> This action cannot be undone.
+[!WARNING]
+This can't be undone.
+[/WARNING]
 
-`NOTE`, `TIP`, `IMPORTANT` and `CAUTION` are also available.
+You can also use `NOTE`, `TIP`, `IMPORTANT` and `CAUTION`.
 
-## Tables and tasks
+## Tables and task lists
+
+```md
+| Field | Required |
+| ----- | :------: |
+| Name  |   yes    |
+| Phone |    no    |
+
+- [x] Finished task
+- [ ] Pending task
+```
 
 | Field | Required |
 | ----- | :------: |
@@ -65,3 +74,33 @@ When the name has spaces, put the address between `<` and `>`:
 
 - [x] Finished task
 - [ ] Pending task
+
+## Code tabs
+
+Place code blocks right after one another and give each one a name with `tab`:
+
+````md
+```bash tab="npm"
+npm install
+```
+
+```bash tab="pnpm"
+pnpm install
+```
+````
+
+```bash tab="npm"
+npm install
+```
+
+```bash tab="pnpm"
+pnpm install
+```
+
+## Want to see more?
+
+The full documentation of the package is a manual too. To read it, run this command in a test project, so it doesn't get mixed up with your own pages:
+
+```bash
+php artisan manual:init --reference
+```

@@ -1,5 +1,6 @@
 ---
-description: The day-to-day steps, one topic per page.
+description: Everyday tasks, one topic per page.
+icon: book-open
 ---
 
 # Guide

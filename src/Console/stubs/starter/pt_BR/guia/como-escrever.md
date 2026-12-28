@@ -1,62 +1,71 @@
 ---
-description: Exemplos prontos para copiar em qualquer página do manual.
+description: Exemplos prontos para copiar. Apague esta página quando não precisar mais dela.
+icon: pen-line
 ---
 
 # Como escrever páginas
 
-Cada arquivo `.md` é uma página e cada pasta é uma seção do menu. Para criar uma página:
+Cada arquivo `.md` é uma página, e cada pasta é uma seção do menu. Para criar uma página:
 
 ```bash
-php artisan manual:make "guia/Emissão de notas"
+php artisan manual:make "guia/Emitir uma nota"
 ```
 
-## Dados da página
+## Configurações da página
 
-O bloco no topo do arquivo é opcional:
+O bloco no início do arquivo é opcional:
 
-```yaml
+```md
 ---
-description: Resumo de uma linha, exibido na página e na busca.
+description: Uma frase que aparece no topo da página, nos cartões e na busca.
 order: 2
 ---
+
+# Emitir uma nota
 ```
 
-O título vem do primeiro `# Título` do texto. `order` define a posição no menu. Outra opção é começar o nome do arquivo ou da pasta com um número e um ponto, como em `1.instalacao.md`: o número não aparece no endereço. Sem nenhum dos dois, a ordem é alfabética. Com `hidden: true`, a página sai do menu e da busca, mas continua acessível pelo endereço.
+O título vem da linha que começa com `#`. A posição no menu vem do `order` ou de um número no nome do arquivo, como em `2.emitir-uma-nota.md`. Sem nenhum dos dois, vale a ordem alfabética.
 
 ## Links e imagens
 
-Aponte para o arquivo, e o manual cuida do endereço:
+Escreva o caminho do arquivo, e o manual cuida da URL:
 
 ```md
-[Início](../index.md)
-[Links e imagens](como-escrever.md#links-e-imagens)
+[Página inicial](../index.md)
+[Avisos](como-escrever.md#avisos)
 ```
 
-Coloque as imagens na pasta `_images`. O texto entre aspas vira a legenda:
+Salve as imagens na pasta `_images`. O texto entre aspas é a legenda:
 
 ```md
 ![Tela de login](@image/login.png "Tela de login")
 ```
 
-Se o nome tiver espaços, coloque o endereço entre `<` e `>`:
-
-```md
-![Tela de login](<@image/tela de login.png>)
-```
-
 ## Avisos
 
 ```md
-> [!WARNING]
-> Esta ação não pode ser desfeita.
+[!WARNING]
+Esta ação não pode ser desfeita.
+[/WARNING]
 ```
 
-> [!WARNING]
-> Esta ação não pode ser desfeita.
+[!WARNING]
+Esta ação não pode ser desfeita.
+[/WARNING]
 
 Também existem `NOTE`, `TIP`, `IMPORTANT` e `CAUTION`.
 
 ## Tabelas e tarefas
+
+```md
+| Campo    | Obrigatório |
+| -------- | :---------: |
+| Nome     |     sim     |
+| Telefone |     não     |
+
+- [x] Tarefa concluída
+- [ ] Tarefa pendente
+```
 
 | Campo    | Obrigatório |
 | -------- | :---------: |
@@ -65,3 +74,33 @@ Também existem `NOTE`, `TIP`, `IMPORTANT` e `CAUTION`.
 
 - [x] Tarefa concluída
 - [ ] Tarefa pendente
+
+## Código em abas
+
+Coloque blocos de código um logo depois do outro e dê um nome a cada um com `tab`:
+
+````md
+```bash tab="npm"
+npm install
+```
+
+```bash tab="pnpm"
+pnpm install
+```
+````
+
+```bash tab="npm"
+npm install
+```
+
+```bash tab="pnpm"
+pnpm install
+```
+
+## Quer ver mais?
+
+A documentação completa do pacote também é um manual. Para lê-la, rode este comando em um projeto de teste, para que ela não se misture às suas páginas:
+
+```bash
+php artisan manual:init --reference
+```

@@ -1,15 +1,22 @@
 ---
-description: Start here. This page introduces the manual and points to the main topics.
+description: Everything you need to use the app day to day.
+layout: home
 ---
 
-# Home
+[!HERO]
+# How can we help?
 
-Write here who this manual is for and what people can solve with it.
+Replace this text with a sentence that says who the manual is for and what it helps them do.
 
-> [!TIP]
-> This page is the `index.md` file. Edit it, save and reload: there is no other command to run.
+[!BUTTON] [Get started](guide/index.md)
+[!BUTTON outline] [Writing pages](guide/writing-pages.md)
+[/HERO]
 
-## Where to start
+[!CONTINUE]
 
-- [Guide](guide/index.md): the day-to-day steps.
-- [Writing pages](guide/writing-pages.md): examples to copy. Delete it when you no longer need it.
+## Topics
+[!CARDS from=sections]
+
+[!TIP]
+This page is the file `index.md`. Edit it, save it and refresh. There's nothing else to run.
+[/TIP]

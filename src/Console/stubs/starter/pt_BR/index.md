@@ -1,15 +1,22 @@
 ---
-description: Comece por aqui. Esta página apresenta o manual e aponta para os assuntos principais.
+description: Tudo o que você precisa para usar o sistema no dia a dia.
+layout: home
 ---
 
-# Início
+[!HERO]
+# Como podemos ajudar?
 
-Escreva aqui para quem é este manual e o que a pessoa consegue resolver com ele.
+Troque este texto por uma frase que diga para quem é o manual e o que ele resolve.
 
-> [!TIP]
-> Esta página é o arquivo `index.md`. Edite, salve e recarregue: não há outro comando para rodar.
+[!BUTTON] [Começar](guia/index.md)
+[!BUTTON outline] [Como escrever páginas](guia/como-escrever.md)
+[/HERO]
 
-## Por onde começar
+[!CONTINUE]
 
-- [Guia](guia/index.md): os passos do dia a dia.
-- [Como escrever páginas](guia/como-escrever.md): exemplos para copiar. Apague quando não precisar mais.
+## Assuntos
+[!CARDS from=sections]
+
+[!TIP]
+Esta página é o arquivo `index.md`. Edite, salve e recarregue: não há outro comando para rodar.
+[/TIP]
