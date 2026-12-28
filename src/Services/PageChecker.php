@@ -120,7 +120,7 @@ final class PageChecker {
         $address = ManualPathResolver::routePathOf(ManualPathResolver::normalizeRoutePath($folder . '/' . $written));
         $moved = $manifest->documentMovedFrom($address) ?? $manifest->others?->documentMovedFrom($address);
 
-        if ($moved !== null) {
+        if ($moved !== null && ! $moved->draft) {
             return ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), ManualManifest::looseName($moved->relativePath));
         }
 

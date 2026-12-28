@@ -75,10 +75,12 @@ final class PageFieldChecker {
         // A view of the application may read these.
         $foreign = ($this->config->get('manual.view') ?: 'manual::page') === 'manual::page' ? self::FOREIGN : [];
 
-        if ($foreign !== [] && is_bool($fields['publish'] ?? null)) {
-            $warnings[] = '"publish" does nothing. ' . ($fields['publish'] ? 'Every page is published, unless it has "draft: true".' : 'To keep the page from the readers, use "draft: true".');
-            unset($fields['publish']);
+        if ($foreign !== [] && isset($fields['publish'])) {
+            $warnings[] = '"publish" does nothing. ' . (in_array($fields['publish'], [false, 'no', 'off'], strict: true) ? 'To keep the page from the readers, use "draft: true".' : 'Every page is published, unless it has "draft: true".');
         }
+
+        // Close to "published", which is a date.
+        unset($fields['publish']);
 
         foreach (array_keys($fields) as $name) {
             // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".

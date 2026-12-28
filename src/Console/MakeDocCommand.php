@@ -82,6 +82,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             $writer->write($target->absolutePath, $this->contents(
                 $writer->stub('make-doc.md'),
                 $this->textOption('title') ?? $title ?? $target->suggestedTitle(),
+                $this->sharedWith($target, $scanner),
             ));
 
             $this->writeSections($folders, $paths, $writer, $scanner);
@@ -255,7 +256,26 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         return null;
     }
 
-    private function contents(string $stub, string $title): string {
+    /**
+     * What a translation has in common with the page that already exists in another language. By its address, the manual
+     * knows that they are the same page.
+     *
+     * @return array<string, mixed>
+     */
+    private function sharedWith(ResolvedDocumentPath $target, DocumentScanner $scanner): array {
+        foreach ($scanner->scanPortable()->others->documents ?? [] as $document) {
+            if ($document->relativePath === $target->relativePath) {
+                return array_intersect_key($document->frontMatter, array_flip(['order', 'slug', 'url', 'key', 'icon', 'image', 'color', 'layout', 'draft', 'hidden']));
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $shared
+     */
+    private function contents(string $stub, string $title, array $shared): string {
         $title = trim((string) preg_replace('/\s+/u', ' ', $title));
 
         $frontMatter = array_filter([
@@ -267,6 +287,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             'draft' => $this->option('draft') ? true : null,
             'hidden' => $this->option('hidden') ? true : null,
         ], fn(mixed $value): bool => $value !== null);
+
+        // A new address takes the place of the one of the original.
+        $frontMatter += isset($frontMatter['slug']) || isset($frontMatter['url']) ? array_diff_key($shared, ['slug' => '', 'url' => '']) : $shared;
 
         $lines = array_filter([
             $frontMatter === [] ? null : trim(Yaml::dump($frontMatter, 10, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK)),

@@ -41,7 +41,7 @@ From now on, pages outside these folders are ignored.
 
 Copy `en/getting-started.md` to `es/getting-started.md` and translate the text. **Keep the file name the same**, along with the `slug` or `url` if there is one: a page is matched with its translation by the URL, which has to be the same. If the page has a [`key`](../write/page-settings.md#permanent-key), keep that too.
 
-If you'd rather start from an empty page, repeat the path and give the translated title:
+If you'd rather start from an empty page, repeat the path and give the translated title. The command copies from the original what has to stay the same, such as the `slug`, the `key` and the icon:
 
 ```bash
 php artisan manual:make getting-started --language=es --title="Primeros pasos"

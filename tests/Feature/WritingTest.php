@@ -525,7 +525,7 @@ final class WritingTest extends TestCase {
         yield 'order of Docusaurus' => ["---\nsidebar_position: 2\n---\n# A", '"sidebar_position" does nothing. Did you mean "order"?'];
         yield 'publish of Obsidian' => ["---\npublish: false\n---\n# A", '"publish" does nothing. To keep the page from the readers, use "draft: true".'];
         yield 'published in Obsidian' => ["---\npublish: true\n---\n# A", '"publish" does nothing. Every page is published, unless it has "draft: true".'];
-        yield 'space in a link' => ['Veja [os prazos] (prazos.md)', 'line 1: "[os prazos] (prazos.md)" appears as text. Remove the space between "]" and "(".'];
+        yield 'space in a link' => ['Veja [os prazos] (prazos.md)', 'line 1: [os prazos] is not a link. Remove the space between "]" and "(".'];
         yield 'text below a table' => ["| A | B |\n| - | - |\n| a | b |\nTexto", 'line 4: "Texto" is part of the table. Leave a blank line before it.'];
         yield 'list of Word' => ["• um", 'line 1: "•" does not start a list. Write "-" and a space.'];
         yield 'new icon' => ['[!ICON rotate-ccw-kye] [B](b.md)', 'line 1: there is no icon named "rotate-ccw-kye". Did you mean "rotate-ccw-key"?'];
@@ -661,7 +661,8 @@ final class WritingTest extends TestCase {
     public function test_a_file_that_is_almost_a_page_has_a_warning(): void {
         $this->writeDoc('index.md', '# I');
         $this->writeDoc('guia/chat.md.txt', '# C');
-        $this->writeDoc('_files/modelo.md.txt', '# C');
+        config()->set('manual.files.path', 'arquivos/baixar');
+        $this->writeDoc('arquivos/baixar/modelo.md.txt', '# C');
 
         $this->artisan('manual:build', ['--strict' => true])
             ->expectsOutputToContain('"guia/chat.md.txt" is not a page')
@@ -679,7 +680,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_marks_that_are_right_have_no_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5");
+        $this->writeDoc('a.md', "# A\n\n- [x] (guia.md) feito\n- [ ] (https://a.b) falta\n\n· · ·\n\n\\[Texto\\] (guia.md) [a][docs] (https://a.b/c)\n\n[docs]: https://a.b\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5");
         $this->assertSame([], $this->warnings('a.md'));
     }
 
@@ -788,6 +789,21 @@ final class WritingTest extends TestCase {
 
         $this->artisan('manual:make', ['name' => 'alfa/p', '--language' => 'en'])->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/en/2.alfa/1.p.md');
+    }
+
+    public function test_a_translation_keeps_the_settings_that_are_the_same(): void {
+        config()->set('manual.languages', ['en', 'pt_BR']);
+        $this->writeDoc('en/finance/close.md', "---\nslug: closing\nkey: finance.close\nicon: receipt\norder: 2\ndescription: How\n---\n# Close");
+
+        $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--title' => 'Fechar o mês'])
+            ->expectsOutputToContain('/manual/finance/closing')->assertSuccessful();
+        $contents = (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md');
+        $this->assertStringContainsString("slug: closing\nkey: finance.close\nicon: receipt\norder: 2\n", $contents);
+        $this->assertStringNotContainsString('How', $contents);
+        $this->artisan('manual:build')->doesntExpectOutputToContain('Not t')->assertSuccessful();
+
+        $this->writeDoc('pt_BR/finance/close.md', '# Fechar');
+        $this->artisan('manual:build')->expectsOutputToContain('Not the translation of the same file in "en"')->assertSuccessful();
     }
 
     public function test_a_language_without_pages_is_only_not_translated(): void {

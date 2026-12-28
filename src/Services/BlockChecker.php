@@ -169,8 +169,8 @@ final class BlockChecker {
             preg_match('/!\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write ![Description](%s).', $matches[0], str_contains($matches[1], ' ') ? '<@image/' . basename($matches[1]) . '>' : '@image/' . basename($matches[1])),
             preg_match('/(?<!\\\\)\[\[(?=[^\s\[\]])[^\[\]\n]+\]\](?![(\[])/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write [Text](page.md).', $matches[0]),
             preg_match('/^(?::::[ \t]*|!!![ \t]+)(\p{L}+)/iu', $line, $matches) === 1 => sprintf('"%1$s" appears as text. Write [!%2$s] … [/%2$s].', $matches[0], strtoupper(in_array(strtolower($matches[1]), ManualBlock::CALLOUTS, strict: true) ? $matches[1] : 'note')),
-            preg_match('/\[[^\[\]]+\] \((?:[^()\s]+\.md(?:#[^()\s]*)?|https?:\/\/[^()\s]+|@(?:file|image)s?\/[^()]+)\)/', $line, $matches) === 1 => sprintf('"%s" appears as text. Remove the space between "]" and "(".', $matches[0]),
-            preg_match('/^[•·▪◦][\s\x{A0}]*\S/u', $line) === 1 => sprintf('"%s" does not start a list. Write "-" and a space.', mb_substr($line, 0, 1)),
+            preg_match('/(?<![\]\\\\])(\[(?![ xX]\])[^\[\]]+\]) \((?:[^()\s]+\.md(?:#[^()\s]*)?|https?:\/\/[^()\s]+|@(?:file|image)s?\/[^()]+)\)/', $line, $matches) === 1 => sprintf('%s is not a link. Remove the space between "]" and "(".', $matches[1]),
+            preg_match('/^[•·▪◦][\s\x{A0}]*[\p{L}\p{N}]/u', $line) === 1 => sprintf('"%s" does not start a list. Write "-" and a space.', mb_substr($line, 0, 1)),
             default => null,
         };
     }

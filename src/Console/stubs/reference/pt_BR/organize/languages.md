@@ -41,7 +41,7 @@ A partir daí, páginas fora dessas pastas são ignoradas.
 
 Copie `pt_BR/primeiros-passos.md` para `es/primeiros-passos.md` e traduza o texto. **Mantenha o nome do arquivo** e, se houver, o `slug` ou a `url`: a tradução é encontrada pela URL, que precisa ser a mesma. Se a página tiver uma [`key`](../write/page-settings.md#identificador-fixo), mantenha-a também.
 
-Se preferir começar com uma página vazia, repita o caminho e informe o título traduzido:
+Se preferir começar com uma página vazia, repita o caminho e informe o título traduzido. O comando copia do original o que precisa continuar igual, como o `slug`, a `key` e o ícone:
 
 ```bash
 php artisan manual:make primeiros-passos --language=es --title="Primeros pasos"

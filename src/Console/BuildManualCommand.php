@@ -53,8 +53,10 @@ final class BuildManualCommand extends Command {
 
         $this->reportTranslations($routes);
 
+        $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->imagesFolder(), $paths->filesFolder()]));
+
         // Notepad may add ".txt", which Windows hides.
-        foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath('~(?:^|/)_~')->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
+        foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath('~(?:^|[/\\\\])(?:_|' . $downloads . ')~')->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
             $this->warn(sprintf('"%s" is not a page, because its name does not end in ".md". Rename it.', str_replace('\\', '/', $file->getRelativePathname())));
         }
 
@@ -100,7 +102,9 @@ final class BuildManualCommand extends Command {
 
         foreach ($routes as $language => $files) {
             foreach (array_diff_key($known, $files) as $file) {
-                $this->line(sprintf('Not translated to "%s": %s', $language, $file));
+                // "en/guide.md" and "pt_BR/guide.md", when only one of them has a "slug".
+                $isSameFile = in_array(substr($file, strpos($file, '/') + 1), $files, strict: true);
+                $this->line(sprintf($isSameFile ? 'Not the translation of the same file in "%s", because only the same "slug" or "url" makes the address equal: %s' : 'Not translated to "%s": %s', $language, $file));
             }
         }
     }
