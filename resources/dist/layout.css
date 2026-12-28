@@ -1210,6 +1210,8 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
     .manual-segmented::before { outline: 2px solid Highlight; }
     .manual-social-image::before { forced-color-adjust: none; background: LinkText; }
     .manual-code-line[data-marked] { border-left: 3px solid Highlight; padding-left: 13px; }
+    .manual-video-range { --accent: Highlight; --line: GrayText; forced-color-adjust: none; }
+    .manual-video-bar [aria-pressed="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 /* ── Print ─────────────────────────────────────────────────────────────────── */

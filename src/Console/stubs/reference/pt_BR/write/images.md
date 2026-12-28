@@ -197,7 +197,7 @@ O player segue as cores do manual e vem com todos os controles. Para esconder al
 |---|---|
 | `'skip'` | Botões que voltam e avançam 5 segundos. As setas do teclado fazem o mesmo e continuam funcionando sem eles |
 | `'volume'` | Som e volume |
-| `'subtitles'` | Botão das [legendas](#legendas-no-vídeo), nos vídeos que têm uma |
+| `'subtitles'` | Botão das [legendas](#legendas-no-vídeo), nos vídeos que têm legendas |
 | `'speed'` | Velocidade, na engrenagem |
 | `'download'` | Baixar o vídeo, na engrenagem |
 | `'pip'` | Picture-in-picture, na engrenagem: o vídeo continua em uma janela pequena, sobre as outras. Só aparece nos navegadores que têm esse recurso |

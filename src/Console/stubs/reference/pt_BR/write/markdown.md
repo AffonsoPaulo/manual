@@ -52,7 +52,7 @@ A partir de duas partes, a página ganha o sumário "Nesta página", que acompan
 
 Para um passo a passo, numere as partes: `## 1. Instale o pacote`, `## 2. Crie uma página`. Com duas ou mais, cada número vira um marcador ao lado do texto, como em [Seu primeiro manual](../create/first-manual.md).
 
-Cada título tem um link próprio. Passe o mouse sobre ele e clique no `#` para abrir esse link, que pode ser copiado e compartilhado. Para usá-lo em outra página do manual, veja [Link para uma parte da página](links.md#link-para-uma-parte-da-página).
+Cada título tem um link próprio. Passe o mouse sobre ele e clique no `#` para copiar esse link e compartilhá-lo. Para usá-lo em outra página do manual, veja [Link para uma parte da página](links.md#link-para-uma-parte-da-página).
 
 ## Avisos
 

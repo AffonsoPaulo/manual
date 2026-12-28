@@ -47,10 +47,14 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
     private bool $inEveryLanguage = false;
 
+    /** @var list<string>  Folders of the sections that this command created. */
+    private array $newSections = [];
+
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         // Tests call the command more than once.
         $this->address = null;
         $this->inEveryLanguage = false;
+        $this->newSections = [];
         $written = $this->textOption('language');
         $language = $written === null ? ManualLanguages::current() : ManualLanguages::canonical($written);
 
@@ -175,6 +179,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             // A page that readers do not see yet does not show its section either.
             $settings = implode('', array_map(fn(string $name): string => $name . ": true\n", array_filter(['draft', 'hidden'], fn(string $name): bool => (bool) $this->option($name))));
             $writer->write($index->absolutePath, ($settings === '' ? '' : "---\n" . $settings . "---\n\n") . '# ' . $this->escapeMarkdown($title) . "\n");
+            $this->newSections[] = (string) $folder;
             $this->info(sprintf('Section "%s" created%s: %s', $title, $this->option('draft') ? ', also as a draft' : '', $index->absolutePath));
         }
     }
@@ -268,11 +273,10 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 continue;
             }
 
-            // The folder is of another language, and here the section is new.
-            $isNew = $this->inEveryLanguage && $existing !== null && $this->isTitle($segment) && ! is_dir($roots[0] . $path . '/' . $existing);
             $path .= '/' . ($existing ?? $segment);
 
-            if ($isNew) {
+            // Created just now in the previous language. An older page of the section is shown here until its translation.
+            if ($existing !== null && in_array(ltrim($path, '/'), $this->newSections, strict: true)) {
                 $titles[ltrim($path, '/')] = FileLabel::of($existing) === $title ? null : $title;
             }
 

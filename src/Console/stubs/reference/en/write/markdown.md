@@ -52,7 +52,7 @@ Once a page has two or more parts, it gets an "On this page" outline that follow
 
 For step-by-step instructions, number the parts: `## 1. Install the package`, `## 2. Create a page`. With two or more, each number becomes a marker beside the text, as in [Your first manual](../create/first-manual.md).
 
-Every heading has its own link. Hover over it and click the `#` to open that link, which you can copy and share. To use it on another page of the manual, see [Link to part of a page](links.md#link-to-part-of-a-page).
+Every heading has its own link. Hover over it and click the `#` to copy that link and share it. To use it on another page of the manual, see [Link to part of a page](links.md#link-to-part-of-a-page).
 
 ## Callouts
 

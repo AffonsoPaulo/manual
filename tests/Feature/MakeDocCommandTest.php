@@ -38,15 +38,19 @@ final class MakeDocCommandTest extends TestCase {
             $this->assertStringContainsString('# Pedir um cartão', $this->readDoc($language . '/cartoes/pedir-um-cartao.md'));
         }
 
-        // It already exists in one of them, and a name may be a number.
-        $this->writeDoc('pt_BR/emissoes/index.md', '# Minhas emissões');
+        // A name may be a number.
+        $this->artisan('manual:make', ['name' => '2024 !/Uma página', '--language' => 'all'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/en/2024/index.md');
+    }
 
-        foreach (['Emissões/Uma página' => 'emissoes', '2024 !/Uma página' => '2024'] as $name => $folder) {
-            $this->artisan('manual:make', ['name' => $name, '--language' => 'all'])->assertSuccessful();
-            $this->assertFileExists($this->docsPath . '/en/' . $folder . '/index.md');
-        }
+    public function test_a_section_of_another_language_is_not_replaced_by_an_empty_one(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/emissoes/index.md', "---\nicon: receipt\n---\n# Emissões\n\nIntrodução.");
+        $this->artisan('manual:make', ['name' => 'Emissões/Uma página', '--language' => 'all'])->assertSuccessful();
 
-        $this->assertSame('# Minhas emissões', $this->readDoc('pt_BR/emissoes/index.md'));
+        $this->assertFileExists($this->docsPath . '/en/emissoes/uma-pagina.md');
+        $this->assertFileDoesNotExist($this->docsPath . '/en/emissoes/index.md');
+        $this->assertStringContainsString('Introdução.', $this->readDoc('pt_BR/emissoes/index.md'));
     }
 
     public function test_a_space_may_come_before_the_value(): void {
