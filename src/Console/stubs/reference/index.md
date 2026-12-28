@@ -1,57 +1,30 @@
 ---
 title: Manual
-description: A Laravel package that turns a directory of Markdown files into a fully-rendered, searchable documentation site.
+description: Turn a folder of Markdown files into a searchable documentation site inside your Laravel application.
 order: 0
 key: home
 ---
 
 # Manual
 
-Manual turns a directory of Markdown files into a fully-rendered, searchable documentation site — self-hosted inside your Laravel application. No build step, no Node.js, no database required.
+You write `.md` files in `docs/manual`. The package turns them into a site at `/manual`, with navigation, search and themes, and updates it when you save a file.
 
-## How It Works
+**New here?** [Install the package](getting-started/installation.md) and follow [Your first manual](getting-started/first-manual.md). It takes a few minutes.
 
-1. Write `.md` files inside a directory of your choice (default: `docs/manual`).
-2. The package scans the directory, derives navigation and URLs from the file structure, renders Markdown to HTML, and caches the result.
-3. Every URL under the configured route prefix is handled automatically — no route registration needed.
+## Find what you need
 
-## Features
-
-- **Zero configuration to get started** — sensible defaults cover most use cases out of the box.
-- **File-system driven routing** — the directory layout is the navigation. No config files, no route declarations.
-- **YAML front matter** — control titles, URLs, ordering, visibility, and more per page.
-- **Two-layer cache** — a manifest cache for the document graph and a per-page HTML cache, both automatically invalidated when files change.
-- **Client-side search** — ranked, accent-insensitive results without a search server.
-- **Light and dark themes** — colors, fonts, logo and measures are set in the configuration file.
-- **Several languages** — one folder for each language, a menu for readers, and a list of what is left to translate.
-- **Image serving** — images are served through the same middleware stack as your documents.
-- **Dynamic helpers** — embed Laravel route URLs and links to other doc pages directly in Markdown.
-- **Callouts, captions and highlighted code** — plain Markdown, no custom components.
-- **No build tooling** — styles, scripts and fonts ship inside the package and need no publishing.
-
-## Getting Started
-
-If you have not set up the package yet, start here:
-
-- [Installation](./getting-started/installation.md)
-- [Configuration](./getting-started/configuration.md)
-
-## Guides
-
-Deeper explanations of every authoring feature:
-
-- [Front Matter](./guides/front-matter.md) — control titles, order, URLs, and visibility per page.
-- [Routing](./guides/routing.md) — understand how files map to URLs.
-- [Navigation](./guides/navigation.md) — shape the sidebar and reading order.
-- [Linking](./guides/linking.md) — relative links, hash fragments, and dynamic helpers.
-- [Images](./guides/images.md) — add images to your pages.
-- [Writing](./guides/writing.md) — callouts, code blocks, tables and task lists.
-- [Several languages](./guides/languages.md) — pages in more than one language.
-
-## Advanced
-
-Production and customization topics:
-
-- [Caching](./advanced/caching.md) — two-layer cache, TTL settings, build and clear commands.
-- [Search](./advanced/search.md) — the JSON search index and how to use it.
-- [Customization](./advanced/customization.md) — replace views, change middleware, adjust assets.
+| I want to… | Read |
+|---|---|
+| Format text, code, tables and callouts | [Markdown](writing/markdown.md) |
+| Set the title, position or address of a page | [Front matter](writing/front-matter.md) |
+| Arrange pages in sections | [Organizing pages](writing/organizing.md) |
+| Link to another page, or to a screen of the application | [Links](writing/links.md) |
+| Add screenshots | [Images](writing/images.md) |
+| Write in more than one language | [Several languages](writing/languages.md) |
+| Use my own colors, fonts and logo | [Appearance](customizing/appearance.md) |
+| Change the structure of the screens | [Views](customizing/views.md) |
+| Change or translate the interface texts | [Interface texts](customizing/texts.md) |
+| Restrict access, or change the address | [Integration](customizing/integration.md) |
+| Publish to production | [Deploy and cache](production/deploy.md) |
+| Fix something that is not working | [Troubleshooting](production/troubleshooting.md) |
+| Look up a setting, command or field | [Configuration](reference/configuration.md), [Commands](reference/commands.md), [Search index](reference/search-index.md) |

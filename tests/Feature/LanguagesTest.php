@@ -138,8 +138,8 @@ final class LanguagesTest extends TestCase {
 
         app()->setLocale('en');
         $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();
-        $this->assertFileExists($this->docsPath . '/en/guides/languages.md');
-        $this->assertFileDoesNotExist($this->docsPath . '/pt_BR/guides/languages.md');
+        $this->assertFileExists($this->docsPath . '/en/writing/languages.md');
+        $this->assertFileDoesNotExist($this->docsPath . '/pt_BR/writing/languages.md');
     }
 
     public function test_make_chooses_the_language(): void {

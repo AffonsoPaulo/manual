@@ -79,6 +79,6 @@ final class InitDocCommandTest extends TestCase {
         yield 'portuguese' => ['pt_BR', [], 'guia/como-escrever.md'];
         yield 'english' => ['en', [], 'guide/writing-pages.md'];
         yield 'language without a starter' => ['fr', [], 'guide/writing-pages.md'];
-        yield 'reference' => ['pt_BR', ['--reference' => true], 'advanced/customization.md'];
+        yield 'reference' => ['pt_BR', ['--reference' => true], 'customizing/appearance.md'];
     }
 }
