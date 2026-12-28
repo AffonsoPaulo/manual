@@ -10,7 +10,6 @@ use AffonsoPaulo\Manual\Services\Files\FileLocator;
 use AffonsoPaulo\Manual\Services\Files\MediaLocator;
 use AffonsoPaulo\Manual\Services\ManualPathResolver;
 use AffonsoPaulo\Manual\Services\PortableUrls;
-use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
 use AffonsoPaulo\Manual\Support\ManualText;
 use AffonsoPaulo\Manual\Support\ManualUrl;
 use AffonsoPaulo\Manual\Support\Suggestion;
@@ -23,7 +22,7 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
  */
 final class PageChecker {
     public function __construct(
-        private readonly MarkdownRenderer $renderer,
+        private readonly ReferenceChecker $references,
         private readonly PageFieldChecker $fields,
         private readonly BlockChecker $blocks,
         private readonly MediaLocator $media,
@@ -70,7 +69,7 @@ final class PageChecker {
             $document->draft ? [] : $this->draftsInHelpers($document, $manifest),
         );
 
-        foreach ($this->renderer->brokenLinks($document, $manifest) as ['written' => $written, 'target' => $target]) {
+        foreach ($this->references->brokenLinks($document, $manifest) as ['written' => $written, 'target' => $target]) {
             if ($target?->draft === true && ! $document->draft) {
                 $warnings[] = sprintf('link to a draft, which will not work after publishing: %s', $written);
 
@@ -214,7 +213,7 @@ final class PageChecker {
         }
 
         // It has its own warning.
-        $missing = array_values((array) preg_grep('~^@images?/~', $this->renderer->missingImages($document), PREG_GREP_INVERT));
+        $missing = array_values((array) preg_grep('~^@images?/~', $this->references->missingImages($document), PREG_GREP_INVERT));
         $folder = $this->paths->mediaFolder() . '/';
         $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), preg_grep('/\.(?:vtt|srt)$/i', $this->media->all(), PREG_GREP_INVERT) ?: []);
 
@@ -243,7 +242,7 @@ final class PageChecker {
      * @return list<string>
      */
     private function files(DocumentDescriptor $document): array {
-        $missing = $this->renderer->missingFiles($document);
+        $missing = $this->references->missingFiles($document);
 
         if (! $this->files->enabled()) {
             return array_map(fn(string $written): string => sprintf('"files.enabled" is off in config/manual.php, so this does not open: %s', $written), $missing);

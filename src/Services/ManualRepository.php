@@ -13,6 +13,7 @@ use AffonsoPaulo\Manual\Data\RenderedManualPage;
 use AffonsoPaulo\Manual\Exceptions\DocumentNotFoundException;
 use AffonsoPaulo\Manual\Exceptions\ManualException;
 use AffonsoPaulo\Manual\Services\Checks\PageChecker;
+use AffonsoPaulo\Manual\Services\Checks\ReferenceChecker;
 use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
 use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
 use AffonsoPaulo\Manual\Services\Files\FileLocator;
@@ -40,6 +41,7 @@ final class ManualRepository {
         private readonly SearchIndexer $searchIndexer,
         private readonly PortableUrls $portableUrls,
         private readonly PageChecker $checker,
+        private readonly ReferenceChecker $references,
         private readonly PageCards $cards,
         private readonly MediaLocator $media,
         private readonly FileLocator $files,
@@ -201,7 +203,7 @@ final class ManualRepository {
                 }
 
                 $warnings[$document->relativePath] = [...$this->checker->warnings($document, $manifest), ...$this->checker->unfinished($document)];
-                $used[$document->relativePath] = [...$this->renderer->usedFiles($document), 'middleware' => $manifest->middlewareOf($document->relativePath)];
+                $used[$document->relativePath] = [...$this->references->usedFiles($document), 'middleware' => $manifest->middlewareOf($document->relativePath)];
             } catch (Throwable $exception) {
                 // Such as the view of a block of the application. The other pages still have to be checked.
                 report($exception);

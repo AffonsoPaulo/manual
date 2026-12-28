@@ -14,6 +14,7 @@ use AffonsoPaulo\Manual\Http\Controllers\FileController;
 use AffonsoPaulo\Manual\Http\Controllers\SearchIndexController;
 use AffonsoPaulo\Manual\Http\Controllers\WebManifestController;
 use AffonsoPaulo\Manual\Http\Middleware\SetManualLanguage;
+use AffonsoPaulo\Manual\Services\Checks\ReferenceChecker;
 use AffonsoPaulo\Manual\Services\Content\ContentMetadataExtractor;
 use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
 use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
@@ -50,6 +51,7 @@ final class ManualServiceProvider extends ServiceProvider {
             PortableUrls::class,
             SharedFolders::class,
             MarkdownRenderer::class,
+            ReferenceChecker::class,
             MarkdownHelperResolver::class,
             ManualCache::class,
             SearchIndexer::class,
