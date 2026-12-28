@@ -57,6 +57,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 | `social` | `'rede' => 'URL'` ou `['label' => …, 'icon' => …, 'url' => …]` | `[]` | [Redes sociais](../style/layout.md#redes-sociais) |
 | `social_position` | `'end'` ou `'search'` | `'end'` | [Posição das redes sociais](../style/layout.md#redes-sociais) |
 | `page_actions` | Lista com `'markdown'`, `'link'` e `'edit'` | Os três | [Botões da página](../style/layout.md#botões-da-página) |
+| `video_controls` | Lista com `'skip'`, `'volume'`, `'speed'`, `'download'`, `'pip'` e `'fullscreen'` | Todos | [Controles do vídeo](../write/images.md#controles-do-vídeo) |
 | `edit_url` | URL com `{path}` ou `null` | `MANUAL_EDIT_URL` | [Botão "Editar esta página"](../connect/links.md#botão-editar-esta-página) |
 | `editor` | Nome de um editor, endereço com `{file}` e `{line}` ou `null` | `MANUAL_EDITOR` | [Abrir um aviso no editor](commands.md#abrir-um-aviso-no-editor) |
 | `view` | Nome de uma view | `'manual::page'` | [View das páginas](../style/screens.md#usar-uma-view-própria) |

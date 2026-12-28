@@ -397,7 +397,7 @@
     });
 
     /* ── Menus that open under a button ──────────────────────────────────────── */
-    all('details[data-manual-menu]').forEach(function (menu) {
+    function closeOutside(menu) {
         document.addEventListener('click', function (e) { if (!menu.contains(e.target)) { menu.open = false; } });
         menu.addEventListener('focusout', function (e) {
             if (e.relatedTarget && !menu.contains(e.relatedTarget)) { menu.open = false; }
@@ -411,7 +411,9 @@
         });
         /* The Back button may restore the page with the menu open. */
         window.addEventListener('pageshow', function (e) { if (e.persisted) { menu.open = false; } });
-    });
+    }
+
+    all('details[data-manual-menu]').forEach(closeOutside);
 
     /* ── Code and tables ─────────────────────────────────────────────────────── */
     var tabGroups = [];
@@ -697,6 +699,266 @@
             dialog.showModal();
         });
     }
+
+    /* ── Videos ──────────────────────────────────────────────────────────────── */
+    /* Without JavaScript, the player of the browser is used. The one of YouTube and of Vimeo belongs to them. */
+    all('.manual-video > video[controls]').forEach(function (video, number) {
+        var box    = video.parentNode;
+        var wanted = (shell.getAttribute('data-video-controls') || '').split(' ');
+        var skip   = 5;
+        var frame  = 0;
+        var rest   = 0;
+        var only   = false;
+
+        function clock(seconds) {
+            var whole = Math.floor(seconds || 0);
+            var parts = [Math.floor(whole / 60) % 60, whole % 60];
+            if (whole >= 3600) { parts.unshift(Math.floor(whole / 3600)); }
+
+            return parts.map(function (part, i) { return i && part < 10 ? '0' + part : String(part); }).join(':');
+        }
+
+        /* Some recordings do not tell how long they are. */
+        function total() { return isFinite(video.duration) ? video.duration : 0; }
+
+        function control(name, action) {
+            var button = create('button', { type: 'button', 'class': 'manual-code-button' }, icon(name));
+            button.addEventListener('click', action);
+
+            return button;
+        }
+
+        function show(button, name, label) {
+            button.replaceChildren(icon(name) || '');
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        }
+
+        function range(name, max) {
+            return create('input', { type: 'range', 'class': 'manual-video-range', min: 0, max: max, step: 'any', value: 0, 'aria-label': text(name) });
+        }
+
+        /* A file of another site opens instead, because browsers do not save it. */
+        function download() {
+            var url  = new URL(video.src);
+            var link = create('a', { href: url.href.replace(/#.*$/, ''), 'class': 'manual-video-action' }, [icon('download'), text('videoDownload')]);
+
+            if (url.origin === location.origin) { link.download = decodeURIComponent(url.pathname.split('/').pop()); }
+            else { link.target = '_blank'; link.rel = 'noopener'; }
+            link.addEventListener('click', function () { settings.open = false; });
+
+            return link;
+        }
+
+        function small() {
+            if (!document.pictureInPictureEnabled || !video.requestPictureInPicture) { return null; }
+            var button = create('button', { type: 'button', 'class': 'manual-video-action' }, [icon('picture-in-picture-2'), text('videoPip')]);
+
+            button.addEventListener('click', function () {
+                settings.open = false;
+                (document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture())
+                    .catch(function () { /* Not allowed, or the video did not load yet. */ });
+            });
+
+            return button;
+        }
+
+        /* Says what is under the pointer, or what the keys chose. */
+        function slider(input, label) {
+            var tip = create('span', { 'class': 'manual-video-tip', 'aria-hidden': 'true' });
+
+            function tell(part) {
+                tip.textContent = label(part);
+                /* The handle, 12px wide, never leaves the line. */
+                tip.style.left = 6 + part * (input.offsetWidth - 12) + 'px';
+            }
+
+            input.addEventListener('pointermove', function (e) {
+                tell(Math.max(0, Math.min(1, (e.clientX - input.getBoundingClientRect().left - 6) / (input.offsetWidth - 12))));
+            });
+            ['input', 'focus', 'keyup'].forEach(function (name) {
+                input.addEventListener(name, function () { tell(input.value / input.max); });
+            });
+
+            return create('span', { 'class': 'manual-video-slider' }, [input, tip]);
+        }
+
+        function fill(input, value, max) {
+            input.max = max || 1;
+            input.value = value;
+            input.style.setProperty('--filled', (max ? Math.min(100, value / max * 100) : 0) + '%');
+        }
+
+        function toggle() {
+            if (!video.paused) { video.pause(); return; }
+            var playing = video.play();
+            if (playing) { playing.catch(function () { /* "error" tells it. */ }); }
+        }
+
+        function seek(seconds) {
+            if (total()) { video.currentTime = Math.max(0, Math.min(total(), seconds)); }
+            move();
+        }
+
+        function has(name) { return wanted.indexOf(name) !== -1; }
+
+        function full() {
+            if (!has('fullscreen')) { return; }
+            if (document.fullscreenElement === box) { document.exitFullscreen(); }
+            else if (box.requestFullscreen) { box.requestFullscreen().catch(function () { /* Not allowed here. */ }); }
+            /* The iPhone only opens the video itself. */
+            else if (video.webkitEnterFullscreen) { video.webkitEnterFullscreen(); }
+        }
+
+        var play     = control('play', toggle);
+        var start    = create('button', { type: 'button', 'class': 'manual-video-start', 'aria-label': text('videoPlay') }, icon('play'));
+        var length   = create('span', { 'class': 'manual-video-length', 'aria-hidden': 'true' });
+        var position = range('videoPosition', 1);
+        var time     = create('span', { 'class': 'manual-video-time' });
+        var end      = create('span', { 'class': 'manual-video-time' });
+        var sound    = control('volume-2', function () {
+            video.muted = !video.muted;
+            if (!video.muted && !video.volume) { video.volume = 1; }
+        });
+        var volume   = range('videoVolume', 1);
+        var back     = control('rotate-ccw', function () { seek(video.currentTime - skip); });
+        var forward  = control('rotate-cw', function () { seek(video.currentTime + skip); });
+        var speeds   = [0.75, 1, 1.25, 1.5, 2].map(function (rate) {
+            var input = create('input', { type: 'radio', name: 'video-speed-' + number, value: rate });
+            input.addEventListener('change', function () { video.playbackRate = rate; });
+
+            return input;
+        });
+        var settings = create('details', { 'class': 'manual-video-settings' }, [
+            create('summary', { 'class': 'manual-code-button' }, icon('settings')),
+            create('div', { 'class': 'manual-video-panel' }, [
+                has('speed') && create('fieldset', {}, [
+                    create('legend', {}, text('videoSpeed')),
+                    create('div', { 'class': 'manual-segmented' }, speeds.map(function (input) {
+                        return create('label', {}, [input, Number(input.value).toLocaleString(root.lang || undefined) + '×']);
+                    }))
+                ]),
+                has('download') && download(),
+                has('pip') && small()
+            ])
+        ]);
+        var screen   = control('maximize', full);
+        var bar      = create('div', { 'class': 'manual-video-bar' }, [
+            play, has('skip') && back, has('skip') && forward, time,
+            slider(position, function (part) { return clock(part * total()); }), end,
+            has('volume') && create('div', { 'class': 'manual-video-sound' }, [sound, slider(volume, function (part) { return Math.round(part * 100) + '%'; })]),
+            settings.lastChild.firstChild && settings, has('fullscreen') && screen
+        ]);
+
+        function move() {
+            var label = text('videoTime', { time: clock(video.currentTime), total: clock(total()) });
+            fill(position, video.currentTime, total());
+            position.disabled = !total();
+            position.setAttribute('aria-valuetext', label);
+            time.textContent = clock(video.currentTime);
+            end.textContent = length.textContent = total() ? clock(total()) : '';
+        }
+
+        /* "timeupdate" comes four times a second, which is not enough for a line that moves. */
+        function follow() {
+            move();
+            frame = video.paused || video.ended ? 0 : requestAnimationFrame(follow);
+        }
+
+        function state() {
+            show(play, video.paused ? 'play' : 'pause', text(video.paused ? 'videoPlay' : 'videoPause'));
+            if (!video.paused) { box.setAttribute('data-started', ''); }
+            wake();
+            cancelAnimationFrame(frame);
+            follow();
+        }
+
+        /* The controls leave the video alone while nobody moves. */
+        function wake() {
+            box.removeAttribute('data-idle');
+            clearTimeout(rest);
+            rest = setTimeout(function () {
+                if (!video.paused && !settings.open && !bar.matches(':hover')) { box.setAttribute('data-idle', ''); }
+            }, 2200);
+        }
+
+        function hear() {
+            var silent = video.muted || !video.volume;
+            show(sound, silent ? 'volume-x' : 'volume-2', text(silent ? 'videoUnmute' : 'videoMute'));
+            fill(volume, silent ? 0 : video.volume, 1);
+        }
+
+        function pace() {
+            speeds.forEach(function (input) { input.checked = Number(input.value) === video.playbackRate; });
+        }
+
+        function fail() {
+            box.setAttribute('data-failed', '');
+            [start, length, bar].forEach(function (part) { part.remove(); });
+            box.appendChild(create('span', { role: 'status' }, text('videoError')));
+        }
+
+        video.removeAttribute('controls');
+        video.setAttribute('playsinline', '');
+        video.disablePictureInPicture = !has('pip');
+        [start, length, bar].forEach(function (part) { box.appendChild(part); });
+        state();
+        hear();
+        pace();
+        show(screen, 'maximize', text('videoFullscreen'));
+        show(settings.firstChild, 'settings', text('videoSettings'));
+        [[back, 'rotate-ccw', 'videoBack'], [forward, 'rotate-cw', 'videoForward']].forEach(function (part) {
+            show(part[0], part[1], text(part[2]));
+            part[0].appendChild(create('span', { 'aria-hidden': 'true' }, String(skip)));
+            part[0].classList.add('manual-video-skip');
+        });
+        closeOutside(settings);
+
+        start.addEventListener('click', function () { box.setAttribute('data-started', ''); toggle(); play.focus({ preventScroll: true }); });
+        /* What closes the settings, or brings the controls back with a finger, does only that. */
+        box.addEventListener('pointerdown', function (e) {
+            only = settings.open || (e.pointerType !== 'mouse' && box.hasAttribute('data-idle'));
+            wake();
+        });
+        box.addEventListener('pointermove', wake);
+        box.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse' && !settings.open) { box.setAttribute('data-idle', ''); }
+        });
+        video.addEventListener('click', function () {
+            if (only) { return; }
+            toggle();
+            /* For the keys to be of the video. */
+            play.focus({ preventScroll: true });
+        });
+        video.addEventListener('dblclick', full);
+        position.addEventListener('input', function () { seek(Number(position.value)); });
+        volume.addEventListener('input', function () { video.muted = false; video.volume = Number(volume.value); });
+
+        ['play', 'pause', 'ended'].forEach(function (name) { video.addEventListener(name, state); });
+        ['loadedmetadata', 'durationchange', 'seeked'].forEach(function (name) { video.addEventListener(name, move); });
+        video.addEventListener('volumechange', hear);
+        video.addEventListener('ratechange', pace);
+        ['waiting', 'playing', 'pause', 'canplay'].forEach(function (name) {
+            video.addEventListener(name, function () { box.toggleAttribute('data-waiting', name === 'waiting'); });
+        });
+        /* One at a time. */
+        video.addEventListener('play', function () {
+            all('.manual-video > video').forEach(function (other) { if (other !== video) { other.pause(); } });
+        });
+
+        box.addEventListener('keydown', function (e) {
+            wake();
+            if ((e.target.tagName === 'INPUT' && e.target !== position) || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) { return; }
+            e.preventDefault();
+            seek(video.currentTime + (e.key === 'ArrowLeft' ? -skip : skip));
+        });
+        document.addEventListener('fullscreenchange', function () {
+            var open = document.fullscreenElement === box;
+            show(screen, open ? 'minimize' : 'maximize', text(open ? 'videoFullscreenExit' : 'videoFullscreen'));
+        });
+
+        if (video.error) { fail(); } else { video.addEventListener('error', fail); }
+    });
 
     /* ── Table of contents and last page read ────────────────────────────────── */
     (function followReading() {
@@ -1212,7 +1474,7 @@
             if (e.key === 'Escape') { closeSidebar(); return; }
 
             if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (single && !single.checked) || document.querySelector('dialog[open]')
-                || e.target.closest('input, select, textarea, video, audio, [contenteditable], [role="tablist"], [role="region"], [data-manual-menu][open], .manual-sidebar[data-open]')) { return; }
+                || e.target.closest('input, select, textarea, .manual-video, video, audio, [contenteditable], [role="tablist"], [role="region"], [data-manual-menu][open], .manual-sidebar[data-open]')) { return; }
 
             if (e.key === '/' && openSearch) {
                 e.preventDefault();

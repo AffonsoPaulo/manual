@@ -138,7 +138,7 @@ Paste the video's address, straight from the browser's address bar:
 ![How to issue an invoice](https://www.youtube.com/watch?v=…)
 ```
 
-To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube videos are loaded from its cookie-free address.
+To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube videos are loaded from its cookie-free address. YouTube and Vimeo videos keep the player of their own site.
 
 [!NOTE]
 If your app sets a *Content Security Policy*, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
@@ -147,6 +147,29 @@ If your app sets a *Content Security Policy*, allow `https://www.youtube-nocooki
 ### Videos from other places
 
 The full address of a video file on another site works too, and so does the path to a file in your app's `public` folder, such as `/videos/issue.mp4`. Large videos are better kept out of your repository, in one of those places or on YouTube or Vimeo.
+
+### Video controls
+
+The player follows your manual's colors and comes with every control. To hide one, take it out of the `video_controls` list in `config/manual.php`. This, for example, leaves out download and picture-in-picture:
+
+```php
+'video_controls' => ['skip', 'volume', 'speed', 'fullscreen'],
+```
+
+| Value | Control |
+|---|---|
+| `'skip'` | Buttons that go back and forward 5 seconds. The arrow keys do the same, and still work without them |
+| `'volume'` | Sound and volume |
+| `'speed'` | Speed, under the gear |
+| `'download'` | Download the video, under the gear |
+| `'pip'` | Picture-in-picture, under the gear: the video keeps playing in a small window on top of the others. Only shown in browsers that support it |
+| `'fullscreen'` | Full screen |
+
+An empty list leaves only *play* and the timeline. The list doesn't apply to YouTube and Vimeo videos.
+
+[!NOTE]
+Hiding the download doesn't protect the video: anyone who can watch it can also save the file from the browser.
+[/NOTE]
 
 ## Supported formats
 

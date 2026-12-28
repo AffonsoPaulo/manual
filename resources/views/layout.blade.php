@@ -13,7 +13,7 @@
 
     @include('manual::partials.topbar')
 
-    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}" data-manual-home="{{ route('manual.document') }}" data-manual-texts="{{ json_encode(ManualText::forScript()) }}">
+    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}" data-manual-home="{{ route('manual.document') }}" data-video-controls="{{ implode(' ', ManualDisplay::videoControls()) }}" data-manual-texts="{{ json_encode(ManualText::forScript()) }}">
         @include('manual::partials.sidebar')
 
         @if (ManualDisplay::header() === 'split')
@@ -46,7 +46,7 @@
     @includeWhen($searchEndpoint, 'manual::partials.search')
     @include('manual::partials.shortcuts')
     <template data-manual-icons>
-        @foreach (['arrow-up', 'check', 'chevron-down', 'copy', 'file-text', 'hash', 'house', 'wrap-text', 'x'] as $icon)
+        @foreach (['arrow-up', 'check', 'chevron-down', 'copy', 'download', 'file-text', 'hash', 'house', 'maximize', 'minimize', 'pause', 'picture-in-picture-2', 'play', 'rotate-ccw', 'rotate-cw', 'settings', 'volume-2', 'volume-x', 'wrap-text', 'x'] as $icon)
         {!! ManualIcon::svg($icon, 'manual-icon manual-icon-' . $icon) !!}
         @endforeach
     </template>

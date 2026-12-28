@@ -1109,6 +1109,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.theme.logo', '@media/logo.svg');
         config()->set('manual.theme.tokens', ['acent' => '#000', '--font' => 'x', 'minha-cor' => '#111', 'accent-2' => '#222']);
         config()->set('manual.page_actions', ['copy']);
+        config()->set('manual.video_controls', ['speed', 'loop']);
         config()->set('manual.social', ['mastodon' => 'https://x.test', 'github' => 'https://github.com/x']);
 
         $this->assertSame([
@@ -1116,6 +1117,7 @@ final class WritingTest extends TestCase {
             '"bars" does not exist in "header". Use split, bar.',
             '"black" does not exist in "theme.mode". Use auto, light, dark.',
             '"copy" does not exist in "page_actions". Use markdown, link, edit.',
+            '"loop" does not exist in "video_controls". Use skip, volume, speed, download, pip, fullscreen.',
             '"acent" does nothing in "theme.tokens". Did you mean "accent"?',
             '"--font" does nothing in "theme.tokens". Write the name in lower case and without the dashes at the start.',
             '"mastodon" does not appear in "social". Use github, linkedin, instagram, x, youtube, facebook, or a list with "label", "url" and "icon".',

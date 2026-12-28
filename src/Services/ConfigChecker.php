@@ -72,9 +72,11 @@ final class ConfigChecker {
             }
         }
 
-        foreach ((array) $this->config->get('manual.page_actions', []) as $action) {
-            if (! in_array($action, FrontMatterParser::PAGE_ACTIONS, strict: true)) {
-                $warnings[] = sprintf('%s does not exist in "page_actions". Use %s.', $this->written($action), implode(', ', FrontMatterParser::PAGE_ACTIONS));
+        foreach (['page_actions' => FrontMatterParser::PAGE_ACTIONS, 'video_controls' => ManualDisplay::VIDEO_CONTROLS] as $name => $accepted) {
+            foreach ((array) $this->config->get('manual.' . $name, []) as $value) {
+                if (! in_array($value, $accepted, strict: true)) {
+                    $warnings[] = sprintf('%s does not exist in "%s". Use %s.', $this->written($value), $name, implode(', ', $accepted));
+                }
             }
         }
 

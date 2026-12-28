@@ -17,6 +17,9 @@ final class ManualDisplay {
         'table_overflow' => ['scroll', 'wide'],
     ];
 
+    /** Of the video player, besides play and the line of time. */
+    public const array VIDEO_CONTROLS = ['skip', 'volume', 'speed', 'download', 'pip', 'fullscreen'];
+
     /** Network => name and icon. */
     public const array NETWORKS = [
         'github' => ['GitHub', 'github'],
@@ -29,6 +32,13 @@ final class ManualDisplay {
 
     public static function header(): string {
         return self::option('header');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function videoControls(): array {
+        return array_values(array_intersect(self::VIDEO_CONTROLS, (array) config('manual.video_controls', self::VIDEO_CONTROLS)));
     }
 
     /**

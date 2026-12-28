@@ -138,7 +138,7 @@ Cole o endereço do vídeo, o mesmo da barra do navegador:
 ![Como emitir uma nota](https://www.youtube.com/watch?v=…)
 ```
 
-Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
+Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Os vídeos do YouTube são carregados pelo endereço sem cookies. Tanto nele quanto no Vimeo, o player é o do próprio site.
 
 [!NOTE]
 Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
@@ -147,6 +147,29 @@ Se a sua aplicação define uma *Content Security Policy*, libere `https://www.y
 ### Vídeos de outros lugares
 
 Também funcionam o endereço completo de um arquivo de vídeo em outro site e o caminho de um arquivo da pasta `public` da aplicação, como `/videos/emitir.mp4`. Vídeos grandes ficam melhor fora do repositório, em um desses lugares ou no YouTube e no Vimeo.
+
+### Controles do vídeo
+
+O player segue as cores do manual e vem com todos os controles. Para esconder algum, tire-o da lista `video_controls`, no `config/manual.php`. Assim, por exemplo, ficam de fora o download e o picture-in-picture:
+
+```php
+'video_controls' => ['skip', 'volume', 'speed', 'fullscreen'],
+```
+
+| Valor | Controle |
+|---|---|
+| `'skip'` | Botões que voltam e avançam 5 segundos. As setas do teclado fazem o mesmo e continuam funcionando sem eles |
+| `'volume'` | Som e volume |
+| `'speed'` | Velocidade, na engrenagem |
+| `'download'` | Baixar o vídeo, na engrenagem |
+| `'pip'` | Picture-in-picture, na engrenagem: o vídeo continua em uma janela pequena, sobre as outras. Só aparece nos navegadores que têm esse recurso |
+| `'fullscreen'` | Tela cheia |
+
+Com uma lista vazia, ficam só o *play* e a linha do tempo. A lista não vale para vídeos do YouTube e do Vimeo.
+
+[!NOTE]
+Esconder o download não protege o vídeo: quem consegue assistir também consegue salvar o arquivo pelo navegador.
+[/NOTE]
 
 ## Formatos aceitos
 

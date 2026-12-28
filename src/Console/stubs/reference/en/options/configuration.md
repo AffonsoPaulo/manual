@@ -57,6 +57,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 | `social` | `'network' => 'URL'` or `['label' => …, 'icon' => …, 'url' => …]` | `[]` | [Social links](../style/layout.md#social-links) |
 | `social_position` | `'end'` or `'search'` | `'end'` | [Position of the social links](../style/layout.md#social-links) |
 | `page_actions` | List with `'markdown'`, `'link'` and `'edit'` | All three | [Page buttons](../style/layout.md#page-buttons) |
+| `video_controls` | List with `'skip'`, `'volume'`, `'speed'`, `'download'`, `'pip'` and `'fullscreen'` | All of them | [Video controls](../write/images.md#video-controls) |
 | `edit_url` | URL with `{path}`, or `null` | `MANUAL_EDIT_URL` | ["Edit this page" button](../connect/links.md#edit-this-page-button) |
 | `editor` | Name of an editor, an address with `{file}` and `{line}`, or `null` | `MANUAL_EDITOR` | [Open a warning in your editor](commands.md#open-a-warning-in-your-editor) |
 | `view` | Name of a view | `'manual::page'` | [Page view](../style/screens.md#use-your-own-view) |

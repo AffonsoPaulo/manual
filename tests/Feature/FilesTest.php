@@ -190,6 +190,17 @@ final class FilesTest extends TestCase {
         $this->artisan('manual:build')->doesntExpectOutputToContain('no light version')->assertSuccessful();
     }
 
+    public function test_the_controls_of_the_videos_can_be_chosen(): void {
+        $this->writeDoc('index.md', '# A');
+        $this->get('/manual')->assertSee('data-video-controls="skip volume speed download pip fullscreen"', false);
+
+        config()->set('manual.video_controls', ['fullscreen', 'speed', 'loop']);
+        $this->get('/manual')->assertSee('data-video-controls="speed fullscreen"', false);
+
+        config()->set('manual.video_controls', []);
+        $this->get('/manual')->assertSee('data-video-controls=""', false);
+    }
+
     public function test_the_old_name_of_the_folder_has_a_warning(): void {
         $this->writeDoc('_media/a.png', 'x');
         $this->writeDoc('a.md', "![A](@image/a.png)\n\n[B](@images/b%20c.png)");

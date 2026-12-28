@@ -58,6 +58,10 @@ return [
     // A page can have its own list, as "page_actions: [link]". An empty list hides them all.
     'page_actions' => ['markdown', 'link', 'edit'],
 
+    // Controls of the video player, besides play and the line of time. Take out the ones you do not want: 'skip' goes
+    // back and forward five seconds, and 'pip' is picture in picture. Players of YouTube and Vimeo do not change.
+    'video_controls' => ['skip', 'volume', 'speed', 'download', 'pip', 'fullscreen'],
+
     // Adds an "edit this page" button, e.g. 'https://github.com/you/app/edit/main/docs/manual/{path}'.
     // {path} is the path of the file inside source_path.
     'edit_url' => env('MANUAL_EDIT_URL'),
