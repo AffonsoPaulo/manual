@@ -29,6 +29,13 @@ final class MakeDocCommandTest extends TestCase {
         $this->artisan('manual:make guia -s um -f')->assertSuccessful();
     }
 
+    public function test_a_space_may_come_before_the_value(): void {
+        $this->artisan('manual:make guia --title "Meu guia" --order 3')->assertSuccessful();
+
+        $this->assertStringContainsString('order: 3', $this->readDoc('guia.md'));
+        $this->assertStringContainsString('# Meu guia', $this->readDoc('guia.md'));
+    }
+
     public function test_it_creates_the_page_in_every_language(): void {
         config()->set('manual.languages', ['pt_BR', 'en', 'es']);
         $this->writeDoc('es/1.notas/2.emitir.md', "# Emitir\n");

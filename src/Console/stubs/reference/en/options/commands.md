@@ -22,7 +22,7 @@ Existing files are left alone. To restore the originals, use `--force`, which **
 php artisan manual:init --force
 ```
 
-To generate this documentation instead of the starter pages, use `--reference`.
+To generate this documentation instead of the starter pages, use `--reference`. The shortcuts are `-f` and `-r`.
 
 ## Create a page
 
@@ -35,10 +35,10 @@ Whatever comes before the last slash is the folder, and the rest is the title. T
 You can add [page settings](../write/page-settings.md) in the same command:
 
 ```bash
-php artisan manual:make "invoices/Issue an invoice" --order=1 --key=invoices.issue --description="From the order to the invoice in your customer's inbox."
+php artisan manual:make "invoices/Issue an invoice" --order 1 --key invoices.issue --description "From the order to the invoice in your customer's inbox."
 ```
 
-Shortcuts make the same command shorter. After a shortcut, the value comes after a space instead of `=`:
+Shortcuts make the same command shorter:
 
 ```bash
 php artisan manual:make "invoices/Issue an invoice" -o 1 -k invoices.issue -d "From the order to the invoice in your customer's inbox."
@@ -48,15 +48,15 @@ These are the available options:
 
 | Option | Shortcut | What it does | Example |
 |---|---|---|---|
-| `--title=` | `-t` | Uses a title other than the name you typed | `--title="Issue"` |
-| `--description=` | `-d` | Sets the [description](../write/page-settings.md#description) | `--description="From order to invoice."` |
-| `--order=` | `-o` | Sets the [position in the menu](../write/page-settings.md#position-in-the-menu) | `--order=1` |
-| `--slug=` | `-s` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug=new` |
-| `--url=` | `-u` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url). Can't be combined with `--slug` | `--url=help/invoices` |
-| `--key=` | `-k` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key=invoices.issue` |
+| `--title` | `-t` | Uses a title other than the name you typed | `--title "Issue"` |
+| `--description` | `-d` | Sets the [description](../write/page-settings.md#description) | `--description "From order to invoice."` |
+| `--order` | `-o` | Sets the [position in the menu](../write/page-settings.md#position-in-the-menu) | `--order 1` |
+| `--slug` | `-s` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug new` |
+| `--url` | `-u` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url). Can't be combined with `--slug` | `--url help/invoices` |
+| `--key` | `-k` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key invoices.issue` |
 | `--draft` | `-D` | Creates the page as a [draft](../write/page-settings.md#drafts) | `--draft` |
 | `--hidden` | `-H` | [Hides the page](../write/page-settings.md#hide-a-page) | `--hidden` |
-| `--language=` | `-l` | Picks one of your [`languages`](../organize/languages.md). `all` creates the page in every one. Without this option, your app's language is used | `--language=all` |
+| `--language` | `-l` | Picks one of your [`languages`](../organize/languages.md). `all` creates the page in every one. Without this option, your app's language is used | `--language all` |
 | `--force` | `-f` | Overwrites the page if it already exists | `--force` |
 
 If your pages always have the same structure, [change the template](../style/screens.md#change-the-template-for-new-pages).
@@ -87,7 +87,7 @@ Everything else is only a warning, because the page still opens. Each one names 
 
 While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write, except the one about the text of a new page.
 
-To make the command fail on warnings too, use `--strict`:
+To make the command fail on warnings too, use `--strict` or `-s`:
 
 ```bash
 php artisan manual:build --strict

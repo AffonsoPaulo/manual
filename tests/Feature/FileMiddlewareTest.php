@@ -95,6 +95,10 @@ final class FileMiddlewareTest extends TestCase {
         return [
             'invalid YAML' => ["---\nmiddleware: [auth\n---\n"],
             'no closing line' => ["---\nmiddleware: auth\n"],
+            'files without the closing line' => ["---\nfiles:\n  a.csv: auth\n"],
+            'files without the lines' => ["files:\n  a.csv: auth\n"],
+            'files after the settings' => ["---\nmiddleware: auth\n---\nfiles:\n  a.csv: can:contratos\n"],
+            'text' => ["# Financeiro\n"],
             'without value' => ["---\nfiles:\n  a.csv:\n---\n"],
             'list' => ["---\nfiles:\n  - a.csv\n---\n"],
             'another folder' => ["---\nfiles:\n  x/a.csv: auth\n---\n"],

@@ -22,7 +22,7 @@ Arquivos existentes são preservados. Para restaurar os originais, use `--force`
 php artisan manual:init --force
 ```
 
-Para gerar esta documentação em vez das páginas iniciais, use `--reference`.
+Para gerar esta documentação em vez das páginas iniciais, use `--reference`. Os atalhos são `-f` e `-r`.
 
 ## Criar uma página
 
@@ -35,10 +35,10 @@ O que vem antes da última barra é a pasta, e o restante é o título. O comand
 Você pode definir as [configurações da página](../write/page-settings.md) no mesmo comando:
 
 ```bash
-php artisan manual:make "notas/Emitir uma nota" --order=1 --key=notas.emitir --description="Do pedido até a nota chegar ao e-mail do cliente."
+php artisan manual:make "notas/Emitir uma nota" --order 1 --key notas.emitir --description "Do pedido até a nota chegar ao e-mail do cliente."
 ```
 
-Com os atalhos, o mesmo comando fica menor. Depois de um atalho, o valor vem com um espaço no lugar do `=`:
+Com os atalhos, o mesmo comando fica menor:
 
 ```bash
 php artisan manual:make "notas/Emitir uma nota" -o 1 -k notas.emitir -d "Do pedido até a nota chegar ao e-mail do cliente."
@@ -48,15 +48,15 @@ Opções disponíveis:
 
 | Opção | Atalho | O que faz | Exemplo |
 |---|---|---|---|
-| `--title=` | `-t` | Usa um título diferente do nome informado | `--title="Emitir"` |
-| `--description=` | `-d` | Define a [descrição](../write/page-settings.md#descrição) | `--description="Do pedido à nota."` |
-| `--order=` | `-o` | Define a [posição no menu](../write/page-settings.md#posição-no-menu) | `--order=1` |
-| `--slug=` | `-s` | Altera a [parte final da URL](../organize/addresses.md#encurtar-a-url) | `--slug=nova` |
-| `--url=` | `-u` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url). Não pode ser usada com `--slug` | `--url=ajuda/notas` |
-| `--key=` | `-k` | Define um [identificador fixo](../write/page-settings.md#identificador-fixo) | `--key=notas.emitir` |
+| `--title` | `-t` | Usa um título diferente do nome informado | `--title "Emitir"` |
+| `--description` | `-d` | Define a [descrição](../write/page-settings.md#descrição) | `--description "Do pedido à nota."` |
+| `--order` | `-o` | Define a [posição no menu](../write/page-settings.md#posição-no-menu) | `--order 1` |
+| `--slug` | `-s` | Altera a [parte final da URL](../organize/addresses.md#encurtar-a-url) | `--slug nova` |
+| `--url` | `-u` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url). Não pode ser usada com `--slug` | `--url ajuda/notas` |
+| `--key` | `-k` | Define um [identificador fixo](../write/page-settings.md#identificador-fixo) | `--key notas.emitir` |
 | `--draft` | `-D` | Cria a página como [rascunho](../write/page-settings.md#rascunho) | `--draft` |
 | `--hidden` | `-H` | [Oculta a página](../write/page-settings.md#ocultar-uma-página) | `--hidden` |
-| `--language=` | `-l` | Escolhe um dos idiomas de [`languages`](../organize/languages.md). Com `all`, cria a página em todos. Sem a opção, usa o da aplicação | `--language=all` |
+| `--language` | `-l` | Escolhe um dos idiomas de [`languages`](../organize/languages.md). Com `all`, cria a página em todos. Sem a opção, usa o da aplicação | `--language all` |
 | `--force` | `-f` | Sobrescreve a página, se ela já existir | `--force` |
 
 Se as suas páginas seguem sempre a mesma estrutura, [altere o modelo](../style/screens.md#alterar-o-modelo-das-novas-páginas).
@@ -87,7 +87,7 @@ Os demais geram apenas avisos, porque a página continua abrindo. Cada um diz o 
 
 Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve, menos o do texto de página nova.
 
-Para que os avisos também façam o comando falhar, use `--strict`:
+Para que os avisos também façam o comando falhar, use `--strict` ou `-s`:
 
 ```bash
 php artisan manual:build --strict

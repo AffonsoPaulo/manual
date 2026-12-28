@@ -160,7 +160,7 @@ As opções são `markdown`, `link` e `edit`. Para não mostrar nenhum, use `[]`
 O comando `manual:make` aceita os campos mais comuns como opções, e você não precisa decorar a sintaxe:
 
 ```bash
-php artisan manual:make "notas/Emitir uma nota" --order=1 --description="Do pedido até a nota chegar ao e-mail do cliente."
+php artisan manual:make "notas/Emitir uma nota" --order 1 --description "Do pedido até a nota chegar ao e-mail do cliente."
 ```
 
 Veja a lista completa em [Comandos](../options/commands.md#criar-uma-página).

@@ -534,6 +534,7 @@
         });
 
         var entry = {
+            group: group,
             names: names,
             panels: panels,
             show: function (position) {
@@ -559,12 +560,18 @@
             var top = group.getBoundingClientRect().top;
             var name = names[position];
             var height = group.offsetHeight;
+            var below = [];
             settle(group);
 
             tabGroups.forEach(function (other) {
                 var same = other === entry ? position : other.names.indexOf(name);
                 if (same === -1) { return; }
                 var before = other.panels.findIndex(function (panel) { return !panel.hidden; });
+                /* The ones above only make this one move. */
+                if (other.group !== group && group.compareDocumentPosition(other.group) === Node.DOCUMENT_POSITION_FOLLOWING) {
+                    settle(other.group);
+                    below.push([other.group, other.group.offsetHeight]);
+                }
                 other.show(same);
                 if (before !== same && !still()) { other.enter(same, before < same ? 1 : -1); }
             });
@@ -572,7 +579,9 @@
             fitBlocks(true);
             /* Groups above may have changed height. This one stays under the pointer. */
             window.scrollBy({ top: group.getBoundingClientRect().top - top, behavior: 'instant' });
-            if (!still() && group.offsetHeight !== height) { resize(group, height, group.offsetHeight); }
+            below.concat([[group, height]]).forEach(function (item) {
+                if (!still() && item[0].offsetHeight !== item[1]) { resize(item[0], item[1], item[0].offsetHeight); }
+            });
             if (focus) { tabs[position].focus({ preventScroll: true }); }
         }
 

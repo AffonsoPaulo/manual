@@ -44,13 +44,13 @@ Copy `en/getting-started.md` to `es/getting-started.md` and translate the text. 
 If you'd rather start from an empty page, repeat the path and give the translated title. The command copies from the original what has to stay the same, such as the `slug`, the `key` and the icon:
 
 ```bash
-php artisan manual:make getting-started --language=es --title="Primeros pasos"
+php artisan manual:make getting-started --language es --title "Primeros pasos"
 ```
 
 To create a new page in every language at once, use `all`. Languages that already have the page keep theirs:
 
 ```bash
-php artisan manual:make invoices/issue --language=all
+php artisan manual:make invoices/issue --language all
 ```
 
 Open `/manual/getting-started`. There's now a language menu at the top, next to the theme button. Choose *Español*: the content changes and the URL stays the same.
@@ -72,7 +72,7 @@ Not translated to "es": en/customers/add-a-customer.md
 ```
 
 [!TIP]
-Starting from scratch? Set `languages` before you run `manual:init`, and the first pages will be created in each language's folder. After that, use `manual:make "Getting started" --language=en` to choose the language of a new page.
+Starting from scratch? Set `languages` before you run `manual:init`, and the first pages will be created in each language's folder. After that, use `manual:make "Getting started" --language en` to choose the language of a new page.
 [/TIP]
 
 ## Publish before everything is translated

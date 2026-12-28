@@ -112,7 +112,7 @@ If a line doesn't fit, the block gets a scroll bar and a button that turns on li
 
 ````md
 ```bash wrap
-php artisan manual:make "invoices/Issue an invoice" --order=1 --description="From the order to the invoice in your customer's inbox." --key=invoices.issue
+php artisan manual:make "invoices/Issue an invoice" --order 1 --description "From the order to the invoice in your customer's inbox." --key invoices.issue
 ```
 ````
 

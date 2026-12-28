@@ -112,7 +112,7 @@ Se uma linha não couber no bloco, aparecem uma barra de rolagem e um botão par
 
 ````md
 ```bash wrap
-php artisan manual:make "notas/Emitir uma nota" --order=1 --description="Do pedido até a nota chegar ao e-mail do cliente." --key=notas.emitir
+php artisan manual:make "notas/Emitir uma nota" --order 1 --description "Do pedido até a nota chegar ao e-mail do cliente." --key notas.emitir
 ```
 ````
 

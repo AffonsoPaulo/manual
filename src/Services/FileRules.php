@@ -219,8 +219,14 @@ final class FileRules {
             throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $name));
         }
 
-        $settings = $this->parser->parse(preg_replace('/\A\xEF\xBB\xBF/', '', $contents) ?? $contents, $name)->attributes;
-        $unknown = array_diff(array_keys($settings), ['middleware', 'files', 'title', 'description']);
+        $parsed = $this->parser->parse(preg_replace('/\A\xEF\xBB\xBF/', '', $contents) ?? $contents, $name);
+        $settings = $parsed->attributes;
+        $unknown = array_diff(array_keys($settings), ['middleware', 'files']);
+
+        // It is not a page. What is left as text may be a rule, as when the last "---" is missing.
+        if (trim($parsed->body) !== '') {
+            throw new InvalidFrontMatterException(sprintf('"%s" must have only the settings, between two "---" lines.', $name));
+        }
 
         // Ignoring one, such as "file", would leave open what was meant to be restricted.
         if ($unknown !== []) {

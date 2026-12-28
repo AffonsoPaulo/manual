@@ -160,7 +160,7 @@ The options are `markdown`, `link` and `edit`. Use `[]` to hide them all. To cha
 `manual:make` accepts the most common fields as options, so you don't have to remember the syntax:
 
 ```bash
-php artisan manual:make "invoices/Issue an invoice" --order=1 --description="From the order to the invoice in your customer's inbox."
+php artisan manual:make "invoices/Issue an invoice" --order 1 --description "From the order to the invoice in your customer's inbox."
 ```
 
 The full list is in [Commands](../options/commands.md#create-a-page).
