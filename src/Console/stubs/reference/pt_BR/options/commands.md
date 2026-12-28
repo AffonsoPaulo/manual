@@ -46,7 +46,7 @@ Opções disponíveis:
 | `--description=` | Define a [descrição](../write/page-settings.md#descrição) | `--description="Do pedido à nota."` |
 | `--order=` | Define a [posição no menu](../write/page-settings.md#posição-no-menu) | `--order=1` |
 | `--slug=` | Altera a [parte final da URL](../organize/addresses.md#encurtar-a-url) | `--slug=nova` |
-| `--url=` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url) | `--url=ajuda/notas` |
+| `--url=` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url). Não pode ser usada com `--slug` | `--url=ajuda/notas` |
 | `--key=` | Define um [identificador fixo](../write/page-settings.md#identificador-fixo) | `--key=notas.emitir` |
 | `--draft` | Cria a página como [rascunho](../write/page-settings.md#rascunho) | `--draft` |
 | `--hidden` | [Oculta a página](../write/page-settings.md#ocultar-uma-página) | `--hidden` |
@@ -73,6 +73,7 @@ Os problemas que tiram uma página do ar fazem o comando falhar, com código de 
 Os demais geram apenas avisos, porque a página continua abrindo:
 
 - links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
+- links e imagens com espaços no endereço, que aparecem como texto;
 - imagens e [arquivos para baixar](../write/links.md#arquivos-para-baixar) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
 - [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e vídeos sem uma `url` válida ou sem `title`;

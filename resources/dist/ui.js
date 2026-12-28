@@ -91,6 +91,7 @@
         var done = false;
 
         field.value = value;
+        field.style.whiteSpace = 'pre'; /* Otherwise some browsers join the lines. */
         field.focus({ preventScroll: true });
         field.select();
         try { done = document.execCommand('copy'); } catch (e) { /* The message says what to do. */ }

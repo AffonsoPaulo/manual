@@ -18,7 +18,7 @@ Em `config/manual.php`, adicione o middleware `auth`:
 'middleware' => ['web', 'auth'],
 ```
 
-Para testar, abra o manual em uma janela anônima: você será redirecionado para a tela de login. Mantenha o `web` em primeiro lugar, porque é ele que inicia a sessão.
+Para testar, abra o manual em uma janela anônima: você será redirecionado para a tela de login. Mantenha o `web` em primeiro lugar, porque é ele que inicia a sessão. A aplicação também precisa ter uma rota chamada `login`, para onde o `auth` leva o visitante.
 
 ## Restringir uma seção
 

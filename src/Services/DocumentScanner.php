@@ -649,7 +649,7 @@ final class DocumentScanner {
             return true;
         }
 
-        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.images.extensions'));
+        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.images.extensions', ImageLocator::EXTENSIONS));
 
         return (bool) $this->config->get('manual.images.enabled', true)
             && str_starts_with($routePath, $this->pathResolver->imagesFolder() . '/')

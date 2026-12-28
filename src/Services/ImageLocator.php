@@ -11,7 +11,7 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
  * Finds the images that may be served. The image route and "manual:build" share these rules.
  */
 final class ImageLocator {
-    private const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'];
+    public const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'];
 
     public function __construct(
         private readonly ConfigRepository $config,
@@ -84,22 +84,10 @@ final class ImageLocator {
     }
 
     /**
-     * What a cached page knows about the images: which ones exist, and the size of those with a dark version.
+     * A cached page knows which images exist and the size of some of them.
      */
     public function signature(): string {
-        $names = $this->folders->names($this->paths->imagesFolder());
-        $versions = [];
-
-        // Reading the date of every image takes time, and only these have their size in the page.
-        foreach ($names as $root => $files) {
-            foreach (preg_grep('/\.dark\.[^.\/]+$/i', $files) ?: [] as $dark) {
-                foreach ([$dark, (string) preg_replace('/\.dark(\.[^.\/]+)$/i', '$1', $dark)] as $name) {
-                    $versions[] = [@filemtime($root . '/' . $name), @filesize($root . '/' . $name)];
-                }
-            }
-        }
-
-        return sha1((string) json_encode([$names, $versions], JSON_INVALID_UTF8_SUBSTITUTE));
+        return $this->folders->signature($this->paths->imagesFolder());
     }
 
     /**

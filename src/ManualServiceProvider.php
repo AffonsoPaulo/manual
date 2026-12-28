@@ -18,6 +18,7 @@ use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
 use ServeraCloud\Manual\Services\ContentMetadataExtractor;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FrontMatterParser;
+use ServeraCloud\Manual\Services\ImageLocator;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
@@ -101,7 +102,7 @@ final class ManualServiceProvider extends ServiceProvider {
         // Not make(): the shared instance would keep the configuration of the boot for every request of Octane.
         $paths = $this->app->build(ManualPathResolver::class);
         $filesConstraint = (bool) config('manual.files.enabled', true) ? preg_quote($paths->filesFolder(), '#') . '/.+' : null;
-        $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']);
+        $imagesExtensions = (array) config('manual.images.extensions', ImageLocator::EXTENSIONS);
 
         $imageConstraint = preg_quote($paths->imagesFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
 

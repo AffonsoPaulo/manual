@@ -57,6 +57,7 @@ Estes são os arquivos disponíveis:
 | `partials/toc.blade.php`, `partials/page-actions.blade.php` | O sumário e os botões da página |
 | `partials/pagination.blade.php` | Os botões *Anterior* e *Próxima* |
 | `partials/children.blade.php` | Os cartões das páginas de uma seção |
+| `partials/cards.blade.php` | Cada cartão, em todas as páginas que têm cartões |
 | `partials/problems.blade.php` | Os avisos no topo da página, exibidos com `APP_DEBUG` ativo |
 | `partials/footer.blade.php` | Nada. É o espaço do seu rodapé |
 | `blocks/` | Uma view para cada [bloco](../write/blocks.md#criar-um-bloco), como `blocks/hero.blade.php` |

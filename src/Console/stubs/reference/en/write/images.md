@@ -117,7 +117,7 @@ You can use `#dark=` with `@image/` too, when the dark version has a different n
 
 You can use `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico` files. To allow fewer formats, change the [list of extensions](../options/configuration.md#images).
 
-Only files in the `_images` folder are served. The rest of the manual folder is never exposed. Images from other sites (`https://…`), absolute paths (`/logo.png`) and `data:` URLs are left exactly as you wrote them.
+Only files in the `_images` and [`_files`](links.md#files-to-download) folders are served. The rest of the manual folder is never exposed. Images from other sites (`https://…`), absolute paths (`/logo.png`) and `data:` URLs are left exactly as you wrote them.
 
 Images follow the same access rules as pages, so if your manual is restricted, they are too. Before serving a file, the package checks that it really is inside the images folder, even when symbolic links are involved, and that it really is an image. SVG files opened directly are downloaded instead of displayed, because they can contain scripts.
 

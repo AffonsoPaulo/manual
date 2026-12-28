@@ -227,7 +227,7 @@ Without `layout: home`, `index.md` looks like any other page.
 | `[!CARDS]` | A card for each link in the list | `columns`, `icons`, `descriptions` |
 | `[!CARDS from=sections]` | A card for each section | Same as `[!CARDS]`, plus `only` and `except` |
 | `[!CARDS from=pages]` | A card for each page in the same section | Same as `[!CARDS]` |
-| `[!CARDS from=recent]` | The pages with the latest `updated` dates | Same as `[!CARDS]`, plus `limit` |
+| `[!CARDS from=recent]` | The pages with the latest `updated` dates, or `published` without one. Shows 3 unless you set a `limit` | Same as `[!CARDS]`, plus `limit` |
 | `[!CONTINUE]` | The last page the reader opened | `title`, `icons`, `descriptions` |
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Callouts](markdown.md#callouts) | `title` |
 | `[!DETAILS]` | A title that [opens and closes](#collapsible-answers) its content | `title` |
@@ -248,4 +248,4 @@ You can add your own blocks with a Blade view. For a `[!CONTACT]` block, create 
 </div>
 ```
 
-To change one of the built-in blocks, create a file with its name, such as `cards.blade.php`. After editing a block's view, run [`manual:clear`](../publish/cache.md#when-to-clear-the-cache).
+To change one of the built-in blocks, create a file with its name, such as `cards.blade.php`. After creating or editing a block's view, run [`manual:clear`](../publish/cache.md#when-to-clear-the-cache).

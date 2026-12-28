@@ -71,7 +71,7 @@ On any page, link to them with `@file/`:
 Fill in the [import template](@file/import-template.xlsx) and upload it on the customers screen.
 ```
 
-PDFs, images, audio and videos open in the browser, and everything else is downloaded. Any type of file works, so only put things in this folder that readers are allowed to have. The people who can see your [images](../connect/access.md) are the ones who can download them.
+PDFs, images (except SVG), audio and videos open in the browser, and everything else is downloaded. Any type of file works, so only put things in this folder that readers are allowed to have. The people who can see your [images](../connect/access.md) are the ones who can download them.
 
 ## Links that don't depend on the file path
 

@@ -46,7 +46,7 @@ These are the available options:
 | `--description=` | Sets the [description](../write/page-settings.md#description) | `--description="From order to invoice."` |
 | `--order=` | Sets the [position in the menu](../write/page-settings.md#position-in-the-menu) | `--order=1` |
 | `--slug=` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug=new` |
-| `--url=` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url) | `--url=help/invoices` |
+| `--url=` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url). Can't be combined with `--slug` | `--url=help/invoices` |
 | `--key=` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key=invoices.issue` |
 | `--draft` | Creates the page as a [draft](../write/page-settings.md#drafts) | `--draft` |
 | `--hidden` | [Hides the page](../write/page-settings.md#hide-a-page) | `--hidden` |
@@ -73,6 +73,7 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 Everything else is only a warning, because the page still opens:
 
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
+- links and images with spaces in the address, which appear as text;
 - images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
 - [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and videos without a valid `url` or a `title`;

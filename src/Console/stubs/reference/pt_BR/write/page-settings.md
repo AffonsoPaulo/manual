@@ -181,10 +181,12 @@ Confira também se:
 - `middleware` está em minúsculas e tem um valor;
 - `slug`, `url` e `key` não estão vazios;
 - `slug` não tem `/`. Para trocar o caminho todo, use `url`;
+- `url` é só o caminho, como `ajuda/notas`, e não `https://…`;
+- datas e números decimais em `redirect_from` estão entre aspas;
 - os arquivos usados em `[!INCLUDE]` existem;
 - o arquivo tem menos de 1 MB e não é um link simbólico para fora da pasta do manual.
 
-Um nome errado, como `titel` no lugar de `title`, não derruba a página, mas o campo não tem efeito. Nesse caso, com `APP_DEBUG` ativo, um aviso no topo da página mostra o nome certo.
+Um nome errado, como `titel` no lugar de `title`, não derruba a página, mas o campo não tem efeito. Nesse caso, com `APP_DEBUG` ativo, um aviso no topo da página mostra o nome certo. A exceção é `middleware`: escrito errado, ele derruba a página, para que ela nunca fique aberta por engano.
 
 ## Todos os campos
 

@@ -227,7 +227,7 @@ Sem `layout: home`, o `index.md` é exibido como uma página comum.
 | `[!CARDS]` | Cartões com os links da lista | `columns`, `icons`, `descriptions` |
 | `[!CARDS from=sections]` | Um cartão para cada seção | As de `[!CARDS]`, `only`, `except` |
 | `[!CARDS from=pages]` | Um cartão para cada página da mesma seção | As de `[!CARDS]` |
-| `[!CARDS from=recent]` | As páginas com a data `updated` mais recente | As de `[!CARDS]`, `limit` |
+| `[!CARDS from=recent]` | As páginas com a data `updated` mais recente, ou `published` na falta dela. Mostra 3, se você não definir `limit` | As de `[!CARDS]`, `limit` |
 | `[!CONTINUE]` | A última página que o leitor abriu | `title`, `icons`, `descriptions` |
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Avisos](markdown.md#avisos) | `title` |
 | `[!DETAILS]` | Um título que [abre e fecha](#respostas-que-abrem-e-fecham) o conteúdo | `title` |
@@ -248,4 +248,4 @@ Você pode criar os seus próprios blocos com uma view Blade. Para ter um bloco 
 </div>
 ```
 
-Para alterar um bloco do pacote, crie um arquivo com o nome dele, como `cards.blade.php`. Depois de editar a view de um bloco, rode [`manual:clear`](../publish/cache.md#quando-limpar-o-cache).
+Para alterar um bloco do pacote, crie um arquivo com o nome dele, como `cards.blade.php`. Depois de criar ou editar a view de um bloco, rode [`manual:clear`](../publish/cache.md#quando-limpar-o-cache).

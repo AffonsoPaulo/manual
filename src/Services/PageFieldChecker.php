@@ -52,7 +52,7 @@ final class PageFieldChecker {
         }
 
         // Only the settings at the start of the file are taken out of the text.
-        if (preg_match('/\A\s*---[ \t]*\n\s*[a-z][\w-]*[ \t]*:/i', $document->markdown) === 1) {
+        if (preg_match('/\A\s*---[ \t]*\n\s*(?:' . implode('|', FrontMatterParser::FIELDS) . ')[ \t]*:/', $document->markdown) === 1) {
             $warnings[] = 'the settings at the start of the page appear as text. Close them with a line that has only "---".';
         }
 

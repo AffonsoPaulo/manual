@@ -71,7 +71,7 @@ Em qualquer página, use `@file/`:
 Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx) e envie pela tela de clientes.
 ```
 
-PDFs, imagens, áudios e vídeos abrem no navegador, e os outros arquivos são baixados. Todos os tipos são aceitos, então deixe nessa pasta só o que o leitor pode ter. Quem pode baixar são as mesmas pessoas que podem ver as [imagens](../connect/access.md).
+PDFs, imagens (menos SVG), áudios e vídeos abrem no navegador, e os outros arquivos são baixados. Todos os tipos são aceitos, então deixe nessa pasta só o que o leitor pode ter. Quem pode baixar são as mesmas pessoas que podem ver as [imagens](../connect/access.md).
 
 ## Link que não depende do caminho do arquivo
 

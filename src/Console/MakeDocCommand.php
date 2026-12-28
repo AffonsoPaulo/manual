@@ -9,6 +9,7 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\ResolvedDocumentPath;
 use ServeraCloud\Manual\Exceptions\DocumentAlreadyExistsException;
+use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
 use ServeraCloud\Manual\Services\DocumentScanner;
@@ -47,17 +48,12 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             return self::FAILURE;
         }
 
-        if ($this->textOption('slug') !== null && $this->textOption('url') !== null) {
-            $this->error('Use --slug or --url, and not both: --url already is the whole address.');
-
-            return self::FAILURE;
-        }
-
         return ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner));
     }
 
     private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
+            $this->checkAddress();
             [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
             $target = $paths->resolveDocumentPath($this->inNumberedFolders($name, $paths->sourcePath()));
             $exists = $writer->exists($target->absolutePath);
@@ -82,6 +78,21 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $this->info(sprintf('Manual document %s: %s', $exists ? 'overwritten' : 'created', $target->absolutePath));
 
         return $this->reportUrl($scanner, $target);
+    }
+
+    /**
+     * Before the file exists, or the next try would need --force.
+     */
+    private function checkAddress(): void {
+        $url = $this->textOption('url');
+
+        if ($url !== null && $this->textOption('slug') !== null) {
+            throw new InvalidFrontMatterException('Use --slug or --url, and not both: --url already is the whole address.');
+        }
+
+        if ($url !== null && preg_match('~^https?://~i', $url) === 1) {
+            throw new InvalidFrontMatterException('The --url option must be only the path of the page, such as "help/invoices".');
+        }
     }
 
     /**

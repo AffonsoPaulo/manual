@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\ListBlock;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
@@ -90,8 +91,8 @@ final class BlockChecker {
             $text .= $child instanceof Text ? $child->getLiteral() : "\n";
         }
 
-        return preg_match('~\]\((?=[^()\n]* )((?:@(?:image|file)s?/[^()\n]+|[^()\n]+\.md))\)~i', $text, $matches) === 1
-            ? sprintf('the address has spaces, so the link appears as text. Write (<%s>).', $matches[1])
+        return preg_match('~\]\(((?=[^()\n"]*[^ ()\n"] +[^ ()\n"])(?:@(?:image|file)s?/[^()\n"]+?|[^()\n"]+?\.md(?:#[^ ()\n"]*)?))( +"[^"\n]*")?\)~i', $text, $matches) === 1
+            ? sprintf('the address has spaces, so the link appears as text. Write (<%s>%s).', $matches[1], $matches[2] ?? '')
             : null;
     }
 
@@ -327,7 +328,7 @@ final class BlockChecker {
             return '[!CARDS] is empty. Write an item for each card, such as "- [Title](page.md) Description", or use from=sections.';
         }
 
-        foreach ($block->children() as $child) {
+        foreach ($this->visibleChildren($block) as $child) {
             foreach ($child instanceof ListBlock ? $child->children() : [$child] as $item) {
                 if (! $child instanceof ListBlock || ! $this->hasLink($item)) {
                     return sprintf('"%s" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".', Str::limit(trim(StringContainerHelper::getChildText($item)), 40));
@@ -336,6 +337,16 @@ final class BlockChecker {
         }
 
         return null;
+    }
+
+    /**
+     * @return list<Node>  Without what the author hid in a comment.
+     */
+    private function visibleChildren(ManualBlock $block): array {
+        return array_values(array_filter(
+            [...$block->children()],
+            fn(Node $child): bool => ! $child instanceof HtmlBlock || ! str_starts_with(ltrim($child->getLiteral()), '<!--'),
+        ));
     }
 
     private function hasLink(Node $node): bool {
@@ -351,7 +362,7 @@ final class BlockChecker {
     private function tabsProblem(ManualBlock $block): ?string {
         $names = [];
 
-        foreach ($block->children() as $child) {
+        foreach ($this->visibleChildren($block) as $child) {
             if (! $child instanceof ManualBlock || $child->name !== 'tab') {
                 return 'everything between [!TABS] and [/TABS] must be inside a [!TAB title="…"] and its [/TAB].';
             }

@@ -331,7 +331,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/financas.md', "---\nurl: financeiro\n---\nSegredo");
 
-        foreach (["url: financeiro\nmiddleware: auth\n---\n[!INCLUDE file=nada.md]", "url: 'financeiro' # novo\nmiddleware: auth\norder: primeira\n---\nx", "slug: financeiro\nmiddleware: auth\ntitle: a: b\n---\nx", "url: financeiro\nmiddleware: auth\ntitle: a: b\n---\n```\nurl: outra\n```", "\"url\": financeiro\nniddlewere: auth\n---\nx", "url: financeiro\nmiddleware: auth\n\nurl: outra", "url: >\n  financeiro\nmiddleware: auth\norder: x\n---\nx", "{url: financeiro, middleware: auth, order: x}\n---\nx", "{url: financeiro, middleware: auth, order: x\n---\nx", "url: \"finan\\u0063eiro\"\nmiddleware: auth\norder: x\n---\nx"] as $settings) {
+        foreach (["url: financeiro\nmiddleware: auth\n---\n[!INCLUDE file=nada.md]", "url: 'financeiro' # novo\nmiddleware: auth\norder: primeira\n---\nx", "slug: financeiro\nmiddleware: auth\ntitle: a: b\n---\nx", "url: financeiro\nmiddleware: auth\ntitle: a: b\n---\n```\nurl: outra\n```", "\"url\": financeiro\nniddlewere: auth\n---\nx", "url: financeiro\nmiddleware: auth\n\nurl: outra", "url: >\n  financeiro\nmiddleware: auth\norder: x\n---\nx", "{url: financeiro, middleware: auth, order: x}\n---\nx", "{url: financeiro, middleware: auth, order: x\n---\nx", "url: \"finan\\u0063eiro\"\nmiddleware: auth\norder: x\n---\nx", "url:\n  financeiro\nmiddleware: auth\ntitle: [x\n---\nx", "url: >\n\n  financeiro\nmiddleware: auth\ntitle: [x\n---\nx"] as $settings) {
             $this->writeDoc('en/money.md', "---\n" . $settings);
             $response = $this->getJson('/manual/financeiro')->assertDontSee('Segredo');
             $this->assertContains($response->getStatusCode(), [401, 403, 500]);
@@ -405,7 +405,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('_files/f.png', 'x');
         $this->writeDoc('_files/modelo.md', '# M');
-        $this->writeDoc('pt_BR/index.md', "---\nautor: Eu\nmiddle_name: M\ncover: x.png\n---\n\\[!NOTE] como texto\n\n![f](@file/f.png) [m](@file/modelo.md) [e](https://x.test/a.xlsx) [r](/relatorio.pdf)\n\n[t]({{ doc_public('vendas') }})");
+        $this->writeDoc('pt_BR/index.md', "---\nautor: Eu\nmiddle_name: M\ncover: x.png\n---\n\\[!NOTE] como texto\n\n[!CARDS]\n<!-- - [Old](old.md) -->\n\n- [e](https://x.test)\n[/CARDS]\n\n![f](@file/f.png) [m](@file/modelo.md) [e](https://x.test/a.xlsx) [r](/relatorio.pdf)\n\n[t]({{ doc_public('vendas') }})");
         $this->writeDoc('pt_BR/vendas.md', "---\ndraft: true\n---\n# V");
         $this->writeDoc('en/sales.md', "---\nurl: vendas\n---\n# S");
 
@@ -447,6 +447,8 @@ final class WritingTest extends TestCase {
         yield 'unknown marker' => ['[!LINKTO] [B](b.md)', 'line 1: [!LINKTO] appears as text. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].'];
         yield 'icon without name' => ['[!ICON] [B](b.md)', 'line 1: [!ICON] needs a name, such as [!ICON github]. The names are in https://lucide.dev/icons.'];
         yield 'spaces in the address' => ['See [B](@file/my b.pdf) (a note.md)', 'line 1: the address has spaces, so the link appears as text. Write (<@file/my b.pdf>).'];
+        yield 'spaces and caption' => ['![B](@image/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@image/my b.png> "My caption").'];
+        yield 'spaces and section' => ['[B](my b.md#top)', 'line 1: the address has spaces, so the link appears as text. Write (<my b.md#top>).'];
         yield 'slug and url' => ["---\nslug: a\nurl: c\n---\n# A", '"slug" does nothing together with "url", which already is the whole address.'];
         yield 'settings without end' => ["---\ntitle: A\n\ntext", 'the settings at the start of the page appear as text. Close them with a line that has only "---".'];
         yield 'middleware with the name of a facade' => ["---\nmiddleware: Auth\n---\n# A", 'there is no middleware named "Auth", so nobody can open the page.'];
@@ -459,6 +461,8 @@ final class WritingTest extends TestCase {
         $this->writeDoc('a.md', "---\nurl: https://x.test/ajuda\n---\n# A");
         $this->artisan('manual:build')->expectsOutputToContain('must be only the path of the page')->assertFailed();
         $this->artisan('manual:make', ['name' => 'z', '--slug' => 'a', '--url' => 'b'])->expectsOutputToContain('Use --slug or --url')->assertFailed();
+        $this->artisan('manual:make', ['name' => 'z', '--url' => 'https://x.test/a'])->expectsOutputToContain('must be only the path')->assertFailed();
+        $this->assertFileDoesNotExist($this->docsPath . '/z.md');
     }
 
     public function test_a_block_that_fails_does_not_hide_the_other_pages(): void {
@@ -483,7 +487,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.heder', 'bar');
         config()->set('manual.theme.mode', 'black');
         config()->set('manual.theme.logo', '@image/logo.svg');
-        config()->set('manual.theme.tokens', ['acent' => '#000', '--font' => 'x', 'minha-cor' => '#111']);
+        config()->set('manual.theme.tokens', ['acent' => '#000', '--font' => 'x', 'minha-cor' => '#111', 'accent-2' => '#222']);
         config()->set('manual.page_actions', ['copy']);
         config()->set('manual.social', ['mastodon' => 'https://x.test', 'github' => 'https://github.com/x']);
 
@@ -498,6 +502,19 @@ final class WritingTest extends TestCase {
             'missing image in "theme.logo": @image/logo.svg',
         ], app(ConfigChecker::class)->warnings());
         $this->artisan('manual:build', ['--strict' => true])->expectsOutputToContain('config/manual.php: "heder"')->assertFailed();
+    }
+
+    public function test_a_replaced_image_has_its_new_size(): void {
+        foreach ([10, 400] as $width) {
+            foreach (['claro', 'escuro'] as $name) {
+                $this->writeDoc("_images/$name.gif", 'GIF89a' . pack('v2', $width, 10) . str_repeat("\0", $width));
+            }
+
+            clearstatcache();
+            $sizes[] = $this->html('![A](@image/claro.gif#dark=escuro.gif)');
+        }
+
+        $this->assertStringContainsString('width="400"', $sizes[1]);
     }
 
     public function test_an_error_is_shown_in_the_address_of_the_page(): void {

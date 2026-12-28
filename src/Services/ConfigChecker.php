@@ -89,7 +89,8 @@ final class ConfigChecker {
             $closest = in_array($name, $known, strict: true) ? null : Suggestion::closest(ltrim((string) $name, '-'), $known);
             $isRead = preg_match(ManualAssets::TOKEN_PATTERN, (string) $name) === 1;
 
-            if ($closest !== null || ! $isRead) {
+            // "accent-2" is a token of the application, made from ours.
+            if (($closest !== null && ! str_starts_with((string) $name, $closest . '-')) || ! $isRead) {
                 $warnings[] = sprintf('"%s" does nothing in "theme.tokens"', $name)
                     . ($isRead ? Suggestion::sentence($closest) : '. Write the name in lower case and without the dashes at the start.');
             }

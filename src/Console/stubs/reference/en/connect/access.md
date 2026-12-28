@@ -18,7 +18,7 @@ Add the `auth` middleware in `config/manual.php`:
 'middleware' => ['web', 'auth'],
 ```
 
-To test it, open the manual in a private window. You should be sent to the login page. Keep `web` first, because it's what starts the session.
+To test it, open the manual in a private window. You should be sent to the login page. Keep `web` first, because it's what starts the session. Your app also needs a route named `login`, which `auth` sends visitors to.
 
 ## Restrict a section
 

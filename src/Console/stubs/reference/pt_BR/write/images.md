@@ -117,7 +117,7 @@ O `#dark=` também funciona com `@image/`, para quando a versão escura tem outr
 
 O manual aceita `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico`. Para restringir os formatos, altere a [lista de extensões](../options/configuration.md#imagens).
 
-Só os arquivos da pasta `_images` são servidos. O restante da pasta do manual não fica exposto. Imagens de outros sites (`https://…`), caminhos absolutos (`/logo.png`) e URLs `data:` são mantidos como você escreveu.
+Só os arquivos das pastas `_images` e [`_files`](links.md#arquivos-para-baixar) são servidos. O restante da pasta do manual não fica exposto. Imagens de outros sites (`https://…`), caminhos absolutos (`/logo.png`) e URLs `data:` são mantidos como você escreveu.
 
 As imagens seguem as mesmas regras de acesso das páginas: se o manual é restrito, elas também são. Antes de entregar um arquivo, o pacote verifica se ele está mesmo na pasta de imagens, inclusive quando há links simbólicos, e se o conteúdo é de fato uma imagem. Arquivos SVG abertos diretamente são baixados em vez de exibidos, porque podem conter scripts.
 

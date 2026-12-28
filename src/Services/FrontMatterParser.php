@@ -105,21 +105,35 @@ final class FrontMatterParser {
         // Without the closing line, everything may be a setting.
         $yaml = str_replace(["\r\n", "\r"], "\n", preg_match(self::SETTINGS, $contents, $matches) ? $matches[1] ?? '' : $contents);
 
-        try {
-            $attributes = Yaml::parse($this->protectUnquotedColor($yaml));
-            $attributes = is_array($attributes) ? $this->restoreNumericText($attributes, $yaml) : [];
-            $written = array_filter(array_intersect_key($attributes, ['url' => '', 'slug' => '']), is_string(...));
+        $addresses = $this->addressesIn($this->protectUnquotedColor($yaml));
 
-            if ($written !== []) {
-                return array_map(fn(string $name): array => [$name => $written[$name]], array_keys($written));
-            }
-        } catch (ParseException) {
-            // Read as text below.
+        if ($addresses !== []) {
+            return $addresses;
         }
+
+        // Another setting is wrong, so each of these is read alone, with the lines below that belong to it.
+        preg_match_all('/^(["\']?)(?:url|slug)\1[ \t]*:.*(?:\n(?:[ \t]+.*|(?=\n)))*/m', $yaml, $settings);
+        $addresses = array_merge(...array_map($this->addressesIn(...), $settings[0]));
 
         preg_match_all('/(?:^|[{,])[ \t]*(["\']?)(url|slug)\1[ \t]*:[ \t]*(["\']?)([^\n]+?)\3[ \t]*(?:[ \t]#.*|[,}].*)?$/m', $yaml, $lines, PREG_SET_ORDER);
 
-        return array_map(fn(array $line): array => [$line[2] => $line[4]], $lines);
+        return [...$addresses, ...array_map(fn(array $line): array => [$line[2] => $line[4]], $lines)];
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    private function addressesIn(string $yaml): array {
+        try {
+            $attributes = Yaml::parse($yaml);
+        } catch (ParseException) {
+            return [];
+        }
+
+        $attributes = is_array($attributes) ? $this->restoreNumericText($attributes, $yaml) : [];
+        $written = array_filter(array_intersect_key($attributes, ['url' => '', 'slug' => '']), is_string(...));
+
+        return array_map(fn(string $name): array => [$name => $written[$name]], array_keys($written));
     }
 
     /**

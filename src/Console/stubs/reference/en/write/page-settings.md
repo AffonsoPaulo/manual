@@ -181,10 +181,12 @@ Also check that:
 - `middleware` is in lowercase and has a value;
 - `slug`, `url` and `key` aren't empty;
 - `slug` doesn't contain a `/`. To change the whole path, use `url`;
+- `url` is only a path, such as `help/invoices`, and not `https://…`;
+- dates and decimal numbers in `redirect_from` are in quotes;
 - the files used in `[!INCLUDE]` exist;
 - the file is under 1 MB and isn't a symbolic link to somewhere outside the manual's folder.
 
-A misspelled name, such as `titel` instead of `title`, doesn't take the page down, but the field does nothing. When that happens, and `APP_DEBUG` is on, a warning at the top of the page tells you the right name.
+A misspelled name, such as `titel` instead of `title`, doesn't take the page down, but the field does nothing. When that happens, and `APP_DEBUG` is on, a warning at the top of the page tells you the right name. The exception is `middleware`: misspelling it takes the page down, so that it's never open by mistake.
 
 ## All fields
 

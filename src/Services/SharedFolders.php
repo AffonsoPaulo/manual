@@ -17,6 +17,9 @@ final class SharedFolders {
     /** @var array<string, array<string, list<string>>>|null Kept while "manual:build" goes through all the pages. */
     private ?array $known = null;
 
+    /** @var array<string, string> */
+    private array $signatures = [];
+
     public function __construct(private readonly ManualPathResolver $paths) {
     }
 
@@ -29,7 +32,7 @@ final class SharedFolders {
      * @return T
      */
     public function readOnce(Closure $callback): mixed {
-        $this->known = [];
+        [$this->known, $this->signatures] = [[], []];
 
         try {
             return $callback();
@@ -80,7 +83,7 @@ final class SharedFolders {
      */
     public function names(string $folder): array {
         $roots = $this->roots();
-        $key = implode('|', [$folder, ...$roots]);
+        $key = $this->key($folder, $roots);
 
         if (isset($this->known[$key])) {
             return $this->known[$key];
@@ -104,6 +107,35 @@ final class SharedFolders {
         }
 
         return $names;
+    }
+
+    /**
+     * Changes when a file is added, renamed, replaced or removed.
+     */
+    public function signature(string $folder): string {
+        $key = $this->key($folder, $this->roots());
+
+        if ($this->known !== null && isset($this->signatures[$key])) {
+            return $this->signatures[$key];
+        }
+
+        $files = [];
+
+        foreach ($this->names($folder) as $root => $names) {
+            foreach ($names as $name) {
+                $path = $root . DIRECTORY_SEPARATOR . $name;
+                $files[] = [$path, @filemtime($path), @filesize($path)];
+            }
+        }
+
+        return $this->signatures[$key] = sha1((string) json_encode($files, JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * @param  list<string>  $roots
+     */
+    private function key(string $folder, array $roots): string {
+        return implode('|', [$folder, ...$roots]);
     }
 
     /**

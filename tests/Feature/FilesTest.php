@@ -13,6 +13,17 @@ use ServeraCloud\Manual\Tests\TestCase;
  * Files that readers download, from the "_files" folder.
  */
 final class FilesTest extends TestCase {
+    public function test_files_turned_off_are_explained(): void {
+        config()->set('manual.files.enabled', false);
+        $this->writeDoc('_files/a.txt', 'x');
+        $this->writeDoc('index.md', '[a](@file/a.txt)');
+
+        $this->assertSame(
+            ['"files.enabled" is off in config/manual.php, so this does not open: @file/a.txt'],
+            app(ManualRepository::class)->build()['warnings']['index.md'],
+        );
+    }
+
     public function test_a_link_to_a_file_downloads_it(): void {
         $this->writeDoc('_files/modelos/Importação 1.csv', "nome;valor\n");
         $this->writeDoc('guia/a.md', '[Modelo](<@file/modelos/Importação 1.csv>) [Outro](../_files/modelos/Importa%C3%A7%C3%A3o%201.csv)');

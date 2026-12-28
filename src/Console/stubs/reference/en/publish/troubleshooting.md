@@ -33,7 +33,7 @@ If the page opens in another language, it hasn't been translated yet.
 
 ## A link is underlined in red
 
-The file it points to doesn't exist. Check the name and the folder. The red underline only appears while `APP_DEBUG` is on.
+The file it points to doesn't exist. Check the name and the folder. Files to download must be in the `_files` folder, with [`@file/`](../write/links.md#files-to-download) in the link. The red underline only appears while `APP_DEBUG` is on.
 
 ## An image doesn't show up
 

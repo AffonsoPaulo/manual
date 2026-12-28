@@ -160,6 +160,11 @@ final class PageChecker {
      */
     private function files(DocumentDescriptor $document): array {
         $missing = $this->renderer->missingFiles($document);
+
+        if (! $this->files->enabled()) {
+            return array_map(fn(string $written): string => sprintf('"files.enabled" is off in config/manual.php, so this does not open: %s', $written), $missing);
+        }
+
         // The folder is only read when there is something to look for.
         $names = $missing === [] ? [] : $this->fileNames();
 

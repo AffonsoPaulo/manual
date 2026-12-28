@@ -33,7 +33,7 @@ Se a página abrir em outro idioma, é porque ainda não foi traduzida.
 
 ## O link está sublinhado em vermelho
 
-O arquivo de destino não existe. Confira o nome e a pasta. Esse destaque só aparece com `APP_DEBUG` ativo.
+O arquivo de destino não existe. Confira o nome e a pasta. Arquivos para baixar precisam estar na pasta `_files`, com [`@file/`](../write/links.md#arquivos-para-baixar) no link. Esse destaque só aparece com `APP_DEBUG` ativo.
 
 ## A imagem não aparece
 
