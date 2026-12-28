@@ -22,7 +22,7 @@ docs/manual
     └── issue-an-invoice.md
 ```
 
-The menu now has two sections, "Customers" and "Invoices", which people can expand and collapse. The name comes from the folder: `accounts-payable`, for example, becomes "Accounts Payable". To write it your own way, create a section page, as shown below.
+The menu now has two sections, "Customers" and "Invoices", which people can expand and collapse. The name comes from the folder: `accounts-payable`, for example, becomes "Accounts payable". To write it your own way, create a section page, as shown below.
 
 Sections can be nested. If you create `customers/documents/`, "Documents" appears inside "Customers".
 

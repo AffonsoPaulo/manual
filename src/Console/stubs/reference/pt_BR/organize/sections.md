@@ -22,7 +22,7 @@ docs/manual
     └── cadastrar-um-cliente.md
 ```
 
-O menu passa a ter as seções "Clientes" e "Notas", que podem ser expandidas e recolhidas. O nome vem da pasta: `contas-a-pagar`, por exemplo, aparece como "Contas A Pagar". Para escrevê-lo do seu jeito, crie a página da seção, como explicado a seguir.
+O menu passa a ter as seções "Clientes" e "Notas", que podem ser expandidas e recolhidas. O nome vem da pasta: `contas-a-pagar`, por exemplo, aparece como "Contas a pagar". Para escrevê-lo do seu jeito, crie a página da seção, como explicado a seguir.
 
 Uma seção pode conter outras. Se você criar `clientes/documentos/`, "Documentos" aparece dentro de "Clientes".
 
@@ -34,7 +34,7 @@ Sem uma página própria, clicar no nome da seção só expande e recolhe o menu
 # Notas fiscais
 ```
 
-A página mostra um cartão para cada item da seção, com título e descrição, e se atualiza sozinha. O título também passa a ser o nome da seção no menu. É assim que você troca "Contas A Pagar" por "Contas a pagar" ou usa acentos.
+A página mostra um cartão para cada item da seção, com título e descrição, e se atualiza sozinha. O título também passa a ser o nome da seção no menu. É assim que uma pasta chamada `servicos` aparece como "Serviços", com cedilha.
 
 Só os cartões, porém, dizem pouco a quem acabou de chegar. O ideal é escrever uma introdução, explicando o que a seção ensina e por onde começar. Quando o arquivo tem texto, os cartões deixam de ser automáticos, e você escolhe onde eles entram com `[!CARDS from=pages]`:
 

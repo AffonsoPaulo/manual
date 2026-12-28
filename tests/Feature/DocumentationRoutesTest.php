@@ -29,7 +29,7 @@ final class DocumentationRoutesTest extends TestCase {
     public function test_folders_named_with_acronyms_keep_them(): void {
         $this->writeDoc('API/primeiros-passos.md', 'Texto.');
 
-        $this->get('/manual/API/primeiros-passos')->assertOk()->assertSee('<span>API</span>', false)->assertSee('<h1>Primeiros Passos</h1>', false);
+        $this->get('/manual/API/primeiros-passos')->assertOk()->assertSee('<span>API</span>', false)->assertSee('<h1>Primeiros passos</h1>', false);
     }
 
     public function test_slug_and_route_front_matter_are_respected(): void {

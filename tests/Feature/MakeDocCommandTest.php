@@ -178,7 +178,8 @@ final class MakeDocCommandTest extends TestCase {
         yield 'acronym' => ['FAQ', 'FAQ.md', 'FAQ'];
         yield 'plural acronym' => ['FAQs', 'FAQs.md', 'FAQs'];
         yield 'lone zero' => ['versao-2-0', 'versao-2-0.md', 'Versao 2 0'];
-        yield 'words' => ['primeiros_passos-API', 'primeiros_passos-API.md', 'Primeiros Passos API'];
+        yield 'words' => ['primeiros_passos-API', 'primeiros_passos-API.md', 'Primeiros passos API'];
+        yield 'only the first letter' => ['contas-a-pagar-no-GitHub', 'contas-a-pagar-no-GitHub.md', 'Contas a pagar no GitHub'];
         yield 'home' => ['index', 'index.md', 'Início'];
     }
 
