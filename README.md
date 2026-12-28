@@ -4,68 +4,85 @@
 [![PHP Version](https://img.shields.io/packagist/php-v/affonsopaulo/manual)](https://packagist.org/packages/affonsopaulo/manual)
 [![License](https://img.shields.io/packagist/l/affonsopaulo/manual)](https://packagist.org/packages/affonsopaulo/manual)
 
-A user manual inside your Laravel application, written in Markdown. Put `.md` files in a folder and get a searchable site at `/manual`. No build step, no Node.js, no database.
+Turn a folder of Markdown files into a documentation site inside your Laravel app. No build step, no Node.js, no database.
 
-- **The folders are the menu.** Addresses, sidebar, breadcrumbs, and previous and next links come from the files.
-- **Save and reload.** Changes appear on the next request, and the cache takes care of itself.
-- **Ready to read.** Search, light and dark themes, table of contents, highlighted code, callouts, mobile and print.
-- **In your languages.** The interface follows Laravel, and the pages can exist in several languages, with a menu for readers to choose.
-- **Yours.** Colors, fonts, logo and links in the configuration file, and every view can be replaced.
+![A manual made with the package, with the menu on the left and a card for each section](src/Console/stubs/reference/en/_images/home-page.webp)
+
+- **Folders become the menu.** URLs, navigation and previous and next links all come from your files.
+- **Save and refresh.** Changes show up on the next request. The cache looks after itself.
+- **Everything readers expect.** Search, light and dark themes, a table of contents, highlighted code with tabs, zoomable images, mobile and print.
+- **More than text.** Home pages, cards, buttons and callouts, written in a Markdown-like syntax. You can create your own blocks too.
+- **Access rules.** Use the middleware you already have on the whole manual, on a section or on a single page.
+- **Multiple languages.** The interface follows your app, and pages can be translated at your own pace.
+- **Made to be customized.** Change colors, fonts, layout and icons in the configuration file, or replace any view.
 
 ## Installation
 
-Requires PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
+You need PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
 
 ```bash
 composer require affonsopaulo/manual
 php artisan manual:init
 ```
 
-Open `/manual`. That is all: styles, scripts and fonts are served by the package.
+Open `/manual`, and you're done. The package serves its own styles, scripts and fonts.
 
 > [!IMPORTANT]
-> **The manual is public by default.** To restrict it, [add `auth` to `middleware`](src/Console/stubs/reference/en/connect/access.md).
+> **The manual is public by default.** To change that, [set up access control](src/Console/stubs/reference/en/connect/access.md).
 
-## A page
+## Write a page
 
 ```bash
-php artisan manual:make "invoices/Issuing an invoice"
+php artisan manual:make "invoices/Issue an invoice"
 ```
 
-The command creates `docs/manual/invoices/issuing-an-invoice.md`. You can also create the file by hand:
+This creates `docs/manual/invoices/issue-an-invoice.md`. You can also create the file yourself:
 
 ```md
 ---
-description: From the order to the invoice in the inbox of the customer.
+description: From the order to the invoice in your customer's inbox.
 ---
 
-# Issuing an invoice
+# Issue an invoice
 
-Open the [orders]({{ route('orders.index') }}) and select **Issue invoice**.
+Open your [orders]({{ route('orders.index') }}) and select **Issue invoice**.
 
-![Issue invoice button](@image/issue-button.png "At the top of the order")
+![The Issue invoice button](@image/issue-button.png "At the top of the order")
 
-> [!WARNING]
-> An issued invoice cannot be edited. [Cancel it](canceling-an-invoice.md) and issue another.
+[!WARNING]
+You can't edit an invoice after it's issued. [Cancel it](cancel-an-invoice.md) and issue a new one.
+[/WARNING]
 ```
 
-The block at the top is optional. Links point to files, `{{ route() }}` points to screens of your application, and images come from the `_images` folder.
+The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, and images come from the `_images` folder.
 
-## The menu
+## Organize the menu
 
 ```
 docs/manual
 ├── _images/
-├── index.md                              /manual
-└── 1.invoices/                           section in the menu
-    ├── index.md                          /manual/invoices
-    ├── 1.issuing-an-invoice.md           /manual/invoices/issuing-an-invoice
-    └── 2.canceling-an-invoice.md         /manual/invoices/canceling-an-invoice
+├── index.md                         /manual
+└── 1.invoices/                      a section in the menu
+    ├── index.md                     /manual/invoices
+    ├── 1.issue-an-invoice.md        /manual/invoices/issue-an-invoice
+    └── 2.cancel-an-invoice.md       /manual/invoices/cancel-an-invoice
 ```
 
-Two digits before a name set the position, and do not appear in the menu or in the address.
+A number and a dot at the start of a name set the position. They don't appear in the menu or in the URL.
 
-## Configuration
+To restrict a section, add a middleware to its `index.md`. Its pages also disappear from the menu and from search for anyone who can't open them:
+
+```md
+---
+icon: receipt
+color: teal
+middleware: [auth, can:invoices]
+---
+
+# Invoices
+```
+
+## Make it yours
 
 ```bash
 php artisan vendor:publish --tag=manual-config
@@ -75,16 +92,16 @@ php artisan vendor:publish --tag=manual-config
 return [
     'route_prefix' => 'help',
     'middleware' => ['web', 'auth'],
-    'links' => ['Back to the system' => '/dashboard'],
+    'links' => ['Back to the app' => '/dashboard'],
     'languages' => ['en', 'es'],
     'theme' => [
-        'logo' => 'img/logo.svg',
+        'logo' => '@image/logo.svg',
         'tokens' => ['accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif'],
     ],
 ];
 ```
 
-These are examples: every key is optional. See [all of them](src/Console/stubs/reference/en/options/configuration.md).
+Every key is optional. See [all of them](src/Console/stubs/reference/en/options/configuration.md).
 
 ## Deploy
 
@@ -92,56 +109,58 @@ These are examples: every key is optional. See [all of them](src/Console/stubs/r
 php artisan manual:build
 ```
 
-Checks every page, lists broken links, missing images and pages without a translation, prepares the cache, and fails when a page is invalid.
+This checks every page, lists broken links, missing images and untranslated pages, and fills the cache. If a page is invalid, the command fails, so you can stop the deployment.
 
 ## Documentation
 
-Also in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index.md).
+Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index.md).
 
-**Create the manual**
+**Getting started**
 
-- [Installation](src/Console/stubs/reference/en/create/installation.md)
-- [Your first manual](src/Console/stubs/reference/en/create/first-manual.md), a tutorial from the first page to the check before publishing
+- [Installation](src/Console/stubs/reference/en/create/installation.md): add the package to a Laravel app and open your first page
+- [Your first manual](src/Console/stubs/reference/en/create/first-manual.md): build a manual for a billing app, from the home page to the final check before publishing
 
-**Write the pages**
+**Writing pages**
 
-- [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md)
-- [Links](src/Console/stubs/reference/en/write/links.md)
-- [Images](src/Console/stubs/reference/en/write/images.md)
-- [Page settings](src/Console/stubs/reference/en/write/page-settings.md): summary, position, address and visibility
+- [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md): everything you can use in the body of a page, with examples to copy
+- [Links](src/Console/stubs/reference/en/write/links.md): link to other pages, to part of a page and to screens in your app
+- [Images](src/Console/stubs/reference/en/write/images.md): show what your app looks like, with captions, inline icons, zoom and dark theme versions
+- [Blocks](src/Console/stubs/reference/en/write/blocks.md): build a home page and add cards, buttons and more to any page
+- [Page settings](src/Console/stubs/reference/en/write/page-settings.md): set each page's description, menu position, URL and visibility
 
-**Organize the content**
+**Organizing content**
 
-- [Menu and sections](src/Console/stubs/reference/en/organize/sections.md)
-- [Page addresses](src/Console/stubs/reference/en/organize/addresses.md)
-- [Several languages](src/Console/stubs/reference/en/organize/languages.md)
+- [Menu and sections](src/Console/stubs/reference/en/organize/sections.md): group pages into folders and choose the order they appear in
+- [Page URLs](src/Console/stubs/reference/en/organize/addresses.md): how URLs are built, and how to change them without breaking links
+- [Multiple languages](src/Console/stubs/reference/en/organize/languages.md): offer your manual in more than one language and translate it at your own pace
 
-**Make it yours**
+**Customization**
 
-- [Colors, fonts and logo](src/Console/stubs/reference/en/style/appearance.md)
-- [CSS and JavaScript](src/Console/stubs/reference/en/style/css-and-scripts.md)
-- [Screens](src/Console/stubs/reference/en/style/screens.md): footer and Blade views
-- [Interface texts](src/Console/stubs/reference/en/style/texts.md) and translations
+- [Colors, fonts and logo](src/Console/stubs/reference/en/style/appearance.md): match your brand using nothing but the configuration file
+- [Layout](src/Console/stubs/reference/en/style/layout.md): choose the header, page width and buttons, and what happens to wide code and tables
+- [CSS and JavaScript](src/Console/stubs/reference/en/style/css-and-scripts.md): add your own styles and scripts, or replace the built-in ones
+- [Views](src/Console/stubs/reference/en/style/screens.md): add a footer, change parts of a page or use your own Blade view
+- [Interface text](src/Console/stubs/reference/en/style/texts.md): reword the buttons and messages, or translate them into another language
 
-**Connect to the application**
+**App integration**
 
-- [Who can read](src/Console/stubs/reference/en/connect/access.md)
-- [Address and folder of the manual](src/Console/stubs/reference/en/connect/location.md)
-- [Between the manual and the application](src/Console/stubs/reference/en/connect/links.md)
-- [Search](src/Console/stubs/reference/en/connect/search.md)
+- [Access control](src/Console/stubs/reference/en/connect/access.md): keep your manual public, require people to sign in, or restrict only some sections and pages
+- [URL and folder](src/Console/stubs/reference/en/connect/location.md): move your manual away from /manual and keep its files wherever you like
+- [Links to and from your app](src/Console/stubs/reference/en/connect/links.md): offer help on every screen, link back to your app and make pages easy to correct
+- [Search](src/Console/stubs/reference/en/connect/search.md): learn how search finds pages, and reuse it in other parts of your app
 
-**Publish and maintain**
+**Publishing and maintenance**
 
-- [Publish](src/Console/stubs/reference/en/publish/deploy.md)
-- [Cache](src/Console/stubs/reference/en/publish/cache.md)
-- [Common problems](src/Console/stubs/reference/en/publish/troubleshooting.md)
+- [Deployment](src/Console/stubs/reference/en/publish/deploy.md): what to check before you publish, what to run on each deployment and how to keep errors out of production
+- [Caching](src/Console/stubs/reference/en/publish/cache.md): why your pages are always up to date, and when it's worth changing the defaults
+- [Troubleshooting](src/Console/stubs/reference/en/publish/troubleshooting.md): what to do when a page disappears, a link breaks or the manual loses its styles
 
-**Every option**
+**Reference**
 
-- [Configuration](src/Console/stubs/reference/en/options/configuration.md)
-- [Commands](src/Console/stubs/reference/en/options/commands.md)
+- [Configuration](src/Console/stubs/reference/en/options/configuration.md): every key in config/manual.php, with accepted values and links to the details
+- [Commands](src/Console/stubs/reference/en/options/commands.md): create pages, check your manual and clear the cache
 
-To read these pages in the package itself, run `php artisan manual:init --reference` in a test application.
+GitHub doesn't show the package's own blocks. To read these pages the way they were designed, run `php artisan manual:init --reference` in a test project.
 
 ## License
 
