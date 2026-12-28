@@ -91,7 +91,7 @@ If the image has a [dark theme version](../write/images.md#images-for-the-dark-t
 
 When someone opens the manual, it looks for a language in this order:
 
-1. The one they picked from the menu, saved in the `manual_language` cookie, which only the manual uses.
+1. The one they picked from the menu.
 2. Your app's language: `APP_LOCALE`, or whatever was set with `App::setLocale()`.
 3. The first language in your `languages` list.
 

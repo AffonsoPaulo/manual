@@ -18,7 +18,7 @@ As páginas do manual são montadas com views Blade, e você pode substituir qua
 </footer>
 ```
 
-O rodapé aparece no fim de todas as páginas. Funciona porque o Laravel dá preferência aos arquivos dessa pasta em relação aos de mesmo nome do pacote.
+O rodapé aparece no fim de todas as páginas.
 
 ## Alterar uma parte da página
 
@@ -150,4 +150,4 @@ O arquivo fica em `stubs/manual/make-doc.md`:
 ## Passo a passo
 ```
 
-As próximas páginas já serão criadas com essas duas partes. Use `{{ title }}` somente no título do texto: o valor é preparado para Markdown e pode invalidar o YAML do início do arquivo.
+As próximas páginas já serão criadas com essas duas partes. Use `{{ title }}` somente no título do texto, e não no início do arquivo.

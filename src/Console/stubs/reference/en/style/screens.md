@@ -18,7 +18,7 @@ This is the most common change, and there's already a spot reserved for it. Crea
 </footer>
 ```
 
-The footer appears at the bottom of every page. This works because Laravel uses the files in this folder instead of the package's files with the same name.
+The footer appears at the bottom of every page.
 
 ## Change part of a page
 
@@ -150,4 +150,4 @@ You'll find the file at `stubs/manual/make-doc.md`:
 ## Steps
 ```
 
-From now on, new pages start with those two parts. Only use `{{ title }}` in the heading: its value is prepared for Markdown and could break the YAML at the top of the file.
+From now on, new pages start with those two parts. Only use `{{ title }}` in the heading, not at the top of the file.

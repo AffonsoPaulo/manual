@@ -1,5 +1,5 @@
 ---
-description: Entenda como a busca encontra as páginas e reaproveite-a em outras partes do sistema.
+description: Facilite a busca pelas suas páginas e use-a em outras partes do sistema.
 order: 4
 icon: search
 ---
@@ -20,7 +20,7 @@ Para que uma página seja fácil de encontrar, use no título e na [`description
 
 ## Usar a busca em uma tela da aplicação
 
-A busca não precisa de um servidor próprio: o navegador baixa um arquivo com o conteúdo das páginas e pesquisa nele. Você pode usar esse mesmo arquivo para criar, por exemplo, um campo de ajuda dentro do sistema:
+O conteúdo das páginas está disponível em um arquivo JSON. Com ele, você pode criar, por exemplo, um campo de ajuda dentro do sistema:
 
 ```blade
 <input type="search" id="ajuda" placeholder="Como podemos ajudar?">
@@ -77,7 +77,7 @@ Sobre os campos:
 - `content` é o texto sem a formatação do Markdown.
 - `path` é o valor esperado pela rota [`manual.document`](links.md#links-de-ajuda-nas-telas).
 
-O arquivo segue as mesmas [regras de acesso](access.md) das páginas e está sempre atualizado, pois é gerado a partir dos arquivos atuais. Em manuais com [vários idiomas](../organize/languages.md), ele traz apenas o idioma do leitor. Para pedir outro, use `search.json?manual_language=es`.
+O arquivo segue as mesmas [regras de acesso](access.md) das páginas. Em manuais com [vários idiomas](../organize/languages.md), ele traz apenas o idioma do leitor. Para pedir outro, use `search.json?manual_language=es`.
 
 ## Alterar a URL ou desativar a busca
 

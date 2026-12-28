@@ -70,25 +70,13 @@ Os problemas que tiram uma página do ar fazem o comando falhar, com código de 
 - um `route()`, `doc()` ou `doc_public()` que não encontra o destino;
 - um [`[!INCLUDE]`](../write/blocks.md#repetir-um-texto-em-várias-páginas) cujo arquivo não existe.
 
-Os demais geram apenas avisos, porque a página continua abrindo:
+Os demais geram apenas avisos, porque a página continua abrindo. Cada um diz o arquivo e, quando possível, a linha e a correção:
 
-- links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
-- links e imagens com espaços no endereço, que aparecem como texto, linhas de tabela com mais células que o cabeçalho e títulos, listas, tabelas ou negritos que aparecem como texto por falta de um espaço ou de uma linha;
-- HTML e funções que sumiriam ou apareceriam como texto, e configurações fora do início do arquivo;
-- imagens, vídeos e [arquivos para baixar](../write/files.md) que não existem ou cujo nome difere em maiúsculas e minúsculas;
-- [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
-- [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e nomes de blocos em português, como `[!ATENÇÃO]`;
-- [vídeos](../write/images.md#vídeos) sem descrição, no meio de uma frase ou com o endereço de uma página do YouTube ou do Vimeo que não é a de um vídeo;
-- marcações de outras ferramentas, como `[[Página]]`, `:::note` e `!!! note`, com o que escrever no lugar;
-- arquivos que nunca apareceriam no manual, como `pagina.md.txt` e `pagina.markdown`;
-- nomes errados nas [configurações da página](../write/page-settings.md), como `titel`, e campos que não têm efeito naquela página;
-- [ícones](../write/page-settings.md#ícone-ou-imagem-do-cartão) e [middlewares](../connect/access.md) que não existem;
-- um [endereço antigo](../organize/addresses.md) que já é de outra página;
-- [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo e [linhas destacadas](../write/markdown.md) que o código não tem;
-- [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
-- valores que não existem no `config/manual.php`, como `'header' => 'top'` ou o nome de um middleware ou de uma view que a aplicação não tem;
-- páginas que ainda têm o texto que o `manual:make` põe em uma página nova, a menos que sejam rascunhos;
-- páginas sem tradução (que não contam como aviso no `--strict`) e pastas de idioma com o nome errado, em manuais com vários idiomas.
+- links, imagens, vídeos e arquivos que não existem;
+- blocos, ícones e configurações com o nome ou o valor errado;
+- marcações incompletas, como um bloco sem fechamento;
+- páginas que ainda têm o texto inicial do `manual:make`;
+- páginas sem tradução, que não contam no `--strict`.
 
 Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve, menos o do texto de página nova.
 
@@ -116,4 +104,4 @@ Em outros ambientes com `APP_DEBUG` ativo, o arquivo abre no endereço de [`edit
 php artisan manual:clear
 ```
 
-Remove o cache do manual, incluindo o de versões antigas, e nada mais. Raramente é necessário, porque as mudanças nos arquivos são detectadas automaticamente. Veja [Quando limpar o cache](../publish/cache.md#quando-limpar-o-cache).
+Remove só o cache do manual. Raramente é necessário. Veja [Quando limpar o cache](../publish/cache.md#quando-limpar-o-cache).

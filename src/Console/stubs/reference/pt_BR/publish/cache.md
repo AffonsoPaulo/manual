@@ -1,22 +1,18 @@
 ---
-description: Entenda por que as páginas estão sempre atualizadas e quando vale a pena mudar o padrão.
+description: Quando limpar o cache e como ajustá-lo à sua aplicação.
 order: 2
 icon: database-zap
 ---
 
 # Cache
 
-Converter Markdown em HTML leva algum tempo, então o pacote converte cada página uma vez e guarda o resultado em cache. Você não precisa se preocupar com ele: ao salvar, criar ou apagar um arquivo, o próximo acesso já mostra a versão nova.
+O manual guarda as páginas prontas em cache para abrir mais rápido. Você não precisa se preocupar com isso: ao salvar, criar ou apagar um arquivo, o próximo acesso já mostra a versão nova.
 
-Para saber se algo mudou, o pacote compara o nome, o tamanho e a data de modificação dos arquivos.
-
-O cache não depende do domínio, então o que o `manual:build` gera serve para todos os domínios da aplicação. Mas ele diferencia `http` de `https`, e por isso é importante que o `APP_URL` esteja correto.
-
-O padrão atende à maioria das aplicações. O restante desta página trata das exceções.
+O padrão atende à maioria das aplicações, e esta página trata das exceções.
 
 ## Aplicações com mais de um servidor
 
-Use um cache compartilhado entre os servidores, como o Redis. Se todos tiverem cópias idênticas dos arquivos, com o mesmo caminho e a mesma data de modificação, cada página é processada uma única vez:
+Use um cache compartilhado entre os servidores, como o Redis:
 
 ```env
 MANUAL_CACHE_STORE=redis
@@ -42,7 +38,7 @@ Depois, defina `MANUAL_CACHE_STORE=manual`.
 
 ## Tempo de duração
 
-Cada página fica uma hora em cache e depois é processada de novo, mesmo que não tenha mudado. Se o conteúdo quase nunca muda, você pode remover esse prazo em `config/manual.php`:
+Cada página fica uma hora em cache. Se o conteúdo quase nunca muda, você pode remover esse prazo em `config/manual.php`:
 
 ```php
 'cache_ttl' => null,

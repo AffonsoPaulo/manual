@@ -1,5 +1,5 @@
 ---
-description: Learn how search finds pages, and reuse it in other parts of your app.
+description: Make your pages easy to find, and use search in other parts of your app.
 order: 4
 icon: search
 ---
@@ -20,7 +20,7 @@ To make a page easy to find, write its title and [`description`](../write/page-s
 
 ## Add search to a screen in your app
 
-Search doesn't need a server of its own: the browser downloads a file with the contents of your pages and looks through it. You can use that same file to build, say, a help box inside your app:
+The contents of your pages are available in a JSON file. You can use it to build, say, a help box inside your app:
 
 ```blade
 <input type="search" id="help" placeholder="How can we help?">
@@ -77,7 +77,7 @@ A few notes on the fields:
 - `content` is the text without any Markdown formatting.
 - `path` is the value the [`manual.document`](links.md#help-links-on-your-screens) route expects.
 
-The file follows the same [access rules](access.md) as your pages. It's always up to date, because it's built from your current files. In [multilingual manuals](../organize/languages.md), it only includes the reader's language. To request another one, use `search.json?manual_language=es`.
+The file follows the same [access rules](access.md) as your pages. In [multilingual manuals](../organize/languages.md), it only includes the reader's language. To request another one, use `search.json?manual_language=es`.
 
 ## Change the URL or turn search off
 

@@ -49,7 +49,7 @@ Com `--strict`, o teste falha também quando há apenas um aviso, como um link q
 
 ## Servir os estilos pelo servidor web
 
-Os estilos, scripts e fontes são servidos pelo próprio pacote, sem que você precise publicar nada. Se quiser que o Nginx ou o Apache entregue esses arquivos sem passar pelo PHP, o que é um pouco mais rápido, publique-os em cada deploy:
+Os estilos, scripts e fontes já funcionam sem publicar nada. Se quiser que o Nginx ou o Apache entregue esses arquivos sem passar pelo PHP, o que é um pouco mais rápido, publique-os em cada deploy:
 
 ```bash
 php artisan vendor:publish --tag=manual-assets --force

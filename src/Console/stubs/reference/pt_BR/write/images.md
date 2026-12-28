@@ -100,7 +100,7 @@ Você não precisa de duas versões de tudo. Priorize as capturas de tela e os d
 
 ### Imagens de outro site ou com outro nome
 
-Quando a imagem está em outro site, o manual não tem como saber se existe uma versão escura. Nesse caso, indique-a depois de `#dark=`:
+Quando a imagem está em outro site, indique a versão escura depois de `#dark=`:
 
 ```md
 ![Painel de vendas](https://cdn.exemplo.com/painel.png#dark=painel.dark.png "Vendas do mês")
@@ -138,7 +138,7 @@ Cole o endereço do vídeo, o mesmo da barra do navegador:
 ![Como emitir uma nota](https://www.youtube.com/watch?v=…)
 ```
 
-Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Os vídeos do YouTube são carregados pelo endereço sem cookies. Tanto nele quanto no Vimeo, o player é o do próprio site.
+Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Tanto nele quanto no Vimeo, o player é o do próprio site.
 
 [!NOTE]
 Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
@@ -178,9 +178,7 @@ Esconder o download não protege o vídeo: quem consegue assistir também conseg
 
 Para restringir os formatos, altere a [lista de extensões](../options/configuration.md#imagens-e-vídeos).
 
-Só os arquivos das pastas `_media` e [`_files`](files.md) são servidos. O restante da pasta do manual não fica exposto. Imagens de outros sites (`https://…`), caminhos absolutos (`/logo.png`) e URLs `data:` são mantidos como você escreveu.
-
-As imagens e os vídeos seguem as mesmas regras de acesso do manual: se ele é restrito, eles também são. Antes de entregar um arquivo, o pacote verifica se ele está mesmo na pasta `_media`, inclusive quando há links simbólicos, e se o conteúdo é de fato uma imagem ou um vídeo. Arquivos SVG abertos diretamente são baixados em vez de exibidos, porque podem conter scripts.
+As imagens e os vídeos seguem as [regras de acesso](../connect/access.md#o-que-é-protegido) do manual inteiro.
 
 ## Encontrar imagens e vídeos que faltam
 

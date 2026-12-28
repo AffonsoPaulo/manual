@@ -86,9 +86,7 @@ Qualquer middleware da aplicação funciona, pelo apelido ou pelo nome da classe
 middleware: [auth, "role:admin,financeiro"]
 ```
 
-Para saber o que mostrar no menu e na busca, o pacote também consulta esses middlewares nas outras páginas do manual. Por isso, prefira os que só verificam o acesso. Um que grave no banco a cada chamada, por exemplo, gravaria também quando o menu é montado. Os limites de tentativas, como `throttle`, só contam ao abrir a página.
-
-O middleware também não deve depender da URL nem mudar algo que valha para o resto da aplicação, porque, nessa consulta, a URL é a da página aberta. Se ele decide pelo endereço, pode responder uma coisa no menu e outra na página. Páginas com `signed` nunca aparecem no menu nem na busca.
+Prefira os que só verificam o acesso, sem gravar dados nem depender da URL, porque eles também decidem o que aparece no menu e na busca. Páginas com `signed` nunca aparecem neles.
 
 ## Conferir as regras
 
@@ -102,10 +100,8 @@ Na dúvida, o acesso é negado. Se o nome estiver errado ou o arquivo tiver um e
 
 ## O que é protegido
 
-- **As páginas e a busca.** O arquivo da busca só leva o que aquele leitor pode abrir.
+- **As páginas e a busca.** Cada leitor só encontra o que pode abrir.
 - **As imagens, os vídeos e os [arquivos para baixar](../write/files.md)**, pelas regras do manual inteiro, na configuração ou no `index.md` da raiz. As de uma seção não se aplicam a elas, porque as pastas `_media` e `_files` são comuns a todas as páginas: quem descobrir a URL de um arquivo consegue abri-lo. Se eles também são sigilosos, restrinja o manual inteiro.
-
-Os arquivos CSS e JavaScript do pacote são sempre públicos, mas não contêm nada do seu manual.
 
 [!CAUTION]
 O campo [`hidden`](../write/page-settings.md#ocultar-uma-página) não protege nada. Ele só tira a página do menu e da busca: quem tiver a URL ainda consegue abri-la.

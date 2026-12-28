@@ -49,7 +49,7 @@ With `--strict`, the test also fails when there's nothing worse than a warning, 
 
 ## Serve styles from your web server
 
-The package serves its own styles, scripts and fonts, so you don't have to publish anything. If you'd like Nginx or Apache to deliver those files without going through PHP, which is slightly faster, publish them on every deployment:
+Styles, scripts and fonts work without publishing anything. If you'd like Nginx or Apache to deliver those files without going through PHP, which is slightly faster, publish them on every deployment:
 
 ```bash
 php artisan vendor:publish --tag=manual-assets --force

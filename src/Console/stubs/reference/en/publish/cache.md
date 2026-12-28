@@ -1,22 +1,18 @@
 ---
-description: 'Why your pages are always up to date, and when it''s worth changing the defaults.'
+description: When to clear the cache, and how to adjust it to your app.
 order: 2
 icon: database-zap
 ---
 
 # Caching
 
-Turning Markdown into HTML takes a little time, so the package does it once and caches the result. You don't have to manage this yourself: save, create or delete a file, and the next visit shows the new version.
+The manual keeps finished pages in a cache so they open faster. You don't have to manage it: save, create or delete a file, and the next visit shows the new version.
 
-To find out whether anything has changed, the package compares the names, sizes and modification dates of your files.
-
-The cache doesn't depend on the domain, so whatever `manual:build` creates works for all of your app's domains. It does tell `http` and `https` apart, though, which is why `APP_URL` needs to be correct.
-
-The defaults suit most apps. The rest of this page covers the exceptions.
+The defaults suit most apps. This page covers the exceptions.
 
 ## Apps with more than one server
 
-Use a cache that all of your servers share, such as Redis. As long as every server has identical copies of the files, including the folder path and modification dates, each page is processed only once:
+Use a cache that all of your servers share, such as Redis:
 
 ```env
 MANUAL_CACHE_STORE=redis
@@ -42,7 +38,7 @@ Then set `MANUAL_CACHE_STORE=manual`.
 
 ## Cache lifetime
 
-Each page stays in the cache for an hour and is then processed again, even if nothing has changed. If your content hardly ever changes, you can remove the time limit in `config/manual.php`:
+Each page stays in the cache for an hour. If your content hardly ever changes, you can remove the time limit in `config/manual.php`:
 
 ```php
 'cache_ttl' => null,

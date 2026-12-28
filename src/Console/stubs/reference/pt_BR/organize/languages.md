@@ -91,7 +91,7 @@ Se a imagem tiver uma [versão para o tema escuro](../write/images.md#imagens-pa
 
 Quando alguém abre o manual, a escolha segue esta ordem:
 
-1. O idioma que a pessoa escolheu no seletor, salvo no cookie `manual_language`, que é exclusivo do manual.
+1. O idioma que a pessoa escolheu no seletor.
 2. O idioma da aplicação: o `APP_LOCALE` ou o que foi definido com `App::setLocale()`.
 3. O primeiro idioma da lista `languages`.
 

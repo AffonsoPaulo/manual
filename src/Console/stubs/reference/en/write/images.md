@@ -100,7 +100,7 @@ You don't need two versions of everything. Start with screenshots, and with draw
 
 ### Images from other sites or with other names
 
-When an image is on another site, the manual can't tell whether a dark version exists. Point to it with `#dark=`:
+When an image is on another site, point to its dark version with `#dark=`:
 
 ```md
 ![Sales dashboard](https://cdn.example.com/dashboard.png#dark=dashboard.dark.png "This month's sales")
@@ -138,7 +138,7 @@ Paste the video's address, straight from the browser's address bar:
 ![How to issue an invoice](https://www.youtube.com/watch?v=…)
 ```
 
-To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube videos are loaded from its cookie-free address. YouTube and Vimeo videos keep the player of their own site.
+To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube and Vimeo videos keep the player of their own site.
 
 [!NOTE]
 If your app sets a *Content Security Policy*, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
@@ -178,9 +178,7 @@ Hiding the download doesn't protect the video: anyone who can watch it can also 
 
 To allow fewer formats, change the [list of extensions](../options/configuration.md#images-and-videos).
 
-Only files in the `_media` and [`_files`](files.md) folders are served. The rest of the manual folder is never exposed. Images from other sites (`https://…`), absolute paths (`/logo.png`) and `data:` URLs are left exactly as you wrote them.
-
-Images and videos follow the manual's own access rules, so if it's restricted, they are too. Before serving a file, the package checks that it really is inside the `_media` folder, even when symbolic links are involved, and that it really is an image or a video. SVG files opened directly are downloaded instead of displayed, because they can contain scripts.
+Images and videos follow the [access rules](../connect/access.md#whats-protected) for the whole manual.
 
 ## Find missing images and videos
 

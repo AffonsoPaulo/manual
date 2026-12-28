@@ -150,12 +150,12 @@ Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index
 - [Access control](src/Console/stubs/reference/en/connect/access.md): keep your manual public, require people to sign in, or restrict only some sections and pages
 - [URL and folder](src/Console/stubs/reference/en/connect/location.md): move your manual to another path or domain and keep its files wherever you like
 - [Links to and from your app](src/Console/stubs/reference/en/connect/links.md): offer help on every screen, link back to your app and make pages easy to correct
-- [Search](src/Console/stubs/reference/en/connect/search.md): learn how search finds pages, and reuse it in other parts of your app
+- [Search](src/Console/stubs/reference/en/connect/search.md): make your pages easy to find, and use search in other parts of your app
 
 **Publishing and maintenance**
 
 - [Deployment](src/Console/stubs/reference/en/publish/deploy.md): what to check before you publish, what to run on each deployment and how to keep errors out of production
-- [Caching](src/Console/stubs/reference/en/publish/cache.md): why your pages are always up to date, and when it's worth changing the defaults
+- [Caching](src/Console/stubs/reference/en/publish/cache.md): when to clear the cache, and how to adjust it to your app
 - [Troubleshooting](src/Console/stubs/reference/en/publish/troubleshooting.md): what to do when a page disappears, a link breaks or the manual loses its styles
 
 **Reference**

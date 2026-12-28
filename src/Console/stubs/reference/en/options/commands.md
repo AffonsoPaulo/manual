@@ -70,25 +70,13 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 - a `route()`, `doc()` or `doc_public()` that points to something that doesn't exist;
 - an [`[!INCLUDE]`](../write/blocks.md#reuse-text-on-several-pages) whose file doesn't exist.
 
-Everything else is only a warning, because the page still opens:
+Everything else is only a warning, because the page still opens. Each one names the file and, when possible, the line and the fix:
 
-- links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
-- links and images with spaces in the address, which appear as text, table rows with more cells than the header, and headings, lists, tables or bold that appear as text because a space or line is missing;
-- HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
-- images, videos and [files to download](../write/files.md) that don't exist, or whose names differ in uppercase and lowercase letters;
-- [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
-- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and block names in Portuguese, such as `[!ATENÇÃO]`;
-- [videos](../write/images.md#videos) without a description, in the middle of a sentence, or with the address of a YouTube or Vimeo page that isn't a video;
-- syntax from other tools, such as `[[Page]]`, `:::note` and `!!! note`, with what to write instead;
-- files that would never appear in the manual, such as `page.md.txt` and `page.markdown`;
-- misspelled [page settings](../write/page-settings.md), such as `titel`, and settings that do nothing on that page;
-- [icons](../write/page-settings.md#card-icon-or-image) and [middleware](../connect/access.md) that don't exist;
-- an [old address](../organize/addresses.md) that already belongs to another page;
-- [code tabs](../write/markdown.md#code-tabs) with the same name in the same group, and [marked lines](../write/markdown.md) the code doesn't have;
-- [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
-- values in `config/manual.php` that don't exist, such as `'header' => 'top'` or the name of a middleware or view that isn't in your app;
-- pages that still have the text `manual:make` puts in a new page, unless they are drafts;
-- untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
+- links, images, videos and files that don't exist;
+- blocks, icons and settings with the wrong name or value;
+- unfinished markup, such as a block that was never closed;
+- pages that still have the starting text from `manual:make`;
+- untranslated pages, which `--strict` lets through.
 
 While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write, except the one about the text of a new page.
 
@@ -116,4 +104,4 @@ In other environments with `APP_DEBUG` on, the file opens at your [`edit_url`](.
 php artisan manual:clear
 ```
 
-Removes the manual's cache, including older versions, and nothing else. You'll rarely need it, because changes to your files are detected automatically. See [When to clear the cache](../publish/cache.md#when-to-clear-the-cache).
+Clears only the manual's cache. You'll rarely need it. See [When to clear the cache](../publish/cache.md#when-to-clear-the-cache).

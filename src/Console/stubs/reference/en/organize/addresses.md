@@ -68,6 +68,6 @@ This happens, for example, with `invoices/1.issue.md` and `invoices/2.issue.md`.
 
 ## Reserved URLs
 
-The manual uses a few URLs itself: `_media/…` for images and videos, `_files/…` for files, `_manual/assets/…` for styles and scripts, and `_manual/search.json` for search. Your pages can't use them. In multilingual manuals, the `?manual_language=` parameter is reserved too.
+Your pages can't use URLs that start with `_media/`, `_files/` or `_manual/`.
 
 To change the `/manual` part, which applies to every page, see [Manual URL](../connect/location.md#manual-url).

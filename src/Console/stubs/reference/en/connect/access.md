@@ -86,9 +86,7 @@ Any middleware in your app works, by alias or by class name. If it takes more th
 middleware: [auth, "role:admin,finance"]
 ```
 
-To decide what goes in the menu and in search, the package also checks this middleware while people read other pages. Stick to middleware that only checks access. One that writes to the database on every call, for example, would also write whenever the menu is built. Rate limits such as `throttle` only count when someone opens the page.
-
-The middleware shouldn't depend on the URL or change anything the rest of the app relies on, because during this check the URL is that of the page being read. Middleware that decides by address may say one thing in the menu and another on the page. Pages with `signed` never show up in the menu or in search.
+Stick to middleware that only checks access, without writing data or depending on the URL, because it also decides what shows up in the menu and in search. Pages with `signed` never appear in either.
 
 ## Check your rules
 
@@ -102,10 +100,8 @@ When in doubt, access is denied. If a name is wrong or the file has an error, th
 
 ## What's protected
 
-- **Pages and search.** The search file only contains what that person is allowed to open.
+- **Pages and search.** People only find what they're allowed to open.
 - **Images, videos and [files to download](../write/files.md)**, by the rules for the whole manual, set in the config or in the root `index.md`. Rules for a section don't apply to them, because every page shares the `_media` and `_files` folders: anyone who finds a file's URL can open it. If those files are confidential too, restrict the whole manual.
-
-The package's CSS and JavaScript files are always public, but they don't contain any of your content.
 
 [!CAUTION]
 The [`hidden`](../write/page-settings.md#hide-a-page) field doesn't protect anything. It only removes a page from the menu and search. Anyone with the URL can still open it.
