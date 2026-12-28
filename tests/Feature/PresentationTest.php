@@ -87,9 +87,9 @@ final class PresentationTest extends TestCase {
 
         $this->get('/manual')
             ->assertOk()
-            ->assertSee('<p class="manual-callout-title">Atenção</p>', false)
+            ->assertSee('</svg>Atenção</p>', false)
             ->assertSee('<p>Cuidado com <em>isto</em>.</p>', false)
-            ->assertSee('<p class="manual-callout-title">Nota</p>', false)
+            ->assertSee('</svg>Nota</p>', false)
             ->assertSee('<p>Citação [!NOTE] comum.</p>', false)
             // Lazy images without a size push the text down after the browser reached the #section of the address.
             ->assertDontSee('loading="lazy"', false)

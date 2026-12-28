@@ -8,6 +8,7 @@ use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Normalizer;
 use ServeraCloud\Manual\Support\ManualLanguages;
+use Symfony\Component\Finder\Finder;
 
 /**
  * Finds the images that may be served. The image route and "manual:build" share these rules.
@@ -44,11 +45,7 @@ final class ImageLocator {
             return null;
         }
 
-        $file = null;
-
-        foreach ($this->roots() as $root) {
-            $file ??= $this->fileInside($root, $path);
-        }
+        $file = $this->locate($path)['file'] ?? null;
 
         if ($file === null) {
             return null;
@@ -69,13 +66,79 @@ final class ImageLocator {
      * @param  string  $path  Relative to the source folder.
      */
     public function hasExactName(string $path): bool {
+        $root = $this->locate($path)['root'] ?? null;
+
+        return $root !== null && $this->isExactName($root, $path);
+    }
+
+    /**
+     * "search.dark.png" for "search.png", when it is in the same folder of the same language.
+     *
+     * @param  string  $path  Relative to the source folder.
+     * @return string|null  Relative to the source folder.
+     */
+    public function darkVersion(string $path): ?string {
+        $dark = (string) preg_replace('/(?<!\.dark)(\.[^.\/]+)$/i', '.dark$1', $path);
+        $root = $dark === $path ? null : $this->locate($path)['root'] ?? null;
+
+        return $root !== null && $this->fileInside($root, $dark) !== null && $this->isExactName($root, $dark) ? $dark : null;
+    }
+
+    /**
+     * Dark versions left without the light one.
+     *
+     * @return list<string>  Relative to the source folder.
+     */
+    public function orphanDarkVersions(): array {
+        $names = array_unique(array_merge(...array_values($this->names())));
+
+        return array_values(array_filter($names, function (string $name): bool {
+            $light = (string) preg_replace('/\.dark(\.[^.\/]+)$/i', '$1', $name);
+
+            return $light !== $name && $this->find($light) === null;
+        }));
+    }
+
+    /**
+     * Changes when an image is added, renamed or removed. A cached page knows which ones exist.
+     */
+    public function signature(): string {
+        return sha1((string) json_encode($this->names(), JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * @return array<string, list<string>>  Images of each folder, relative to the source folder.
+     */
+    private function names(): array {
+        $names = [];
+
         foreach ($this->roots() as $root) {
-            if ($this->fileInside($root, $path) !== null) {
-                return $this->isExactName($root, $path);
+            $folder = $root . DIRECTORY_SEPARATOR . $this->paths->imagesFolder();
+            $names[$root] = [];
+
+            if (is_dir($folder)) {
+                foreach (Finder::create()->files()->ignoreUnreadableDirs()->in($folder)->sortByName() as $file) {
+                    $names[$root][] = $this->paths->imagesFolder() . '/' . str_replace('\\', '/', $file->getRelativePathname());
+                }
             }
         }
 
-        return false;
+        return $names;
+    }
+
+    /**
+     * @return array{root: string, file: string}|null
+     */
+    private function locate(string $path): ?array {
+        foreach ($this->roots() as $root) {
+            $file = $this->fileInside($root, $path);
+
+            if ($file !== null) {
+                return ['root' => $root, 'file' => $file];
+            }
+        }
+
+        return null;
     }
 
     /**

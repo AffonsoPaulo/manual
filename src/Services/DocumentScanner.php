@@ -198,10 +198,8 @@ final class DocumentScanner {
             throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
         }
 
-        $parsed = $this->frontMatterParser->parse(
-            $this->toUtf8($this->files->get($file->getPathname())),
-            $relativePath,
-        );
+        $contents = $this->toUtf8($this->files->get($file->getPathname()));
+        $parsed = $this->frontMatterParser->parse($contents, $relativePath);
         $attributes = $parsed->attributes;
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
         $description = trim($attributes['description'] ?? '');
@@ -223,6 +221,7 @@ final class DocumentScanner {
             markdown: $parsed->body,
             plainText: '',
             fileMtime: (int) $file->getMTime(),
+            contentLine: 1 + substr_count(substr($contents, 0, strlen($contents) - strlen($parsed->body)), "\n"),
         );
     }
 

@@ -10,10 +10,12 @@ use DOMElement;
 use DOMNode;
 use DOMText;
 use Highlight\Highlighter;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\ManualIcon;
+use ServeraCloud\Manual\Support\RawHtml;
 use Throwable;
 
 final class MarkdownRenderer {
@@ -35,12 +37,42 @@ final class MarkdownRenderer {
         'vue' => 'xml',
     ];
 
+    /** Names shown above the code. The others appear as written. */
+    private const array LANGUAGE_NAMES = [
+        'bash' => 'Terminal',
+        'blade' => 'Blade',
+        'css' => 'CSS',
+        'env' => '.env',
+        'html' => 'HTML',
+        'ini' => 'INI',
+        'javascript' => 'JavaScript',
+        'js' => 'JavaScript',
+        'json' => 'JSON',
+        'markdown' => 'Markdown',
+        'md' => 'Markdown',
+        'nginx' => 'Nginx',
+        'php' => 'PHP',
+        'python' => 'Python',
+        'sh' => 'Terminal',
+        'shell' => 'Terminal',
+        'sql' => 'SQL',
+        'ts' => 'TypeScript',
+        'typescript' => 'TypeScript',
+        'vue' => 'Vue',
+        'xml' => 'XML',
+        'yaml' => 'YAML',
+        'yml' => 'YAML',
+    ];
+
     private readonly Highlighter $highlighter;
 
     public function __construct(
         private readonly MarkdownEngine $markdown,
         private readonly ManualPathResolver $paths,
         private readonly ImageLocator $images,
+        private readonly PageCards $cards,
+        private readonly BlockRenderer $blocks,
+        private readonly ConfigRepository $config,
     ) {
         $this->highlighter = new Highlighter();
         // Guessing among every language is slow and unpredictable.
@@ -63,17 +95,25 @@ final class MarkdownRenderer {
             return $html;
         }
 
+        $raw = new RawHtml();
+
         $this->highlightCodeBlocks($dom);
+        $this->groupCodeTabs($dom);
         $this->wrapTables($dom);
         $this->markCallouts($dom);
         $this->wrapFigures($dom);
+        $this->markZoom($dom);
+        $this->addDarkVersions($dom, $document);
         $this->rewriteInternalLinks($dom, $document, $manifest, $urlGenerator);
 
         if ($imageUrlGenerator !== null) {
             $this->rewriteImageSources($dom, $document, $imageUrlGenerator);
         }
 
-        return $this->innerHtml($container);
+        $this->decorateLinks($dom, $raw);
+        $this->blocks->renderAll($dom, $raw, $document, $manifest, $urlGenerator, $imageUrlGenerator);
+
+        return (string) preg_replace('/ ' . BlockRenderer::PAGE_ATTRIBUTE . '="[^"]*"/', '', $raw->restore($this->innerHtml($container)));
     }
 
     private function highlightCodeBlocks(DOMDocument $dom): void {
@@ -95,12 +135,67 @@ final class MarkdownRenderer {
             $wrapper = $dom->createElement('div');
             $wrapper->setAttribute('class', 'manual-code');
             $pre->parentNode?->replaceChild($wrapper, $pre);
-            $wrapper->appendChild($pre);
 
             if ($written !== null) {
                 $wrapper->setAttribute('data-language', $written);
             }
+
+            foreach (['data-tab', 'data-overflow'] as $option) {
+                if ($code->hasAttribute($option)) {
+                    $wrapper->setAttribute($option, $code->getAttribute($option));
+                    $code->removeAttribute($option);
+                }
+            }
+
+            $head = $dom->createElement('div');
+            $head->setAttribute('class', 'manual-code-head');
+            $name = $dom->createElement('span');
+            $name->appendChild($dom->createTextNode($wrapper->getAttribute('data-tab') ?: self::LANGUAGE_NAMES[strtolower((string) $written)] ?? (string) $written));
+            $head->appendChild($name);
+            $wrapper->appendChild($head);
+            $wrapper->appendChild($pre);
         }
+    }
+
+    /**
+     * Neighbors with a "tab" become a group. Without JavaScript they stay one below the other, with their names.
+     */
+    private function groupCodeTabs(DOMDocument $dom): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('div')) as $block) {
+            if (! $this->isTab($block) || ($block->parentNode instanceof DOMElement && $block->parentNode->getAttribute('class') === 'manual-tabs')) {
+                continue;
+            }
+
+            $tabs = [$block];
+
+            while (($next = $this->nextElement($tabs[count($tabs) - 1])) !== null && $this->isTab($next)) {
+                $tabs[] = $next;
+            }
+
+            if (count($tabs) > 1) {
+                $group = $dom->createElement('div');
+                $group->setAttribute('class', 'manual-tabs');
+                $block->parentNode?->insertBefore($group, $block);
+                array_walk($tabs, fn(DOMElement $tab): DOMNode => $group->appendChild($tab));
+            }
+        }
+    }
+
+    private function isTab(DOMElement $element): bool {
+        return $element->getAttribute('class') === 'manual-code' && $element->hasAttribute('data-tab');
+    }
+
+    /**
+     * The element right after this one, unless there is text between them.
+     */
+    private function nextElement(DOMElement $element): ?DOMElement {
+        $next = $element->nextSibling;
+
+        while ($next instanceof DOMText && trim($next->data) === '') {
+            $next = $next->nextSibling;
+        }
+
+        return $next instanceof DOMElement ? $next : null;
     }
 
     /**
@@ -149,6 +244,9 @@ final class MarkdownRenderer {
         }
     }
 
+    /**
+     * The callouts of GitHub become the same block as [!NOTE] and [/NOTE].
+     */
     private function markCallouts(DOMDocument $dom): void {
         foreach (iterator_to_array($dom->getElementsByTagName('blockquote')) as $quote) {
             $paragraph = $quote->getElementsByTagName('p')->item(0);
@@ -169,15 +267,17 @@ final class MarkdownRenderer {
                 $paragraph->removeChild($marker->nextSibling);
             }
 
-            $title = $dom->createElement('p');
-            $title->setAttribute('class', 'manual-callout-title');
-            $title->appendChild($dom->createTextNode(ManualText::get('callout_' . $type)));
-
-            $quote->setAttribute('class', 'manual-callout manual-callout-' . $type);
-            $quote->insertBefore($title, $paragraph);
-
             if (trim($paragraph->textContent) === '' && $paragraph->getElementsByTagName('*')->length === 0) {
                 $quote->removeChild($paragraph);
+            }
+
+            $block = $dom->createElement('div');
+            $block->setAttribute('data-manual-block', $type);
+            $block->setAttribute('data-options', '{}');
+            $quote->parentNode?->replaceChild($block, $quote);
+
+            while ($quote->firstChild !== null) {
+                $block->appendChild($quote->firstChild);
             }
         }
     }
@@ -208,12 +308,153 @@ final class MarkdownRenderer {
         }
     }
 
+    /**
+     * An image with a link to itself opens larger. Without JavaScript it is an ordinary link.
+     */
+    private function markZoom(DOMDocument $dom): void {
+        foreach ($dom->getElementsByTagName('a') as $link) {
+            $image = $link->getElementsByTagName('img')->item(0);
+
+            if ($image === null || trim($link->textContent) !== '') {
+                continue;
+            }
+
+            $target = explode('#dark=', $link->getAttribute('href'))[0];
+
+            if ($target !== '' && $target === explode('#dark=', $image->getAttribute('src'))[0]) {
+                $link->setAttribute('href', $target);
+                $link->setAttribute('data-manual-zoom', '');
+            }
+        }
+    }
+
+    /**
+     * The version for the dark theme goes beside the light one, and the styles show only one of them.
+     */
+    private function addDarkVersions(DOMDocument $dom, DocumentDescriptor $document): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
+            [$light, $written] = array_pad(explode('#dark=', $image->getAttribute('src'), 2), 2, null);
+            $image->setAttribute('src', $light);
+            $dark = $written === null ? $this->siblingDarkVersion($light, $document) : $this->darkReference($light, $written, $document);
+
+            // Without the styles of the package both would be visible.
+            if ($dark === null || ! (bool) $this->config->get('manual.assets.enabled', true)) {
+                continue;
+            }
+
+            // Only the visible one is downloaded. The size keeps the text in place while it arrives.
+            $image->setAttribute('loading', 'lazy');
+            $copy = $image->cloneNode();
+
+            if (! $copy instanceof DOMElement) {
+                continue;
+            }
+
+            $copy->setAttribute('src', $dark);
+
+            foreach ([['light', $image], ['dark', $copy]] as [$theme, $version]) {
+                $version->setAttribute('class', trim($version->getAttribute('class') . ' manual-only-' . $theme));
+                $path = $this->imagePath($version->getAttribute('src'), $document);
+                $file = $path === null ? null : $this->images->find($path);
+                $size = $file === null ? false : @getimagesize($file['path']);
+
+                if ($size !== false && $size[0] > 0) {
+                    $version->setAttribute('width', (string) $size[0]);
+                    $version->setAttribute('height', (string) $size[1]);
+                }
+            }
+
+            $image->parentNode?->insertBefore($copy, $image->nextSibling);
+        }
+    }
+
+    private function siblingDarkVersion(string $light, DocumentDescriptor $document): ?string {
+        $path = $this->imagePath($light, $document);
+        $dark = $path === null ? null : $this->images->darkVersion($path);
+
+        return $dark === null ? null : '@image/' . implode('/', array_map(rawurlencode(...), explode('/', substr($dark, strlen($this->paths->imagesFolder()) + 1))));
+    }
+
+    /**
+     * What is written in "#dark=": a full address, @image/ or a path from the folder of the light image.
+     *
+     * @param  bool  $evenMissing  Also returns a file that does not exist.
+     */
+    private function darkReference(string $light, string $written, DocumentDescriptor $document, bool $evenMissing = false): ?string {
+        if (preg_match('~^https?://~i', $written)) {
+            return $written;
+        }
+
+        // Any other scheme could run a script or leave the site without the author noticing.
+        if ($written === '' || preg_match('~^(?:[a-z][a-z0-9+\-.]*:|//)~i', $written)) {
+            return null;
+        }
+
+        $reference = preg_match('~^@images?/~', $written) ? $written : preg_replace('~[^/]*$~', '', explode('?', $light)[0]) . $written;
+        $path = $this->imagePath($reference, $document);
+
+        return $path === null || $evenMissing || ($this->images->find($path) !== null && $this->images->hasExactName($path)) ? $reference : null;
+    }
+
+    /**
+     * Buttons and icons asked for by the markers in front of the links.
+     */
+    private function decorateLinks(DOMDocument $dom, RawHtml $raw): void {
+        foreach (iterator_to_array($dom->getElementsByTagName('a')) as $link) {
+            if ($this->isInCards($link)) {
+                continue; // There the icon belongs to the card.
+            }
+
+            $icon = ManualIcon::svg($link->getAttribute('data-manual-icon'));
+            $link->removeAttribute('data-manual-icon');
+
+            if ($icon !== '') {
+                $link->insertBefore($raw->node($dom, $icon), $link->firstChild);
+            }
+
+            if (! $link->hasAttribute('data-manual-button')) {
+                continue;
+            }
+
+            $style = $link->getAttribute('data-manual-button');
+            $link->removeAttribute('data-manual-button');
+            $link->setAttribute('class', trim($link->getAttribute('class') . ' manual-button' . ($style === '' ? '' : ' manual-button-' . $style)));
+            $paragraph = $link->parentNode;
+
+            if ($paragraph instanceof DOMElement && $paragraph->tagName === 'p' && $this->hasOnlyLinks($paragraph)) {
+                $paragraph->setAttribute('class', 'manual-actions');
+            }
+        }
+    }
+
+    private function isInCards(DOMNode $node): bool {
+        for ($parent = $node->parentNode; $parent instanceof DOMElement; $parent = $parent->parentNode) {
+            if ($parent->getAttribute('data-manual-block') === 'cards') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function hasOnlyLinks(DOMElement $paragraph): bool {
+        foreach ($paragraph->childNodes as $child) {
+            if (! ($child instanceof DOMElement && in_array($child->tagName, ['a', 'br'], strict: true)) && trim($child->textContent) !== '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function rewriteInternalLinks(DOMDocument $dom, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator): void {
         foreach ($this->localReferences($dom, 'a', 'href') as [$node, $path, $suffix]) {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
             if ($target !== null) {
                 $node->setAttribute('href', $urlGenerator($target->routePath) . $this->toExistingSection($target, $suffix));
+                $node->setAttribute(BlockRenderer::PAGE_ATTRIBUTE, $target->relativePath);
+                $this->nameAfterPage($dom, $node, $target);
             } elseif (str_ends_with(strtolower($path), '.md')) {
                 $node->setAttribute('data-broken-link', '');
             }
@@ -223,6 +464,15 @@ final class MarkdownRenderer {
             if (str_starts_with($link->getAttribute('href'), '#')) {
                 $link->setAttribute('href', $this->toExistingSection($document, $link->getAttribute('href')));
             }
+        }
+    }
+
+    /**
+     * "[](page.md)" has the title of the page.
+     */
+    private function nameAfterPage(DOMDocument $dom, DOMElement $link, DocumentDescriptor $target): void {
+        if ($link->childNodes->length === 0) {
+            $link->appendChild($dom->createTextNode($target->title));
         }
     }
 
@@ -312,6 +562,20 @@ final class MarkdownRenderer {
             }
         }
 
+        foreach ($this->dom($this->markdown->toHtml($document->markdown))->getElementsByTagName('img') as $image) {
+            [$light, $written] = array_pad(explode('#dark=', $image->getAttribute('src'), 2), 2, null);
+
+            if ($written !== null && $this->darkReference($light, $written, $document) === null) {
+                $missing['#dark=' . $written] = '#dark=' . rawurldecode($written);
+            }
+        }
+
+        $card = $this->cards->imagePath($document);
+
+        if ($card !== null && ($this->images->find($card) === null || ! $this->images->hasExactName($card))) {
+            $missing[$card] = (string) $document->frontMatter['image'];
+        }
+
         return array_values($missing);
     }
 
@@ -325,21 +589,36 @@ final class MarkdownRenderer {
 
         foreach (['img' => 'src', 'a' => 'href'] as $tag => $attribute) {
             foreach ($this->localReferences($dom, $tag, $attribute) as [$node, $path, $suffix]) {
-                if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
-                    continue;
-                }
+                $resolved = $this->pathFromSource($path, $document);
 
-                $resolved = (string) preg_replace('~^@images?/+~', $folder, $path, count: $aliases);
-
-                if ($aliases === 0) {
-                    $resolved = $this->resolveRelativePath($document, $path);
-                }
-
-                if ($resolved !== '' && ($tag === 'img' || str_starts_with($resolved, $folder))) {
+                if ($resolved !== null && ($tag === 'img' || str_starts_with($resolved, $folder))) {
                     yield [$node, $attribute, $path, $suffix, $resolved];
                 }
             }
         }
+    }
+
+    /**
+     * Path from the source folder of an image written in the page, or null when it is not in the manual.
+     */
+    private function imagePath(string $reference, DocumentDescriptor $document): ?string {
+        return preg_match('~^(?:[a-z][a-z0-9+\-.]*:|//)~i', $reference) || ! preg_match('/^[^?#]+/', $reference, $matches)
+            ? null
+            : $this->pathFromSource(rawurldecode($matches[0]), $document);
+    }
+
+    private function pathFromSource(string $path, DocumentDescriptor $document): ?string {
+        if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
+            return null;
+        }
+
+        $resolved = (string) preg_replace('~^@images?/+~', $this->paths->imagesFolder() . '/', $path, count: $aliases);
+
+        if ($aliases === 0) {
+            $resolved = $this->resolveRelativePath($document, $path);
+        }
+
+        return $resolved === '' ? null : $resolved;
     }
 
     /**

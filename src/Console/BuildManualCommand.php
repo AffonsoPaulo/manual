@@ -89,6 +89,10 @@ final class BuildManualCommand extends Command {
             }
         }
 
+        foreach ($result['orphan_images'] as $image) {
+            $this->warn(sprintf('"%s" has no light version, so it is never shown.', $image));
+        }
+
         if ($result['missing_images'] !== []) {
             $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
         }

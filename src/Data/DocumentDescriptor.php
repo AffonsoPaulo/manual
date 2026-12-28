@@ -32,6 +32,8 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         public string $markdown,
         public string $plainText,
         public int $fileMtime,
+        /** Line of the file where the content starts, after the settings at the top. */
+        public int $contentLine = 1,
     ) {
     }
 

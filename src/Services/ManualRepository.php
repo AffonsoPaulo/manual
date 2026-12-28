@@ -28,6 +28,9 @@ final class ManualRepository {
         private readonly SearchIndexer $searchIndexer,
         private readonly PortableUrls $portableUrls,
         private readonly PageFieldChecker $fieldChecker,
+        private readonly BlockChecker $blockChecker,
+        private readonly PageCards $cards,
+        private readonly ImageLocator $images,
         private readonly ConfigRepository $config,
     ) {
     }
@@ -55,7 +58,7 @@ final class ManualRepository {
             next: $this->linkPayload($manifest->nextVisibleDocument($document)),
             siteTitle: (string) $this->config->get('manual.site_title', 'Documentation'),
             searchEndpoint: $this->searchEndpointUrl(),
-            children: $document->isIndex ? $this->sectionPages($manifest, $document) : [],
+            children: $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [],
             editUrl: $this->editUrl($document),
             problems: $this->problems($manifest),
         );
@@ -107,7 +110,7 @@ final class ManualRepository {
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         $manifest = $this->scanner->scanPortable();
@@ -120,7 +123,10 @@ final class ManualRepository {
             $this->portableHtml($document, $manifest);
             $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
             $missingImages[$document->relativePath] = $imagesEnabled ? $this->renderer->missingImages($document) : [];
-            $warnings[$document->relativePath] = $this->fieldChecker->warnings($document);
+            $warnings[$document->relativePath] = [
+                ...$this->fieldChecker->warnings($document),
+                ...$this->blockChecker->warnings($document),
+            ];
         }
 
         $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
@@ -133,6 +139,7 @@ final class ManualRepository {
             'broken_links' => array_filter($brokenLinks),
             'missing_images' => array_filter($missingImages),
             'warnings' => array_filter($warnings),
+            'orphan_images' => $imagesEnabled ? $this->images->orphanDarkVersions() : [],
             'errors' => $manifest->errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
         ];
@@ -261,6 +268,8 @@ final class ManualRepository {
             $document->relativePath,
             (string) (int) $this->config->get('manual.images.enabled', true),
             (string) $this->config->get('manual.images.path', '_images'),
+            $this->images->signature(),
+            (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
             ...ManualText::inContent(),
         );
 
@@ -282,25 +291,6 @@ final class ManualRepository {
         }
 
         return fn(string $path): string => ManualUrl::image($path, $urls);
-    }
-
-    /**
-     * @return list<array{title: string, description: string|null, url: string}>
-     */
-    private function sectionPages(ManualManifest $manifest, DocumentDescriptor $index): array {
-        $section = $manifest->navigationRoot->descendant($index->directorySegments);
-
-        return array_map(function (DocumentDescriptor|NavigationNode $entry): array {
-            $isSection = $entry instanceof NavigationNode;
-            // A section without an index page leads to its first page.
-            $target = $isSection ? $entry->visibleDocuments()[0] : $entry;
-
-            return [
-                'title' => $isSection ? $entry->label() : $entry->title,
-                'description' => $isSection ? $entry->visibleIndex()?->description : $entry->description,
-                'url' => ManualUrl::document($target->routePath),
-            ];
-        }, $section?->entries() ?? []);
     }
 
     /**

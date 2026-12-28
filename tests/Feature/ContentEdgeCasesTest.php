@@ -86,7 +86,7 @@ final class ContentEdgeCasesTest extends TestCase {
     }
 
     public function test_spaces_after_a_callout_marker_leave_no_blank_line(): void {
-        $this->assertStringContainsString("Nota</p><p>Texto</p>", str_replace("\n", '', $this->html("> [!NOTE]  \n> Texto")));
+        $this->assertMatchesRegularExpression('~Nota</p>\s*<p>\s*Texto</p>~', ($this->html("> [!NOTE]  \n> Texto")));
     }
 
     public function test_links_find_files_whose_accents_are_written_in_the_other_form(): void {

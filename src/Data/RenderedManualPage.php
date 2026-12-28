@@ -10,7 +10,7 @@ final readonly class RenderedManualPage {
      * @param  list<BreadcrumbItem>  $breadcrumbs
      * @param  array<string, string>|null  $previous
      * @param  array<string, string>|null  $next
-     * @param  list<array{title: string, description: string|null, url: string}>  $children  Pages of the section, for index documents.
+     * @param  list<array{title: string, description: string|null, url: string, icon: string|null, image: array{light: string, dark: string|null}|null, color: array{string, string}|null}>  $children  Pages of the section, for index documents.
      * @param  list<DocumentError>  $problems  Invalid documents, only while app.debug is on.
      */
     public function __construct(

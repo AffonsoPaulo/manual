@@ -25,6 +25,8 @@ return [
     'search_label' => 'Buscar no manual',
     'search_results' => 'Resultados da busca',
 
+    'continue' => 'Continue de onde parou',
+
     'callout_note' => 'Nota',
     'callout_tip' => 'Dica',
     'callout_important' => 'Importante',

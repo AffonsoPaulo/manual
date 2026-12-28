@@ -25,6 +25,8 @@ return [
     'search_label' => 'Search the manual',
     'search_results' => 'Search results',
 
+    'continue' => 'Pick up where you left off',
+
     'callout_note' => 'Note',
     'callout_tip' => 'Tip',
     'callout_important' => 'Important',

@@ -41,6 +41,31 @@ final class SectionColor {
     }
 
     /**
+     * Name of the class that carries a color, declared in the head of the page. A style in each element
+     * would need "unsafe-inline" in the Content-Security-Policy.
+     *
+     * @param  array{string, string}|null  $color
+     */
+    public static function cssClass(?array $color): string {
+        return $color === null ? '' : 'manual-color-' . substr(sha1(implode('|', $color)), 0, 8);
+    }
+
+    /**
+     * @param  iterable<array{string, string}|null>  $colors
+     */
+    public static function css(iterable $colors): string {
+        $rules = [];
+
+        foreach ($colors as $color) {
+            if ($color !== null) {
+                $rules[self::cssClass($color)] = sprintf('.%s{--accent:light-dark(%s,%s)}', self::cssClass($color), ...$color);
+            }
+        }
+
+        return implode('', $rules);
+    }
+
+    /**
      * @return array<array-key, mixed>
      */
     private static function named(): array {

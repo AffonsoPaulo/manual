@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Services;
+
+use Closure;
+use DOMDocument;
+use DOMElement;
+use DOMNode;
+use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Support\HtmlString;
+use ServeraCloud\Manual\Data\DocumentDescriptor;
+use ServeraCloud\Manual\Data\ManualManifest;
+use ServeraCloud\Manual\Markdown\ManualBlock;
+use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\RawHtml;
+
+/**
+ * Turns the blocks of a page into the views of "manual::blocks". A new view there is a new block.
+ *
+ * @phpstan-import-type Card from PageCards
+ */
+final class BlockRenderer {
+    /** Set by MarkdownRenderer on links to pages, and removed in the end. */
+    public const string PAGE_ATTRIBUTE = 'data-manual-page';
+
+    public function __construct(
+        private readonly ViewFactory $views,
+        private readonly PageCards $cards,
+    ) {
+    }
+
+    /**
+     * The view of a block, or null when the block does not exist.
+     */
+    public function view(string $name): ?string {
+        $candidates = ['manual::blocks.' . $name];
+
+        if (in_array($name, ManualBlock::CALLOUTS, strict: true)) {
+            $candidates[] = 'manual::blocks.callout';
+        }
+
+        foreach ($candidates as $view) {
+            if ($this->views->exists($view)) {
+                return $view;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  Closure(string): string  $url
+     * @param  (Closure(string): string)|null  $imageUrl
+     */
+    public function renderAll(DOMDocument $dom, RawHtml $raw, DocumentDescriptor $document, ManualManifest $manifest, Closure $url, ?Closure $imageUrl): void {
+        // The last ones first: what is inside a block is ready before the block itself.
+        foreach (array_reverse(iterator_to_array($dom->getElementsByTagName('div'), preserve_keys: false)) as $element) {
+            $name = $element->getAttribute('data-manual-block');
+
+            // Those inside a header are rendered together with it.
+            if ($name === '' || ($name === 'aside' && $this->isBlock($element->parentNode, 'hero'))) {
+                continue;
+            }
+
+            $element->parentNode?->replaceChild(
+                $raw->node($dom, $this->render($element, $name, $document, $manifest, $url, $imageUrl)),
+                $element,
+            );
+        }
+    }
+
+    /**
+     * @param  Closure(string): string  $url
+     * @param  (Closure(string): string)|null  $imageUrl
+     */
+    private function render(DOMElement $element, string $name, DocumentDescriptor $document, ManualManifest $manifest, Closure $url, ?Closure $imageUrl): string {
+        $options = (array) json_decode($element->getAttribute('data-options'), associative: true);
+        $view = $this->view($name);
+
+        if ($view === null) {
+            return '<p>[!' . e(strtoupper($name)) . "]</p>\n" . $this->innerHtml($element);
+        }
+
+        $data = match (true) {
+            $name === 'hero' => $this->hero($element, $document, $manifest, $url, $imageUrl),
+            $name === 'cards' => ['cards' => $this->cards($element, $options, $document, $manifest, $url, $imageUrl)],
+            in_array($name, ManualBlock::CALLOUTS, strict: true) => ['title' => ManualText::get('callout_' . $name)],
+            default => [],
+        };
+
+        return $this->views->make($view, [
+            'name' => $name,
+            'options' => $options,
+            'document' => $document,
+            'content' => new HtmlString(trim($this->innerHtml($element))),
+            ...$data,
+        ])->render();
+    }
+
+    /**
+     * @param  Closure(string): string  $url
+     * @param  (Closure(string): string)|null  $imageUrl
+     * @return array{aside: HtmlString|null, asideFirst: bool, content: HtmlString}
+     */
+    private function hero(DOMElement $element, DocumentDescriptor $document, ManualManifest $manifest, Closure $url, ?Closure $imageUrl): array {
+        $aside = '';
+        $first = null;
+
+        foreach (iterator_to_array($element->childNodes, preserve_keys: false) as $child) {
+            if ($this->isBlock($child, 'aside')) {
+                $first ??= true;
+                $aside .= $this->render($child, 'aside', $document, $manifest, $url, $imageUrl);
+                $element->removeChild($child);
+            } elseif ($child->nodeType === XML_ELEMENT_NODE || trim($child->textContent) !== '') {
+                $first ??= false;
+            }
+        }
+
+        return [
+            'aside' => $aside === '' ? null : new HtmlString($aside),
+            'asideFirst' => $aside !== '' && $first === true,
+            'content' => new HtmlString(trim($this->innerHtml($element))),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $options
+     * @param  Closure(string): string  $url
+     * @param  (Closure(string): string)|null  $imageUrl
+     * @return list<Card>
+     */
+    private function cards(DOMElement $element, array $options, DocumentDescriptor $document, ManualManifest $manifest, Closure $url, ?Closure $imageUrl): array {
+        $names = fn(string $option): ?array => isset($options[$option])
+            ? array_values(array_filter(array_map(trim(...), explode(',', $options[$option]))))
+            : null;
+
+        return match ($options['from'] ?? null) {
+            'sections' => $this->cards->sections($manifest, $url, $names('only'), $names('except') ?? []),
+            'pages' => $this->cards->siblings($manifest, $document, $url, $imageUrl),
+            'recent' => $this->cards->recent($manifest, $url, max(1, (int) ($options['limit'] ?? 3))),
+            default => $this->listedCards($element, $manifest, $url),
+        };
+    }
+
+    /**
+     * "- [!ICON github] [Title](page.md) Description". What is not written comes from the page.
+     *
+     * @param  Closure(string): string  $url
+     * @return list<Card>
+     */
+    private function listedCards(DOMElement $element, ManualManifest $manifest, Closure $url): array {
+        $cards = [];
+
+        foreach ($element->getElementsByTagName('li') as $item) {
+            $link = $item->getElementsByTagName('a')->item(0);
+
+            if ($link === null) {
+                continue;
+            }
+
+            $path = $link->getAttribute(self::PAGE_ATTRIBUTE);
+            $page = $path === '' ? null : $manifest->documentsByRelativePath[$path] ?? $manifest->others?->documentsByRelativePath[$path] ?? null;
+            $card = $page === null
+                ? ['title' => $link->getAttribute('href'), 'description' => null, 'icon' => null, 'image' => null, 'color' => null]
+                : $this->cards->withSectionIcon($manifest, $page, $this->cards->page($manifest, $page, $url));
+            $title = trim($link->textContent);
+            $icon = $link->getAttribute('data-manual-icon');
+            $address = $link->getAttribute('href');
+            $link->parentNode?->removeChild($link);
+            $description = trim((string) preg_replace('/\s+/u', ' ', $item->textContent));
+
+            $cards[] = [
+                ...$card,
+                'title' => $title === '' ? $card['title'] : $title,
+                'description' => $description === '' ? $card['description'] : $description,
+                'url' => $address,
+                'icon' => $icon === '' ? $card['icon'] ?? 'link' : $icon,
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @phpstan-assert-if-true DOMElement $node
+     */
+    private function isBlock(?DOMNode $node, string $name): bool {
+        return $node instanceof DOMElement && $node->getAttribute('data-manual-block') === $name;
+    }
+
+    private function innerHtml(DOMElement $element): string {
+        $html = '';
+
+        foreach ($element->childNodes as $child) {
+            $html .= $element->ownerDocument?->saveHTML($child) ?: '';
+        }
+
+        return $html;
+    }
+}

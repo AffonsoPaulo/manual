@@ -32,8 +32,8 @@ final class ManualText {
      */
     public static function inContent(): array {
         return array_map(
-            fn(string $type): string => self::get('callout_' . $type),
-            ['note', 'tip', 'important', 'warning', 'caution'],
+            self::get(...),
+            ['callout_note', 'callout_tip', 'callout_important', 'callout_warning', 'callout_caution', 'continue'],
         );
     }
 

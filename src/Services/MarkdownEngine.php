@@ -13,6 +13,7 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\Block\Document;
 use League\CommonMark\Parser\MarkdownParser;
+use ServeraCloud\Manual\Markdown\ManualSyntax;
 
 /**
  * The single Markdown setup, shared by the page renderer and the metadata extractor.
@@ -47,6 +48,7 @@ final class MarkdownEngine {
         ]);
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
+        $environment->addExtension(new ManualSyntax());
 
         foreach ((array) $this->config->get('manual.markdown.extensions', []) as $extension) {
             $environment->addExtension($this->container->make($extension));

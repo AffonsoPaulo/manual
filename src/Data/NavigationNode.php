@@ -89,6 +89,15 @@ final class NavigationNode {
         return SectionColor::resolve($this->indexDocument?->frontMatter['color'] ?? null);
     }
 
+    /**
+     * @return list<array{string, string}>
+     */
+    public function colors(): array {
+        $color = $this->color();
+
+        return array_merge($color === null ? [] : [$color], ...array_map(fn(self $child): array => $child->colors(), array_values($this->children)));
+    }
+
     public function icon(): ?string {
         return $this->indexDocument?->frontMatter['icon'] ?? null;
     }
