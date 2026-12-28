@@ -39,7 +39,7 @@ From now on, pages outside these folders are ignored.
 
 ### 3. Translate your first page
 
-Copy `en/getting-started.md` to `es/getting-started.md` and translate the text. **Keep the file name the same**, because that's how a page is matched with its translation. If the page has a [`key`](../write/page-settings.md#permanent-key), keep that too.
+Copy `en/getting-started.md` to `es/getting-started.md` and translate the text. **Keep the file name the same**, along with the `slug` or `url` if there is one: a page is matched with its translation by the URL, which has to be the same. If the page has a [`key`](../write/page-settings.md#permanent-key), keep that too.
 
 Open `/manual/getting-started`. There's now a language menu at the top, next to the theme button. Choose *Español*: the content changes and the URL stays the same.
 

@@ -75,7 +75,8 @@ final class PageFieldChecker {
         foreach ($document->redirectFrom as $address) {
             $owner = $manifest->documentForRoute($address) ?? $manifest->others?->documentForRoute($address) ?? $manifest->documentMovedFrom($address);
 
-            if ($owner !== null && $owner->relativePath !== $document->relativePath) {
+            // A translation may have the same name and another address.
+            if ($owner !== null && ($owner->relativePath !== $document->relativePath || $owner->routePath !== $document->routePath)) {
                 $warnings[] = sprintf('"redirect_from: %s" does nothing, because that address leads to "%s".', $address, $owner->relativePath);
             } elseif ($owner?->routePath === $address) {
                 $warnings[] = sprintf('"redirect_from: %s" is the current address of the page. Write the one it had before.', $address);

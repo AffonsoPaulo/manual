@@ -30,7 +30,7 @@ Para gerar esta documentação em vez das páginas iniciais, use `--reference`.
 php artisan manual:make "notas/Emitir uma nota"
 ```
 
-O que vem antes da última barra é a pasta, e o restante é o título. O comando cria o arquivo `notas/emitir-uma-nota.md` já com o título. Se o nome da pasta tiver um [número](../organize/sections.md#ordem-das-páginas), como `1.notas`, você não precisa digitá-lo. Também pode escrever a pasta como uma frase: `"Contas a pagar/…"` encontra `3.contas-a-pagar`.
+O que vem antes da última barra é a pasta, e o restante é o título. O comando cria o arquivo `notas/emitir-uma-nota.md` já com o título. Se o nome da pasta tiver um [número](../organize/sections.md#ordem-das-páginas), como `1.notas`, você não precisa digitá-lo. Também pode escrever a pasta como uma frase: `"Contas a pagar/…"` encontra `3.contas-a-pagar` ou, se ela ainda não existir, cria `contas-a-pagar`. Em um manual com [vários idiomas](../organize/languages.md), a tradução recebe o mesmo número do original.
 
 Você pode definir as [configurações da página](../write/page-settings.md) no mesmo comando:
 

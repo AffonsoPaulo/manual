@@ -39,7 +39,7 @@ A partir daí, páginas fora dessas pastas são ignoradas.
 
 ### 3. Traduza a primeira página
 
-Copie `pt_BR/primeiros-passos.md` para `es/primeiros-passos.md` e traduza o texto. **Mantenha o nome do arquivo**, porque é ele que associa a página à tradução. Se a página tiver uma [`key`](../write/page-settings.md#identificador-fixo), mantenha-a também.
+Copie `pt_BR/primeiros-passos.md` para `es/primeiros-passos.md` e traduza o texto. **Mantenha o nome do arquivo** e, se houver, o `slug` ou a `url`: a tradução é encontrada pela URL, que precisa ser a mesma. Se a página tiver uma [`key`](../write/page-settings.md#identificador-fixo), mantenha-a também.
 
 Abra `/manual/primeiros-passos`. No topo, ao lado do botão de tema, agora há um seletor de idioma. Escolha *Español*: o conteúdo muda e a URL continua a mesma.
 

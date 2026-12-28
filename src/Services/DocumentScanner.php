@@ -388,7 +388,7 @@ final class DocumentScanner {
         }
 
         // Checked before reading it, and again after: some encodings take less space than UTF-8.
-        $contents = $file->getSize() > self::MAX_BYTES ? null : $this->toUtf8($this->files->get($file->getPathname()));
+        $contents = $file->getSize() > self::MAX_BYTES ? null : $this->readable($this->files->get($file->getPathname()));
 
         if ($contents === null || $this->isTooLong($contents)) {
             throw $this->tooLong($relativePath);
@@ -657,15 +657,22 @@ final class DocumentScanner {
     }
 
     /**
+     * In UTF-8 and with common spaces. Copied from Word or from a site, the one after "##" or "-" may be another character,
+     * which Markdown does not read.
+     */
+    private function readable(string $contents): string {
+        $contents = $this->toUtf8($contents);
+
+        return preg_replace('/^((?:[ \t]*>)*[ \t]*(?:#{1,6}|[-*+]|\d{1,9}[.)]))(?:\xC2\xA0)+/m', '$1 ', $contents) ?? $contents;
+    }
+
+    /**
      * Editors on Windows may add a byte order mark or save in a legacy encoding.
      */
     private function toUtf8(string $contents): string {
         while (str_starts_with($contents, "\xEF\xBB\xBF")) {
             $contents = substr($contents, 3);
         }
-
-        // Copied from Word or from a site, the space after "##" or "-" may be another character, which Markdown does not read.
-        $contents = preg_replace('/^([ \t]*(?:#{1,6}|[-*+]|\d{1,9}[.)]))(?:\xC2\xA0)+/m', '$1 ', $contents) ?? $contents;
 
         foreach (["\xFF\xFE" => 'UTF-16LE', "\xFE\xFF" => 'UTF-16BE'] as $mark => $encoding) {
             if (str_starts_with($contents, $mark)) {

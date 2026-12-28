@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Data;
 
 use Closure;
 use Normalizer;
+use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Support\NumberedName;
 
 final readonly class ManualManifest {
@@ -211,12 +212,20 @@ final readonly class ManualManifest {
      * The page that had this address before. The old address of a section is also the one of what is inside it.
      */
     public function documentMovedFrom(string $routePath): ?DocumentDescriptor {
+        return $this->movedFrom($routePath, []);
+    }
+
+    /**
+     * @param  list<string>  $visited  Addresses already tried, since a page may move more than once.
+     */
+    private function movedFrom(string $routePath, array $visited): ?DocumentDescriptor {
         foreach ($this->documents as $document) {
             if (in_array($routePath, $document->redirectFrom, strict: true)) {
                 return $document;
             }
         }
 
+        $routePath = (string) preg_replace('~/index$~D', '', $routePath);
         $folder = $routePath;
 
         // From the closest section to the farthest one.
@@ -224,8 +233,15 @@ final readonly class ManualManifest {
             $folder = substr($folder, 0, $end);
 
             foreach ($this->documents as $document) {
-                if ($document->isIndex && in_array($folder, $document->redirectFrom, strict: true)) {
-                    $page = $this->documentForRoute(ltrim($document->routePath . substr($routePath, $end), '/'));
+                if (! $document->isIndex || ! in_array($folder, $document->redirectFrom, strict: true)) {
+                    continue;
+                }
+
+                // The "slug" of a section changes only its own page.
+                foreach (array_unique([$document->routePath, ManualPathResolver::routePathOf($document->relativePath)]) as $section) {
+                    $address = ltrim($section . substr($routePath, $end), '/');
+                    $page = $this->documentForRoute($address)
+                        ?? (in_array($address, $visited, strict: true) ? null : $this->movedFrom($address, [...$visited, $address]));
 
                     if ($page !== null) {
                         return $page;

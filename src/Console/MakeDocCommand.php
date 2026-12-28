@@ -15,6 +15,7 @@ use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\DocumentWriter;
 use ServeraCloud\Manual\Services\ManualPathResolver;
+use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
@@ -55,7 +56,8 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         try {
             $this->checkAddress();
             [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
-            $target = $paths->resolveDocumentPath($this->inNumberedFolders($name, $paths->sourcePath()));
+            [$name, $folders] = $this->inNumberedFolders($name, $paths);
+            $target = $paths->resolveDocumentPath($name);
             $exists = $writer->exists($target->absolutePath);
 
             if ($exists && ! $this->option('force')) {
@@ -69,6 +71,15 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 $writer->stub('make-doc.md'),
                 $this->textOption('title') ?? $title ?? $target->suggestedTitle(),
             ));
+
+            foreach ($folders as $folder => $folderTitle) {
+                $index = $paths->resolveDocumentPath($folder . '/index.md')->absolutePath;
+
+                if (! $writer->exists($index)) {
+                    $writer->write($index, '# ' . $this->escapeMarkdown($folderTitle) . "\n");
+                    $this->info(sprintf('Section "%s" created: %s', $folderTitle, $index));
+                }
+            }
         } catch (ManualException $exception) {
             $this->error($exception->getMessage());
 
@@ -122,26 +133,67 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     }
 
     /**
-     * "guides/intro" goes to the folder "1.guides" when it exists, instead of creating a second section.
+     * "guides/intro" goes to the folder "1.guides" when it exists, instead of creating a second section. The names of the
+     * other languages count too, so a translation has the same position.
+     *
+     * @return array{string, array<string, string>}  The path, and the title of each new folder that its name cannot tell.
      */
-    private function inNumberedFolders(string $name, string $folder): string {
+    private function inNumberedFolders(string $name, ManualPathResolver $paths): array {
         $segments = explode('/', str_replace('\\', '/', $name));
-        $file = array_pop($segments);
+        $file = (string) array_pop($segments);
+        $languages = array_diff(ManualLanguages::all(), [ManualLanguages::current()]);
+        $roots = [$paths->sourcePath(), ...array_map($paths->languagePath(...), array_values($languages))];
+        $path = '';
+        $titles = [];
 
-        foreach ($segments as &$segment) {
-            if (! is_dir($folder . '/' . $segment)) {
-                // The ones with "_", such as "_images", have no pages.
-                $folders = preg_grep('/^_/', array_map(basename(...), glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: []), PREG_GREP_INVERT) ?: [];
-                $same = array_filter($folders, fn(string $existing): bool => NumberedName::without($existing) === $segment);
-                // As the menu shows it: "Accounts payable" for "3.accounts-payable".
-                $similar = array_filter($folders, fn(string $existing): bool => Str::slug($segment) !== '' && Str::slug(NumberedName::without($existing)) === Str::slug($segment));
-                $segment = [...$same, ...$similar][0] ?? $segment;
+        foreach ($segments as $segment) {
+            if (in_array($segment, ['', '.', '..'], strict: true) || is_dir($roots[0] . $path . '/' . $segment)) {
+                $path .= '/' . $segment;
+
+                continue;
             }
 
-            $folder .= '/' . $segment;
+            $existing = $this->sameName($segment, $roots, $path, GLOB_ONLYDIR);
+            $title = NumberedName::without($segment);
+            $slug = Str::slug($title);
+
+            if ($existing === null && $slug !== '' && preg_match('/\s|[^\x00-\x7F]/', $segment)) {
+                $existing = rtrim(substr($segment, 0, -strlen($title))) . $slug;
+
+                if (FileLabel::of($existing) !== $title) {
+                    $titles[ltrim($path . '/' . $existing, '/')] = $title;
+                }
+            }
+
+            $path .= '/' . ($existing ?? $segment);
         }
 
-        return implode('/', [...$segments, $file]);
+        $basename = (string) preg_replace('/\.md$/i', '', $file);
+        $translated = NumberedName::position($basename) === null ? $this->sameName($basename, array_slice($roots, 1), $path, 0) : null;
+
+        return [substr($path . '/' . ($translated ?? $file), 1), $titles];
+    }
+
+    /**
+     * @param  list<string>  $roots
+     */
+    private function sameName(string $written, array $roots, string $path, int $flags): ?string {
+        foreach ($roots as $root) {
+            $names = array_map(basename(...), glob(addcslashes($root . $path, '[]{}*?') . ($flags === GLOB_ONLYDIR ? '/*' : '/*.md'), $flags) ?: []);
+            // The ones with "_", such as "_images", have no pages.
+            $names = preg_grep('/^_/', $names, PREG_GREP_INVERT) ?: [];
+            $plain = fn(string $name): string => NumberedName::without($flags === GLOB_ONLYDIR ? $name : substr($name, 0, -3));
+            $same = array_filter($names, fn(string $name): bool => $plain($name) === $written);
+            // As the menu shows it: "Accounts payable" for "3.accounts-payable".
+            $similar = array_filter($names, fn(string $name): bool => Str::slug($written) !== '' && Str::slug($plain($name)) === Str::slug($written));
+            $found = [...$same, ...$similar][0] ?? null;
+
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     private function contents(string $stub, string $title): string {

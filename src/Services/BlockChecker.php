@@ -27,6 +27,8 @@ use ServeraCloud\Manual\Markdown\ManualBlock;
 use ServeraCloud\Manual\Markdown\ManualSyntax;
 use ServeraCloud\Manual\Markdown\StrayBlockEnd;
 use ServeraCloud\Manual\Support\ManualIcon;
+use ServeraCloud\Manual\Support\ManualLanguages;
+use ServeraCloud\Manual\Support\NumberedName;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
 
@@ -42,6 +44,7 @@ final class BlockChecker {
         private readonly MarkdownEngine $markdown,
         private readonly BlockRenderer $blocks,
         private readonly PageCards $cards,
+        private readonly ManualPathResolver $paths,
         private readonly ConfigRepository $config,
     ) {
     }
@@ -136,12 +139,16 @@ final class BlockChecker {
         // Names of files may have parentheses, as in "Screenshot (12).png".
         $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?)';
 
-        return preg_match('~\]\(' . $file . '(?: +(["“”])(.*?)["“”])?\)~iu', $text, $matches) === 1 && (str_contains($matches[1], ' ') || isset($matches[2]))
+        return preg_match('~\]\(' . $file . '(?: +["“”](.*?)["“”])?\)~iu', $text, $matches) === 1 && (str_contains($matches[1], ' ') || isset($matches[2]))
             ? sprintf(
                 '%s, so the link appears as text. Write (%s%s).',
-                str_contains($matches[1], ' ') ? 'the address has spaces' : 'the caption is not between straight quotes',
+                match (true) {
+                    str_contains($matches[1], ' ') => 'the address has spaces',
+                    str_contains($matches[2] ?? '', '"') => 'the caption has straight quotes inside',
+                    default => 'the caption is not between straight quotes',
+                },
                 str_contains($matches[1], ' ') ? '<' . $matches[1] . '>' : $matches[1],
-                isset($matches[2]) ? ' "' . $matches[3] . '"' : '',
+                isset($matches[2]) ? ' "' . preg_replace('/"([^"]*)"/', '“$1”', $matches[2]) . '"' : '',
             )
             : null;
     }
@@ -327,10 +334,12 @@ final class BlockChecker {
 
         // Also the ones that this reader cannot open.
         $sections = $this->cards->sectionNames($manifest->without([]));
+        // And the ones not translated yet, or with nothing but drafts.
+        $known = [...array_merge(...$sections), ...$this->folderNames()];
 
         foreach (['only', 'except'] as $option) {
             foreach (array_filter(array_map(trim(...), explode(',', $block->options[$option] ?? ''))) as $name) {
-                if (! in_array($name, array_merge(...$sections), strict: true)) {
+                if (! in_array($name, $known, strict: true)) {
                     $problems[] = sprintf('there is no section named "%s", in the "%s" of [!CARDS]', $name, $option)
                         . (Suggestion::sentence(Suggestion::closest($name, array_column($sections, 0))) ?: ($sections === [] ? '.' : sprintf('. Use %s.', implode(', ', array_column($sections, 0)))));
                 }
@@ -338,6 +347,21 @@ final class BlockChecker {
         }
 
         return $problems;
+    }
+
+    /**
+     * @return list<string>  Folders of the first level, in every language.
+     */
+    private function folderNames(): array {
+        $names = [];
+
+        foreach (ManualLanguages::all() ?: [null] as $language) {
+            foreach (glob(addcslashes($this->paths->languagePath($language), '[]{}*?') . '/*', GLOB_ONLYDIR) ?: [] as $folder) {
+                array_push($names, basename($folder), NumberedName::without(basename($folder)));
+            }
+        }
+
+        return $names;
     }
 
     private function problem(ManualBlock $block): ?string {

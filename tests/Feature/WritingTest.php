@@ -12,6 +12,7 @@ use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Tests\TestCase;
 
 /**
@@ -418,6 +419,13 @@ final class WritingTest extends TestCase {
         $this->get('/manual')->assertSee('src="http://localhost/manual/_files/f.png?manual_language=pt_BR"', false)->assertSee('href="http://localhost/manual/_files/modelo.md?manual_language=pt_BR"', false);
     }
 
+    public function test_checking_a_link_does_not_change_the_route_of_the_request(): void {
+        $this->writeDoc('a.md', '[a](/manual/nada) [b](/manual/api)');
+        $this->get('/manual/a')->assertOk();
+
+        $this->assertSame('a', app('router')->current()?->parameter('path'));
+    }
+
     public function test_a_renamed_folder_keeps_the_links_to_its_pages(): void {
         $this->writeDoc('pedidos/index.md', "---\nredirect_from: [compras, antigo/compras]\n---\n# P");
         $this->writeDoc('pedidos/rastrear.md', '# R');
@@ -430,6 +438,12 @@ final class WritingTest extends TestCase {
         $this->get('/manual/antigo/compras/rastrear')->assertRedirect('/manual/pedidos/rastrear');
         $this->get('/manual/compras/outra')->assertRedirect('/manual/outra');
         $this->get('/manual/compras/nada')->assertNotFound();
+        $this->writeDoc('curto/index.md', "---\nslug: outro\nredirect_from: longo\n---\n# C");
+        $this->writeDoc('curto/novo.md', "---\nredirect_from: curto/velho\n---\n# N");
+        $this->get('/manual/longo/novo')->assertRedirect('/manual/curto/novo');
+        $this->get('/manual/longo/velho')->assertRedirect('/manual/curto/novo');
+        $this->writeDoc('volta/index.md', "---\nredirect_from: [volta/x, volta]\n---\n# V");
+        $this->get('/manual/volta/x/x/x')->assertRedirect('/manual/volta');
         $this->assertStringNotContainsString('pedidos/dentro', (string) $this->get('/manual/compras/dentro')->headers->get('Location'));
         $this->assertSame(['broken link: /manual/compras/nada'], $this->warnings('a.md'));
     }
@@ -437,6 +451,9 @@ final class WritingTest extends TestCase {
     public function test_spaces_copied_from_other_programs_work(): void {
         $this->writeDoc('a.md', "---\ntitle:\u{A0}Oi\n---\n##\u{A0}Parte\n\n-\u{A0}item");
         $this->get('/manual/a')->assertOk()->assertSee('<h1', false)->assertSee('id="parte"', false)->assertSee('<li>item</li>', false);
+
+        $this->writeDoc('a.md', mb_convert_encoding("##\u{A0}Seção\n\n> -\u{A0}item", 'Windows-1252', 'UTF-8'));
+        $this->get('/manual/a')->assertSee('>Seção</h2>', false)->assertSee('<li>item</li>', false);
 
         $this->writeDoc('a.md', "---\nmiddleware:\u{A0}auth\n---\n# A");
         $this->assertNotSame(200, $this->get('/manual/a')->getStatusCode());
@@ -493,6 +510,9 @@ final class WritingTest extends TestCase {
         yield 'spaces and caption' => ['![B](@image/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@image/my b.png> "My caption").'];
         yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
         yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
+        yield 'quotes in a caption' => ['![B](@image/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@image/b.png "The “new” screen").'];
+        yield 'backslash in a link' => ['[x](guia\\troca)', 'broken link: guia\\troca'];
+        yield 'space at the end of a link' => ['[x](/manual/guia%20)', 'broken link: /manual/guia '];
         yield 'quotes in a value' => ["[!DETAILS title=\"Can I say \\\"no\\\"?\"]", 'line 1: [!DETAILS] appears as text. A value goes between straight double quotes, and cannot have others inside. In the text, use “these”.'];
         yield 'spaces and section' => ['[B](my b.md#top)', 'line 1: the address has spaces, so the link appears as text. Write (<my b.md#top>).'];
         yield 'word taken as HTML' => ['Type <name> and go.', 'line 1: "<name>" does not appear, because HTML is removed. To show it, put it between backticks.'];
@@ -538,6 +558,36 @@ final class WritingTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/images/formatos.md');
         $this->artisan('manual:make', ['name' => 'Contas a pagar/Estornar boleto'])->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/3.contas-a-pagar/estornar-boleto.md');
+    }
+
+    public function test_new_folders_have_clean_names_and_keep_their_title(): void {
+        $this->artisan('manual:make', ['name' => 'Contas a pagar/2. Gestão de ERP/Pagar um boleto'])->assertSuccessful();
+
+        $this->assertFileDoesNotExist($this->docsPath . '/contas-a-pagar/index.md');
+        $this->assertSame("# Gestão de ERP\n", file_get_contents($this->docsPath . '/contas-a-pagar/2.gestao-de-erp/index.md'));
+        $this->get('/manual/contas-a-pagar/gestao-de-erp/pagar-um-boleto')->assertOk();
+        $this->get('/manual/contas-a-pagar/gestao-de-erp')->assertOk()->assertSee('Pagar um boleto');
+    }
+
+    public function test_a_translation_has_the_position_of_the_original(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/index.md', "# I\n\n[!CARDS from=sections only=\"alfa\"]");
+        $this->writeDoc('pt_BR/2.alfa/1.p.md', '# P');
+        $this->writeDoc('en/index.md', "---\nredirect_from: alfa/p\n---\n# I\n\n[!CARDS from=sections only=\"alfa, beta\"]");
+
+        $warnings = ManualLanguages::using('en', fn(): array => $this->warnings('index.md'));
+        $this->assertStringContainsString('does nothing, because that address leads to "2.alfa/1.p.md"', $warnings[0]);
+        $this->assertStringContainsString('there is no section named "beta"', $warnings[1]);
+        $this->assertCount(2, $warnings);
+
+        $this->artisan('manual:make', ['name' => 'alfa/p', '--language' => 'en'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/en/2.alfa/1.p.md');
+    }
+
+    public function test_a_language_without_pages_is_only_not_translated(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/index.md', '# I');
+        $this->artisan('manual:build', ['--strict' => true])->expectsOutputToContain('Not translated to "en": pt_BR/index.md')->assertSuccessful();
     }
 
     public function test_a_copied_address_is_not_repeated(): void {

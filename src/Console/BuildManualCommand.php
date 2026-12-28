@@ -29,15 +29,25 @@ final class BuildManualCommand extends Command {
             $this->warn('config/manual.php: ' . $message);
         }
 
-        foreach ($languages ?: [null] as $language) {
-            $result = ManualLanguages::using($language, fn(): array => $manual->build());
+        $results = [];
 
+        foreach ($languages ?: [null] as $language) {
+            $results[] = [$language, ManualLanguages::using($language, fn(): array => $manual->build())];
+        }
+
+        $isEmpty = array_filter($results, fn(array $result): bool => $result[1]['documents'] > 0 || $result[1]['errors'] !== []) === [];
+
+        if ($isEmpty) {
+            $this->warn(sprintf('No documents found in "%s". Run "php artisan manual:init" to start from a template, or check manual.source_path.', $paths->rootPath()));
+        }
+
+        foreach ($results as [$language, $result]) {
             if ($language !== null) {
                 $this->line(sprintf('<comment>%s</comment>', $language));
                 $routes[$language] = $result['routes'];
             }
 
-            $status = max($status, $this->report($result, $paths->languagePath($language), $paths->imagesPath()));
+            $status = max($status, $this->report($result, $paths->imagesPath()));
         }
 
         $this->reportTranslations($routes);
@@ -92,11 +102,7 @@ final class BuildManualCommand extends Command {
     /**
      * @param  array<string, mixed>  $result
      */
-    private function report(array $result, string $sourcePath, string $imagesPath): int {
-        if ($result['documents'] === 0 && $result['errors'] === []) {
-            $this->warn(sprintf('No documents found in "%s". Run "php artisan manual:init" to start from a template, or check manual.source_path.', $sourcePath));
-        }
-
+    private function report(array $result, string $imagesPath): int {
         foreach ($result['warnings'] as $document => $messages) {
             foreach ($messages as $message) {
                 $this->warn(sprintf('%s: %s', $document, $message));

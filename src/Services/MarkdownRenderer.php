@@ -12,7 +12,9 @@ use DOMText;
 use Highlight\Highlighter;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use ReflectionClass;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
@@ -21,7 +23,7 @@ use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\RawHtml;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Throwable;
 use WeakMap;
 
@@ -677,10 +679,16 @@ final class MarkdownRenderer {
      */
     private function isOfTheApplication(string $address): bool {
         try {
-            return $this->router->getRoutes()->match(Request::create($address))->getName() !== 'manual.document';
-        } catch (HttpExceptionInterface) {
-            return false;
+            $request = Request::create($address);
+        } catch (BadRequestException) {
+            return false; // With a "\" or a space at the end.
         }
+
+        // Not match(), which would write the parameters of this address in the route of the current request.
+        [$last, $first] = Collection::make($this->router->getRoutes()->get('GET'))->partition(fn(Route $route): bool => $route->isFallback);
+        $route = $first->concat($last)->first(fn(Route $route): bool => $route->matches($request));
+
+        return $route !== null && $route->getName() !== 'manual.document';
     }
 
     /**
