@@ -538,6 +538,11 @@ final class WritingTest extends TestCase {
         yield 'spaces in a phone' => ['[x](tel:+1 555 010 2030)', 'line 1: the address has spaces, so the link appears as text. Write (tel:+15550102030).'];
         yield 'area code in a phone' => ['[x](tel:(11) 5555-1234)', 'line 1: the address has spaces, so the link appears as text. Write (tel:1155551234).'];
         yield 'text after a phone' => ['[11 3333](tel:11 3333-4444) / (11) 2222-3333', 'line 1: the address has spaces, so the link appears as text. Write (tel:1133334444).'];
+        yield 'table without dashes below a text' => ["Visitas:\n| A | B |\n| a | b |", 'line 2: the table appears as text. Below its first line, add "| --- | --- |".'];
+        yield 'empty checkbox' => ["- [ ] Luz\n- [] Porta", 'line 2: "[]" does not make a checkbox. Write "- [ ] ".'];
+        yield 'checkbox with spaces' => ['- [ x ] Luz', 'line 1: "[ x ]" does not make a checkbox. Write "- [x] ".'];
+        yield 'checkbox without space' => ['-[ ] Luz', 'line 1: "-[ ]" does not make a checkbox. Write "- [ ] ".'];
+        yield 'button without text' => ['[!BUTTON](a.md)', 'line 1: "!BUTTON" is the text of the link. Write [!BUTTON] [Text](a.md).'];
         yield 'few dashes' => ["| A | B |\n| - |\n| a | b |", 'line 1: the table appears as text. Its second line must be "| --- | --- |".'];
         yield 'spaces in a site' => ['[x](https://a.b/Shared Documents/R.xlsx)', 'line 1: the address has spaces, so the link appears as text. Write (<https://a.b/Shared Documents/R.xlsx>).'];
         yield 'lost cell' => ["| A | B |\n| - | - |\n| a \\| b | c |\n| `ps | grep` | c |", 'line 4: the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".'];
@@ -680,7 +685,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_marks_that_are_right_have_no_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n- [x] (guia.md) feito\n- [ ] (https://a.b) falta\n\n· · ·\n\n\\[Texto\\] (guia.md) [a][docs] (https://a.b/c)\n\n[docs]: https://a.b\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5");
+        $this->writeDoc('a.md', "# A\n\n- [x] (guia.md) feito\n- [ ] (https://a.b) falta\n\n· · ·\n\n\\[Texto\\] (guia.md) [a][docs] (https://a.b/c)\n\n[docs]: https://a.b\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5\n\n- [ ] a\n- [X] b\n- `[]` c\n- \\[] d\n- [](https://a.b) e\n\nQuem | quando\n| a |\nfim");
         $this->assertSame([], $this->warnings('a.md'));
     }
 
@@ -806,6 +811,9 @@ final class WritingTest extends TestCase {
         $this->writeDoc('en/finance/close.md', "---\nslug: closing\ndraft: true\ncolor: #0f766e\n---\n# Close");
         $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--force' => true])->assertSuccessful();
         $this->assertStringContainsString("slug: closing\ndraft: true\ncolor: '#0f766e'\n", (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md'));
+        $this->writeDoc('en/finance/close.md', "---\nslug: closing\ncolor: [#0f766e, #2dd4bf]\n---\n# Close");
+        $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--force' => true])->assertSuccessful();
+        $this->assertStringContainsString("color:\n  - '#0f766e'\n  - '#2dd4bf'\n", (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md'));
         config()->set('app.debug', true);
         $this->writeDoc('en/finance/close.md', "---\nslug: closing\n---\n# Close");
 
@@ -815,10 +823,10 @@ final class WritingTest extends TestCase {
 
     public function test_an_old_address_in_one_language_is_enough(): void {
         config()->set('manual.languages', ['en', 'pt_BR']);
-        // The section moved in one file, and then the page in another one.
-        $this->writeDoc('en/refunds/index.md', '# Refunds');
+        // The section moved in one file, and then the page in another one. The position may differ.
+        $this->writeDoc('en/1.refunds/index.md', '# Refunds');
         $this->writeDoc('pt_BR/refunds/index.md', "---\nredirect_from: returns\n---\n# Reembolsos");
-        $this->writeDoc('en/refunds/receive.md', "---\nredirect_from: refunds/accept\n---\n# Receive\n\n[Old](accept.md) [older](/manual/returns/accept)");
+        $this->writeDoc('en/1.refunds/receive.md', "---\nredirect_from: refunds/accept\n---\n# Receive\n\n[Old](accept.md) [older](/manual/returns/accept)");
         $this->writeDoc('pt_BR/refunds/receive.md', '# Receber');
 
         foreach (['en', 'pt_BR'] as $language) {

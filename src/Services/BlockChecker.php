@@ -144,17 +144,26 @@ final class BlockChecker {
                 $problems[$start + $index] = $foreign;
             }
 
+            if (preg_match('/^(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(\[(?! \]|[xX]\])[ \t]*[xX]?[ \t]*\])|-(\[[ xX]?\]))[ \t]+\S/', $line, $matches) === 1) {
+                $box = $matches[2] ?? $matches[1];
+                $problems[$start + $index] = sprintf('"%s" does not make a checkbox. Write "- [%s] ".', isset($matches[2]) ? '-' . $box : $box, stripos($box, 'x') === false ? ' ' : 'x');
+            }
+
             // "#suporte" may be a channel and "-5" a number.
             if (preg_match('/^(#(?=\p{Lu})(?!\S*\d|[A-F]{3,8}\b)|#{2,6}(?=\p{L})|-(?=\p{L}{2})|\d{1,2}\.(?=\p{Lu}\p{Ll}))/u', $line, $matches) === 1) {
                 $problems[$start + $index] = sprintf('"%s" appears as text. Add a space after "%s".', mb_strimwidth($line, 0, 40, '…'), $matches[1]);
             }
         }
 
-        if (count($written) > 1 && preg_grep('/^\|.*\|\s*$/', $written) === $written) {
-            $problems[$start] = sprintf(
+        // The lines with cells, which may come right below a text.
+        $rows = array_keys(preg_grep('/^\|.*\|\s*$/', $written) ?: []);
+        $first = $rows[0] ?? 0;
+
+        if (count($rows) > 1 && $rows === range($first, count($written) - 1)) {
+            $problems[$start + $first] = sprintf(
                 'the table appears as text. %s "|%s".',
-                preg_match('/^[|:\s-]+$/', $written[1]) === 1 ? 'Its second line must be' : 'Below its first line, add',
-                str_repeat(' --- |', max(1, substr_count($written[0], '|') - 1)),
+                preg_match('/^[|:\s-]+$/', $written[$first + 1]) === 1 ? 'Its second line must be' : 'Below its first line, add',
+                str_repeat(' --- |', max(1, substr_count($written[$first], '|') - 1)),
             );
         }
 
@@ -317,10 +326,15 @@ final class BlockChecker {
     }
 
     /**
-     * "[!BUTON] [Text](page.md)". The ones that exist are not in the text anymore.
+     * "[!BUTON] [Text](page.md)", or "[!BUTTON](page.md)". The ones that exist are not in the text anymore.
      */
     private function unknownMarker(Link $link): ?string {
         $before = $link->previous();
+        $text = $link->firstChild();
+
+        if ($text instanceof Text && preg_match('/^!(' . implode('|', ManualSyntax::MARKERS) . ')\b/i', $text->getLiteral(), $matches) === 1) {
+            return sprintf('"%s" is the text of the link. Write [!%s] [Text](%s).', $text->getLiteral(), substr($text->getLiteral(), 1), $link->getUrl());
+        }
 
         if (! $before instanceof Text || ! preg_match('/\[!([a-z][\w-]*)[^\[\]]*\]\s*$/i', $before->getLiteral(), $matches)) {
             return null;

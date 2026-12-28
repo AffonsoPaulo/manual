@@ -266,8 +266,13 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $names = ['order', 'slug', 'url', 'key', 'icon', 'image', 'color', 'layout', 'draft', 'hidden'];
         $shared = array_intersect_key($scanner->settingsInOtherLanguage($target->relativePath), array_flip($names));
 
-        // "color: #0f766e" without quotes is kept with its space, for the warning. In the copy it gets the quotes.
-        return array_map(fn(mixed $value): mixed => is_string($value) ? trim($value) : $value, $shared);
+        // Colors without quotes are kept as text, with a space for the warning. In the copy they get the quotes.
+        if (is_string($shared['color'] ?? null)) {
+            $color = trim($shared['color']);
+            $shared['color'] = str_starts_with($color, '[') ? array_map(fn(string $part): string => trim($part, " []\"'"), explode(',', $color)) : $color;
+        }
+
+        return $shared;
     }
 
     /**

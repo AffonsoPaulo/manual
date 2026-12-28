@@ -359,12 +359,15 @@ final class DocumentScanner {
         $addresses = [];
 
         foreach ($translations as $document) {
-            $addresses[$document->relativePath] = [...$addresses[$document->relativePath] ?? [], ...$document->redirectFrom];
+            $page = ManualManifest::ruleKey($document->relativePath);
+            $addresses[$page] = [...$addresses[$page] ?? [], ...$document->redirectFrom];
         }
 
-        return array_map(fn(DocumentDescriptor $document): DocumentDescriptor => ($addresses[$document->relativePath] ?? []) === []
-            ? $document
-            : $document->with(['redirectFrom' => array_values(array_unique([...$document->redirectFrom, ...$addresses[$document->relativePath]]))]), $documents);
+        return array_map(function (DocumentDescriptor $document) use ($addresses): DocumentDescriptor {
+            $shared = $addresses[ManualManifest::ruleKey($document->relativePath)] ?? [];
+
+            return $shared === [] ? $document : $document->with(['redirectFrom' => array_values(array_unique([...$document->redirectFrom, ...$shared]))]);
+        }, $documents);
     }
 
     /**

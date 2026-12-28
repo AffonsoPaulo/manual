@@ -1140,7 +1140,8 @@
                 select((active + (e.key === 'ArrowDown' ? 1 : -1) + count) % count);
             } else if (e.key === 'Enter') {
                 e.preventDefault();
-                all('a', results)[active].click();
+                /* With Ctrl, in another tab, as with the mouse. */
+                all('a', results)[active].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
             }
         });
 
@@ -1148,7 +1149,11 @@
             var position = all('a', results).indexOf(e.target.closest('a'));
             if (position !== -1 && position !== active) { select(position, false, true); }
         });
-        results.addEventListener('click', function (e) { if (e.target.closest('a') && !e.ctrlKey && !e.metaKey && !e.shiftKey) { dialog.close(); } });
+        results.addEventListener('click', function (e) {
+            if (!e.target.closest('a')) { return; }
+            /* In another tab: the search stays, ready for the next result. */
+            if (e.ctrlKey || e.metaKey || e.shiftKey) { input.focus(); } else { dialog.close(); }
+        });
 
         openSearch = function () {
             if (dialog.open) { dialog.close(); return; }
