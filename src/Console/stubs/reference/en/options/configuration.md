@@ -58,6 +58,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 | `social_position` | `'end'` or `'search'` | `'end'` | [Position of the social links](../style/layout.md#social-links) |
 | `page_actions` | List with `'markdown'`, `'link'` and `'edit'` | All three | [Page buttons](../style/layout.md#page-buttons) |
 | `edit_url` | URL with `{path}`, or `null` | `MANUAL_EDIT_URL` | ["Edit this page" button](../connect/links.md#edit-this-page-button) |
+| `editor` | Name of an editor, an address with `{file}` and `{line}`, or `null` | `MANUAL_EDITOR` | [Open a warning in your editor](commands.md#open-a-warning-in-your-editor) |
 | `view` | Name of a view | `'manual::page'` | [Page view](../style/screens.md#use-your-own-view) |
 
 ## Languages
@@ -189,5 +190,6 @@ APP_NAME="Billing app"
 MANUAL_LOCALE=en
 MANUAL_DOMAIN=help.example.com
 MANUAL_EDIT_URL=https://github.com/your-company/your-app/edit/main/docs/manual/{path}
+MANUAL_EDITOR=phpstorm
 MANUAL_CACHE_STORE=redis
 ```

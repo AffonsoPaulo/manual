@@ -10,19 +10,23 @@ You never have to write URLs in your manual. Point to a file, a route or a page'
 
 ## Link to another page
 
-Use the path to the file, relative to the one you're editing:
+For a page in the same folder, use the file name:
 
 ```md
 If something is wrong, [cancel the invoice](cancel-an-invoice.md).
 ```
 
-To reach a page in another folder, use `../`:
+For a page in another folder, start with `@/`, the root of your manual:
 
 ```md
-First, [add the customer](../customers/add-a-customer.md).
+First, [add the customer](@/customers/add-a-customer.md) or read [everything about customers](@/customers).
 ```
 
-Because these are real file paths, they also work in your editor and on GitHub.
+The `.md` is optional, and a folder leads to its `index.md`. The path is the same on every page, so the link still works if you move the page it's on to another folder.
+
+Paths with `../`, such as `../customers/add-a-customer.md`, work too. They open in your editor and on GitHub, which `@/` doesn't, but they break if the page moves to another folder.
+
+Without the `@`, `/customers` is a URL in your app, not in the manual.
 
 If you [number your files](../organize/sections.md#page-order) to sort the pages, you can leave the number out: `cancel-an-invoice.md` finds `2.cancel-an-invoice.md`. That way, reordering pages never breaks a link in the manual. Links without the number don't work in your editor or on GitHub, though.
 

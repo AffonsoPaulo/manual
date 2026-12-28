@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use ServeraCloud\Manual\Support\EditorLink;
 use ServeraCloud\Manual\Support\ManualAssets;
 use ServeraCloud\Manual\Support\ManualDisplay;
 use ServeraCloud\Manual\Support\ManualUrl;
@@ -116,6 +117,12 @@ final class ConfigChecker {
 
         if (is_string($edit) && $edit !== '' && ! str_contains($edit, '{path}')) {
             $warnings[] = '"edit_url" has no "{path}", so the button of every page opens the same address.';
+        }
+
+        $editor = $this->config->get('manual.editor');
+
+        if (is_string($editor) && ! isset(EditorLink::EDITORS[$editor]) && ! str_contains($editor, '{file}')) {
+            $warnings[] = sprintf('there is no editor named "%s"', $editor) . (Suggestion::sentence(Suggestion::closest($editor, array_keys(EditorLink::EDITORS))) ?: sprintf('. Use %s, or an address with "{file}" and "{line}".', implode(', ', array_keys(EditorLink::EDITORS))));
         }
 
         return $warnings;

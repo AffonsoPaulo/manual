@@ -162,7 +162,7 @@ E use o `[!INCLUDE]` onde ele deve aparecer:
 [!INCLUDE file="backup.md"]
 ```
 
-O texto entra na página como se tivesse sido escrito ali, com títulos, blocos e busca. Por isso, os links dele partem da página que o inclui. Para que funcionem em qualquer pasta, comece o caminho com `/`, como em `/notas/index.md`.
+O texto entra na página como se tivesse sido escrito ali, com títulos, blocos e busca. Por isso, os links dele partem da página que o inclui. Para que funcionem em qualquer pasta, comece o caminho com `@/`, como em `@/notas`.
 
 Se o arquivo não existir, a página fica fora do ar até você corrigir o nome. Os arquivos dessa pasta não viram páginas. Em manuais com [vários idiomas](../organize/languages.md), cada idioma pode ter a sua pasta `_includes`. O que não estiver nela é procurado na pasta `_includes` da raiz, que vale para todos.
 

@@ -95,6 +95,18 @@ To make the command fail on warnings too, use `--strict`:
 php artisan manual:build --strict
 ```
 
+### Open a warning in your editor
+
+On your computer, with `APP_ENV=local`, the file name next to each warning on the page opens the file at the right line in VS Code. To use another editor, set it in your `.env` file:
+
+```env
+MANUAL_EDITOR=phpstorm
+```
+
+The names are `vscode`, `vscode-insiders`, `vscodium`, `cursor`, `windsurf`, `antigravity`, `kiro`, `trae`, `zed`, `phpstorm`, `idea`, `sublime`, `textmate` and `nova`. For any other editor, write its address, such as `myeditor://open?file={file}&line={line}`. If you already set `editor` in `config/app.php`, the manual uses it.
+
+In other environments with `APP_DEBUG` on, the file opens at your [`edit_url`](../connect/links.md#edit-this-page-button).
+
 ## Clear the cache
 
 ```bash

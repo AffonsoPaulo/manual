@@ -1,3 +1,4 @@
+@use('ServeraCloud\Manual\Support\EditorLink')
 @use('ServeraCloud\Manual\Support\ManualIcon')
 @use('ServeraCloud\Manual\Support\ManualText')
 @use('ServeraCloud\Manual\Support\PageProblem')
@@ -7,7 +8,7 @@
     <summary>{!! ManualIcon::svg('triangle-alert') !!}<span>{{ ManualText::choice('problems', count($problems)) }}</span>{!! ManualIcon::svg('chevron-down') !!}</summary>
     <ul>
         @foreach ($problems as $problem)
-        <li class="manual-problem manual-problem-error">{!! ManualIcon::svg('circle-x') !!}<p>{{ $problem->message }}</p><code class="manual-problem-place">{{ $problem->relativePath }}</code></li>
+        <li class="manual-problem"><p>{{ $problem->message }}</p>@include('manual::partials.problem-place', ['place' => $problem->relativePath, 'url' => EditorLink::to($problem->relativePath)])</li>
         @endforeach
     </ul>
 </details>
@@ -20,8 +21,8 @@
 <details class="manual-problems" @if (count($warnings) <= 3) open @endif>
     <summary>{!! ManualIcon::svg('triangle-alert') !!}<span>{{ ManualText::choice('warnings', count($warnings)) }}</span>{!! ManualIcon::svg('chevron-down') !!}</summary>
     <ul>
-        @foreach (PageProblem::all($warnings, ($document ?? null)?->relativePath ?? '') as $problem)
-        <li class="manual-problem">{!! ManualIcon::svg('triangle-alert') !!}<p>{{ $problem->text }}@if ($problem->solution !== null)<span>{{ $problem->solution }}</span>@endif</p><code class="manual-problem-place">{{ $problem->place }}</code></li>
+        @foreach (PageProblem::all($warnings, $document ?? null) as $problem)
+        <li class="manual-problem"><p>{{ $problem->text }}@if ($problem->solution !== null) <span>{{ $problem->solution }}</span>@endif</p>@include('manual::partials.problem-place', ['place' => $problem->place, 'url' => $problem->url])</li>
         @endforeach
     </ul>
 </details>

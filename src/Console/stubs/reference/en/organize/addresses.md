@@ -44,7 +44,7 @@ url: help/invoices
 
 The URL stays the same, while the page's position in the menu follows its new folder. The `url` field replaces the whole path, always within the manual.
 
-Links written with the file path, like `[invoices](../invoices/index.md)`, still need to be updated. `manual:build` tells you which ones.
+Links written with the file path, like `[invoices](@/invoices)`, still need to be updated. `manual:build` tells you which ones.
 
 ## Change a URL without losing old links
 

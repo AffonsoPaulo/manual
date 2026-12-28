@@ -44,7 +44,7 @@ url: ajuda/notas
 
 A URL continua a mesma, e a posição no menu passa a seguir a pasta nova. O campo `url` substitui o caminho todo, sempre dentro do manual.
 
-Já os links escritos com o caminho do arquivo, como `[notas](../notas/index.md)`, precisam ser atualizados. O `manual:build` mostra quais são.
+Já os links escritos com o caminho do arquivo, como `[notas](@/notas)`, precisam ser atualizados. O `manual:build` mostra quais são.
 
 ## Mudar a URL sem perder os links antigos
 

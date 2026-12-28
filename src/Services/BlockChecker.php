@@ -226,7 +226,7 @@ final class BlockChecker {
         $text = StringContainerHelper::getChildText($node);
 
         return match (true) {
-            $node instanceof Image && preg_match('~^(?:@images?/*)?$~', trim($node->getUrl())) === 1 => sprintf('the image "%1$s" has no file. Write ![%1$s](@image/name.png).', $text),
+            $node instanceof Image && preg_match('~^(?:@(?:images?)?/*)?$~', trim($node->getUrl())) === 1 => sprintf('the image "%1$s" has no file. Write ![%1$s](@image/name.png).', $text),
             $node instanceof Link && trim($node->getUrl()) === '' => sprintf('the link "%s" leads nowhere. Write its address between "(" and ")".', $text),
             default => null,
         };

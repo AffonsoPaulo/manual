@@ -62,6 +62,10 @@ return [
     // {path} is the path of the file inside source_path.
     'edit_url' => env('MANUAL_EDIT_URL'),
 
+    // Editor that opens the file of a warning while APP_ENV is local, such as 'vscode', 'cursor' or 'phpstorm', or an
+    // address with {file} and {line}. null follows 'editor' of config/app.php, or uses 'vscode'. Elsewhere, edit_url opens.
+    'editor' => env('MANUAL_EDITOR'),
+
     'theme' => [
         // Theme readers start in: 'auto' (follows their system), 'light' or 'dark'.
         'mode' => 'auto',

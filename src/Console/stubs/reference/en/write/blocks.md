@@ -162,7 +162,7 @@ Then use `[!INCLUDE]` wherever it should appear:
 [!INCLUDE file="backup.md"]
 ```
 
-The text becomes part of the page, just as if you'd written it there: headings, blocks, search and all. That also means its links start from the page that includes it. For links that work from any folder, start the path with a `/`, as in `/invoices/index.md`.
+The text becomes part of the page, just as if you'd written it there: headings, blocks, search and all. That also means its links start from the page that includes it. For links that work from any folder, start the path with `@/`, as in `@/invoices`.
 
 If the file doesn't exist, the page is taken down until you fix the name. Files in this folder never become pages. In [multilingual manuals](../organize/languages.md), each language can have its own `_includes` folder. Anything that isn't there comes from the `_includes` folder at the root, which all languages share.
 

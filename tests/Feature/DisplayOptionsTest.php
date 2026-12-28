@@ -81,6 +81,7 @@ final class DisplayOptionsTest extends TestCase {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('a.md', "---\ntitle: A\n{$field}---\n\nTexto <b>x</b>");
         config()->set('manual.edit_url', 'https://git.test/{path}');
+        config()->set('app.debug', false); // A warning also has a link to the file.
 
         if ($config !== null) {
             config()->set('manual.page_actions', $config);

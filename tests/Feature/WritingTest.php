@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Tests\Feature;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\DocumentScanner;
@@ -104,7 +105,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('guia/a.md', "---\ndescricao: x\n---\n# A\n\n[b](nada.md)\n\n[!DICA]\n\n[](https://x.test) ![Ola. \"<b>](@image/) [c](<a b.md>)\n\n[!INCLUDE file=\"aviso.md\"]");
         $problems = array_map(
             fn(PageProblem $problem): array => [(string) $problem->text, (string) $problem->solution, $problem->place],
-            PageProblem::all($this->warningsWithLines('guia/a.md'), 'guia/a.md'),
+            PageProblem::all($this->warningsWithLines('guia/a.md'), app(ManualRepository::class)->page('guia/a')->document),
         );
 
         $this->assertContains(['<code>descricao</code> does nothing', 'Did you mean <code>description</code>?', 'guia/a.md'], $problems);
@@ -113,6 +114,72 @@ final class WritingTest extends TestCase {
         $this->assertContains(['Broken link: <code>a b.md</code>', '', 'guia/a.md:10'], $problems);
         $this->assertContains(['Broken link: <code>fora.md</code>', '', '_includes/aviso.md'], $problems);
         $this->assertStringNotContainsString('<b>', implode('', array_merge(...$problems)));
+    }
+
+    public function test_the_place_of_a_warning_opens_the_file(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('_includes/aviso.md', '[z](fora.md)');
+        $this->writeDoc('pt_BR/a b.md', "# A\n\n[b](nada.md)\n\n[!INCLUDE file=\"aviso.md\"]");
+        $root = str_replace(['%2F', '%5C', '%3A'], ['/', '/', ':'], rawurlencode($this->docsPath));
+        $this->get('/manual/a b')->assertOk()->assertSee('title="a b.md:3">a b.md:3</code>', false);
+
+        config()->set('manual.edit_url', 'https://github.com/x/y/edit/main/docs/{path}');
+        $this->get('/manual/a b')->assertSee('href="https://github.com/x/y/blob/main/docs/pt_BR/a%20b.md?plain=1#L3"', false)
+            ->assertSee('href="https://github.com/x/y/edit/main/docs/_includes/aviso.md"', false);
+
+        app()->detectEnvironment(fn(): string => 'local');
+        $this->get('/manual/a b')->assertSee('href="vscode://file/' . $root . '/pt_BR/a%20b.md:3"', false)->assertSee('/_includes/aviso.md:1"', false);
+
+        config()->set('app.editor', ['name' => 'phpstorm']);
+        $this->get('/manual/a b')->assertSee('href="phpstorm://open?file=' . $root . '/pt_BR/a%20b.md&amp;line=3"', false);
+
+        config()->set('manual.editor', 'meu://{file}#{line}');
+        $this->get('/manual/a b')->assertSee('href="meu://' . $root . '/pt_BR/a%20b.md#3"', false);
+
+        config()->set('manual.editor', 'phpstrom');
+        $this->assertContains('there is no editor named "phpstrom". Did you mean "phpstorm"?', app(ConfigChecker::class)->warnings());
+        $this->get('/manual/a b')->assertOk()->assertDontSee('phpstrom');
+    }
+
+    public function test_a_link_can_start_at_the_root_of_the_manual(): void {
+        $this->writeDoc('index.md', '# Home');
+        $this->writeDoc('1.notas/index.md', '# Notas');
+        $this->writeDoc('1.notas/2.emitir.md', "# Emitir\n\n## Passo a passo");
+        $this->writeDoc('outra.md', "---\nurl: ajuda/outra\n---\n# Outra");
+        $this->writeDoc('_files/a.pdf', 'x');
+        $this->writeDoc('_includes/aviso.md', '[i](@/notas/)');
+        $this->writeDoc('a/b/p.md', '# P [1](@/) [2](@/notas/) [3](@/notas) [4](@/notas/emitir#passo-a-passo) [5](@/notas/2.emitir.md) [6](@/ajuda/outra) [](@/notas/emitir)' . "\n\n[!INCLUDE file=\"aviso.md\"]\n\n[7](@/_files/a.pdf)\n\n[!BUTTON] [8](@/notas)\n\n[!CARDS]\n- [](@/notas/emitir)\n[/CARDS]");
+
+        $this->assertSame([], $this->warnings('a/b/p.md'));
+        $html = app(ManualRepository::class)->page('a/b/p')->html;
+        $this->assertStringNotContainsString('@/', $html);
+
+        foreach (['manual">1<', 'manual/notas">2<', 'manual/notas">3<', 'manual/notas/emitir#passo-a-passo">4<', 'manual/notas/emitir">5<', 'manual/ajuda/outra">6<', 'manual/notas/emitir">Emitir<', 'manual/notas">i<'] as $link) {
+            $this->assertStringContainsString($link, $html);
+        }
+    }
+
+    public function test_a_mistake_in_a_link_from_the_root_has_a_suggestion(): void {
+        Route::get('/vendas', fn(): string => '');
+        $this->writeDoc('notas/index.md', '# Notas');
+        $this->writeDoc('notas/emitir.md', '# Emitir');
+        $this->writeDoc('vendas.md', '# Vendas');
+        $this->writeDoc('a/b.md', '# B [1](@/notas/emitri) [0](@/nota/) [2](/notas/emitir) [3](/notas/#x) [4](/vendas) [5](/painel) [6](@/nada-parecido/) [7](/) [8](/manual) [9](@/notas/emitir#nada) ![t](@/)');
+
+        $this->assertSame([
+            'line 1: the image "t" has no file. Write ![t](@image/name.png).',
+            'broken link: @/notas/emitri. Did you mean "@/notas/emitir"?',
+            'broken link: @/nota/. Did you mean "@/notas"?',
+            'broken link: /notas/emitir. Did you mean "@/notas/emitir"?',
+            'broken link: /notas/. Did you mean "@/notas/"?',
+            'broken link: @/nada-parecido/',
+            'broken link: @/notas/emitir#nada',
+        ], $this->warnings('a/b.md'));
+        $this->assertStringContainsString('href="http://localhost/manual/nada-parecido" data-broken-link', app(ManualRepository::class)->page('a/b')->html);
+
+        // Without a prefix, the same address may be of the manual.
+        config()->set('manual.route_prefix', '');
+        $this->assertStringNotContainsString('/notas/emitir. ', implode('', $this->warnings('a/b.md')));
     }
 
     public function test_an_item_of_the_cards_can_have_an_image(): void {

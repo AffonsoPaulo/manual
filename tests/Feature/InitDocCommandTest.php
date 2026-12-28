@@ -158,7 +158,7 @@ final class InitDocCommandTest extends TestCase {
      */
     public function test_the_reference_shows_every_setting_and_page_field_in_an_example(): void {
         $package = dirname(__DIR__, 2);
-        $environment = ['locale' => 'MANUAL_LOCALE', 'edit_url' => 'MANUAL_EDIT_URL', 'cache_store' => 'MANUAL_CACHE_STORE', 'domain' => 'MANUAL_DOMAIN'];
+        $environment = ['locale' => 'MANUAL_LOCALE', 'edit_url' => 'MANUAL_EDIT_URL', 'cache_store' => 'MANUAL_CACHE_STORE', 'domain' => 'MANUAL_DOMAIN', 'editor' => 'MANUAL_EDITOR'];
 
         foreach (['en', 'pt_BR'] as $language) {
             $examples = '';

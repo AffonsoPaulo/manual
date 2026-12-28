@@ -95,6 +95,18 @@ Para que os avisos também façam o comando falhar, use `--strict`:
 php artisan manual:build --strict
 ```
 
+### Abrir um aviso no editor
+
+No seu computador, com `APP_ENV=local`, o nome do arquivo ao lado de cada aviso da página abre o arquivo no VS Code, já na linha certa. Para usar outro editor, informe-o no `.env`:
+
+```env
+MANUAL_EDITOR=phpstorm
+```
+
+Os nomes são `vscode`, `vscode-insiders`, `vscodium`, `cursor`, `windsurf`, `antigravity`, `kiro`, `trae`, `zed`, `phpstorm`, `idea`, `sublime`, `textmate` e `nova`. Para qualquer outro, escreva o endereço dele, como `meueditor://open?file={file}&line={line}`. Se você já definiu `editor` em `config/app.php`, o manual usa o mesmo.
+
+Em outros ambientes com `APP_DEBUG` ativo, o arquivo abre no endereço de [`edit_url`](../connect/links.md#botão-editar-esta-página).
+
 ## Limpar o cache
 
 ```bash

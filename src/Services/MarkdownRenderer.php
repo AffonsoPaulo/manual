@@ -556,7 +556,7 @@ final class MarkdownRenderer {
                 $node->setAttribute('href', $urlGenerator($target->routePath) . $this->toExistingSection($target, $suffix));
                 $node->setAttribute(BlockRenderer::PAGE_ATTRIBUTE, $target->relativePath);
                 $this->nameAfterPage($dom, $node, isset($manifest->denied[$target->relativePath]) ? ManualText::get('restricted_page') : $target->title);
-            } elseif (str_ends_with(strtolower($path), '.md')) {
+            } elseif (str_ends_with(strtolower($path), '.md') || str_starts_with($path, '@/')) {
                 // To the screen of a missing page, which helps the author to create it.
                 $missing = $this->resolveRelativePath($document, $path);
                 // "guide/index" and not "guide", which would create another file. It leads to the section once it exists.
@@ -654,7 +654,7 @@ final class MarkdownRenderer {
      */
     private function isMissing(string $path, DocumentDescriptor $document, ManualManifest $manifest): bool {
         // A file beside the page, such as "template.xlsx", is never served. Addresses of the application start with "/".
-        if (str_ends_with(strtolower($path), '.md') || (! str_starts_with($path, '/') && preg_match('/\.[a-z][a-z0-9]{1,4}$/i', $path) === 1)) {
+        if (str_ends_with(strtolower($path), '.md') || str_starts_with($path, '@/') || (! str_starts_with($path, '/') && preg_match('/\.[a-z][a-z0-9]{1,4}$/i', $path) === 1)) {
             return true;
         }
 
@@ -663,10 +663,20 @@ final class MarkdownRenderer {
 
         // Without a prefix, any address may be of the application. In a domain of its own, only the ones that start with "/".
         if ($prefix === '' ? ManualUrl::domain() === null || str_starts_with($path, '/') : ! str_starts_with($address, $prefix . '/')) {
-            return false;
+            return $prefix !== '' && $address !== $prefix && $this->forgotTheRoot($path, $manifest);
         }
 
-        return ! $this->isOfTheManual(substr($address, strlen($prefix)), $manifest) && ! $this->isOfTheApplication($address);
+        return ! $this->isOfTheManual(substr($address, strlen($prefix)), $manifest) && ! $this->isOfTheApplication($address, ManualUrl::domain());
+    }
+
+    /**
+     * "/guide/install" is an address of the application, which has nothing there, and "@/guide/install" is a page.
+     */
+    private function forgotTheRoot(string $path, ManualManifest $manifest): bool {
+        $route = ManualPathResolver::normalizeRoutePath($path);
+
+        return str_starts_with($path, '/') && $route !== '' && $manifest->documentForPublicPath($route) !== null
+            && ! file_exists(public_path($route)) && ! $this->isOfTheApplication('/' . $route, null);
     }
 
     /**
@@ -697,9 +707,7 @@ final class MarkdownRenderer {
     /**
      * The application may have a route of its own below the prefix of the manual, but not in the domain of the manual.
      */
-    private function isOfTheApplication(string $address): bool {
-        $domain = ManualUrl::domain();
-
+    private function isOfTheApplication(string $address, ?string $domain): bool {
         try {
             $request = Request::create('http://' . ($domain ?? 'localhost') . $address);
         } catch (BadRequestException) {
@@ -936,16 +944,18 @@ final class MarkdownRenderer {
 
         return $manifest->documentForRelativePath($target . '.md')
             ?? $manifest->directoryIndexDocuments[$target]
-            ?? $manifest->documentForRelativePath($target . '/index.md');
+            ?? $manifest->documentForRelativePath(ltrim($target . '/index.md', '/'))
+            // With the address of the page, when it is not the one of the file.
+            ?? (str_starts_with($path, '@/') ? $manifest->documentForRoute($target) : null);
     }
 
     /**
-     * Resolves a path against the directory of the document, or the source root when it starts with "/".
+     * Resolves a path against the directory of the document, or the source root when it starts with "@/" or "/".
      */
     private function resolveRelativePath(DocumentDescriptor $document, string $path): string {
-        $base = str_starts_with($path, '/') ? '' : $document->sourceDirectoryPath() . '/';
-
-        return ManualPathResolver::normalizeRoutePath($base . $path);
+        return ManualPathResolver::normalizeRoutePath(
+            preg_match('~^@?/~', $path) === 1 ? ltrim($path, '@') : $document->sourceDirectoryPath() . '/' . $path,
+        );
     }
 
     private function dom(string $html): DOMDocument {

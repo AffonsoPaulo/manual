@@ -75,7 +75,9 @@ final class PageChecker {
                 preg_match('~^[^/@\s]+@[^/@\s]+\.[a-z]+$~i', $written) === 1 => sprintf('. Did you mean "mailto:%s"?', $written),
                 preg_match('~^(?:www\.|[^/]+\.(?:com|org|net|gov|br|io|dev)(?:/|$))~i', $written) === 1 => sprintf('. Did you mean "https://%s"?', $written),
                 preg_match('~\.(?:markdown|mdx)(?:#|$)~i', $written) === 1 => '. The name of a page ends in ".md". Rename the file.',
-                str_ends_with(strtolower($written), '.md') || (! str_starts_with($written, '/') && ! str_contains(basename($written), '.')) => Suggestion::sentence($this->page($written, $document, $manifest)),
+                // An address of the application that is a page of the manual.
+                str_starts_with($written, '/') && $manifest->documentForPublicPath(ManualPathResolver::normalizeRoutePath(explode('#', $written)[0])) !== null => Suggestion::sentence('@' . $written),
+                str_starts_with($written, '@/') || str_ends_with(strtolower($written), '.md') || (! str_starts_with($written, '/') && ! str_contains(basename($written), '.')) => Suggestion::sentence($this->page($written, $document, $manifest)),
                 default => $this->file($written, $document),
             };
         }
@@ -124,24 +126,35 @@ final class PageChecker {
     }
 
     private function page(string $written, DocumentDescriptor $document, ManualManifest $manifest): ?string {
-        $isFromRoot = str_starts_with($written, '/');
-        $folder = $isFromRoot ? '' : $document->sourceDirectoryPath();
+        $root = preg_match('~^@?/~', $written, $matches) === 1 ? $matches[0] : '';
+        $written = substr($written, strlen($root));
+        $folder = $root !== '' ? '' : $document->sourceDirectoryPath();
         // The page itself tells where it was.
         $address = ManualPathResolver::routePathOf(ManualPathResolver::normalizeRoutePath($folder . '/' . $written));
         $moved = $manifest->documentMovedFrom($address);
 
         if ($moved !== null && ! $moved->draft) {
-            return ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), ManualManifest::looseName($moved->relativePath));
+            return $root . $this->pathFrom(ManualManifest::looseName($folder), ManualManifest::looseName($moved->relativePath));
         }
 
+        // Written as "clients", which is also the name of a folder.
+        $isShort = ! str_ends_with(strtolower($written), '.md') && ! str_contains($written, '#');
         $pages = array_map(
-            fn(DocumentDescriptor $page): string => ManualManifest::looseName($page->relativePath),
+            fn(DocumentDescriptor $page): string => $isShort
+                ? (string) preg_replace('~/index\.md$~i', '.md', ManualManifest::looseName($page->relativePath))
+                : ManualManifest::looseName($page->relativePath),
             // A page seldom has a link to itself.
             array_values(array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $page): bool => $page->routePath !== $document->routePath)),
         );
-        $closest = Suggestion::closestFile(ManualPathResolver::normalizeRoutePath($folder . '/' . $written), $pages);
+        $closest = Suggestion::closestFile(ManualPathResolver::normalizeRoutePath($folder . '/' . $written) . ($isShort ? '.md' : ''), $pages);
 
-        return $closest === null ? null : ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), $closest);
+        if ($closest === null) {
+            return null;
+        }
+
+        $path = $root . $this->pathFrom(ManualManifest::looseName($folder), $closest);
+
+        return $isShort ? substr($path, 0, -3) : $path;
     }
 
     /**

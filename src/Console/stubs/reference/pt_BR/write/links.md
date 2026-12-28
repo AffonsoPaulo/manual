@@ -10,19 +10,23 @@ No manual, você não precisa escrever URLs. Aponte para o arquivo, para a rota 
 
 ## Link para outra página
 
-Informe o caminho do arquivo a partir do arquivo atual:
+Para uma página da mesma pasta, use o nome do arquivo:
 
 ```md
 Se houver algum erro, [cancele a nota](cancelar-uma-nota.md).
 ```
 
-Para chegar a uma página de outra pasta, use `../`:
+Para uma página de outra pasta, comece com `@/`, que é a raiz do manual:
 
 ```md
-Antes, [cadastre o cliente](../clientes/cadastrar-um-cliente.md).
+Antes, [cadastre o cliente](@/clientes/cadastrar-um-cliente.md) ou veja [tudo sobre clientes](@/clientes).
 ```
 
-Como são caminhos de arquivos reais, esses links também funcionam no seu editor e no GitHub.
+O `.md` é opcional, e uma pasta leva ao `index.md` dela. O caminho é o mesmo em qualquer página, então o link continua certo se você mudar de pasta a página em que ele está.
+
+Caminhos com `../`, como `../clientes/cadastrar-um-cliente.md`, também funcionam. Eles abrem no editor e no GitHub, o que não acontece com `@/`, mas quebram se a página mudar de pasta.
+
+Sem o `@`, `/clientes` é uma URL da sua aplicação, e não do manual.
 
 Se você [numera os arquivos](../organize/sections.md#ordem-das-páginas) para ordenar as páginas, pode omitir o número: `cancelar-uma-nota.md` encontra `2.cancelar-uma-nota.md`. Com isso, mudar a ordem não quebra os links do manual. No editor e no GitHub, porém, links sem o número não funcionam.
 

@@ -5,27 +5,28 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 use Illuminate\Support\HtmlString;
+use ServeraCloud\Manual\Data\DocumentDescriptor;
 
 /**
  * A warning in parts, for the list at the top of the page: what is wrong, how to fix it, and where it is.
  */
 final readonly class PageProblem {
-    private function __construct(public HtmlString $text, public ?HtmlString $solution, public string $place, private int $line) {
+    private function __construct(public HtmlString $text, public ?HtmlString $solution, public string $place, public ?string $url, private int $line) {
     }
 
     /**
      * @param  list<string>  $warnings  As "manual:build" shows them.
-     * @param  string  $file  The file of the page.
      * @return list<self>  In the order of the file. The ones without a line, which are of the settings, come first.
      */
-    public static function all(array $warnings, string $file): array {
-        $problems = array_map(fn(string $warning): self => self::from($warning, $file), $warnings);
+    public static function all(array $warnings, ?DocumentDescriptor $document): array {
+        $problems = array_map(fn(string $warning): self => self::from($warning, $document), $warnings);
         usort($problems, fn(self $left, self $right): int => $left->line <=> $right->line);
 
         return $problems;
     }
 
-    public static function from(string $warning, string $file): self {
+    public static function from(string $warning, ?DocumentDescriptor $document): self {
+        $file = $document->relativePath ?? '';
         $place = '';
 
         // "line 9: …", "_includes/notice.md: …" and "broken link in line 9: …".
@@ -48,6 +49,7 @@ final readonly class PageProblem {
                 $place !== '' => $place,
                 default => $file,
             },
+            EditorLink::to($line > 0 || $place === '' ? $file : $place, $line, $document),
             $line,
         );
     }
