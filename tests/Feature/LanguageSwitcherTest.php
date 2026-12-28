@@ -27,7 +27,7 @@ final class LanguageSwitcherTest extends TestCase {
             ->assertSee('Boas-vindas')
             ->assertSee('href="?manual_language=en"', false)
             ->assertSee('>English</a>', false)
-            ->assertSee('lang="pt-BR" rel="nofollow"  aria-current="true" >Português</a>', false);
+            ->assertSee('lang="pt-BR" rel="nofollow"  aria-current="true" >Português<svg', false);
 
         $response = $this->get('/manual?manual_language=en')->assertRedirect('/manual')->assertCookie('manual_language', 'en');
         $cookie = $response->getCookie('manual_language');
@@ -108,7 +108,7 @@ final class LanguageSwitcherTest extends TestCase {
         config()->set('manual.languages', ['pt_BR' => 'Brasil <3', 'en' => 'International']);
 
         $this->assertSame(['pt_BR', 'en'], ManualLanguages::all());
-        $this->get('/manual')->assertSee('Boas-vindas')->assertSee('>Brasil &lt;3</a>', false)->assertSee('>International</a>', false);
+        $this->get('/manual')->assertSee('Boas-vindas')->assertSee('>Brasil &lt;3<svg', false)->assertSee('>International</a>', false);
     }
 
     public function test_languages_appear_by_their_own_names(): void {
