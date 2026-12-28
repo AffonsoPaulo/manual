@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 use Closure;
+use Locale;
 
 /**
  * Languages of the pages, each one in the folder with its name inside "manual.source_path".
@@ -22,18 +23,47 @@ final class ManualLanguages {
     }
 
     /**
-     * Name shown to readers for each language: the one of the configuration, or the one of the translation.
+     * Name shown to readers for each language, in the language itself: the one of the configuration,
+     * of Unicode CLDR when PHP has the intl extension, or of the translation of the interface.
      *
      * @return array<string, string>
      */
     public static function labels(): array {
         $labels = [];
+        $variants = array_count_values(array_map(self::primary(...), self::all()));
 
         foreach (self::configured() as $language => $label) {
-            $labels[$language] = $label ?? self::using($language, ManualText::languageName(...)) ?? $language;
+            // The country is shown only to tell two variants of the same language apart.
+            $complete = $variants[self::primary($language)] > 1;
+            $labels[$language] = $label ?? self::cldrName($language, $complete) ?? self::translationName($language, $complete) ?? $language;
         }
 
         return $labels;
+    }
+
+    private static function cldrName(string $language, bool $complete): ?string {
+        // Not class_exists(): a polyfill has the class, but only the names in English.
+        if (! extension_loaded('intl')) {
+            return null;
+        }
+
+        $name = (string) ($complete ? Locale::getDisplayName($language, $language) : Locale::getDisplayLanguage($language, $language));
+
+        // Many languages write their own name in lower case, which looks wrong in a menu.
+        return $name === '' || $name === self::primary($language)
+            ? null
+            : mb_convert_case(mb_substr($name, 0, 1), MB_CASE_TITLE) . mb_substr($name, 1);
+    }
+
+    private static function translationName(string $language, bool $complete): ?string {
+        $name = self::using($language, ManualText::languageName(...));
+        $variant = str_replace('_', ' ', substr($language, strlen(self::primary($language)) + 1));
+
+        return $name === null || ! $complete || $variant === '' ? $name : $name . ' (' . $variant . ')';
+    }
+
+    private static function primary(string $language): string {
+        return explode('_', $language)[0];
     }
 
     /**

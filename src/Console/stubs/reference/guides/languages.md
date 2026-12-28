@@ -40,7 +40,9 @@ The manual starts in the language of the application, that is, `APP_LOCALE` or w
 
 A menu next to the theme button lets readers change the language. The choice is kept in the `manual_language` cookie, applies only to the manual, and comes before the language of the application. When the page is not translated to the chosen language, the manual opens at its home page.
 
-The menu shows the name that each translation of the interface gives to its language, or the name of the folder. To choose the names yourself:
+The menu shows each language by its own name, such as `Español`, taken from Unicode CLDR through the `intl` extension of PHP. The country appears only when the list has two variants of the same language, as in `Português (Brasil)` and `Português (Portugal)`.
+
+Without `intl`, the name comes from `language_name` in the translation of the interface, and a language without a translation appears as its code. To choose the names yourself, on any server:
 
 ```php
 'languages' => ['en' => 'English', 'es' => 'Español'],

@@ -154,7 +154,7 @@ docs/manual
 
 - Readers start in the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
 - **A menu next to the theme button changes the language.** The choice is kept in a cookie and applies only to the manual. If your application already has a language switcher, set `'language_switcher' => false` and the manual follows only the application.
-- To choose the names in the menu, use `['en' => 'English', 'es' => 'Español']`.
+- The menu shows each language by its own name, such as `Español`. That needs the `intl` extension of PHP; without it, languages other than English and Portuguese appear as `es`. To choose the names, use `['en' => 'English', 'es' => 'Español']`.
 - Folders are named by ISO 15897, as in Laravel: `es`, or `pt_BR` and `en_GB` when the country matters.
 - **Give the translations the same file name.** The address is the same in every language, and only the content changes.
 - A page without a translation is shown in a language that has it. `manual:build` checks every language and lists what is not translated.

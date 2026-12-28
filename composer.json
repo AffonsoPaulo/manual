@@ -28,6 +28,9 @@
         "symfony/yaml": "^7.4.23|^8.1.11",
         "symfony/polyfill-intl-normalizer": "^1.30"
     },
+    "suggest": {
+        "ext-intl": "Shows the name of any language in the language menu"
+    },
     "require-dev": {
         "larastan/larastan": "^3.0",
         "orchestra/testbench": "^10.0|^11.0",

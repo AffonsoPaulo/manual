@@ -109,9 +109,20 @@ final class LanguageSwitcherTest extends TestCase {
 
         $this->assertSame(['pt_BR', 'en'], ManualLanguages::all());
         $this->get('/manual')->assertSee('Boas-vindas')->assertSee('>Brasil &lt;3</a>', false)->assertSee('>International</a>', false);
+    }
 
-        config()->set('manual.languages', ['es', 'pt']);
-        $this->assertSame(['es' => 'es', 'pt' => 'Português'], ManualLanguages::labels());
+    public function test_languages_appear_by_their_own_names(): void {
+        $intl = extension_loaded('intl');
+
+        foreach ([
+            [['pt_BR', 'en_GB'], ['Português', 'English']],
+            [['es', 'ja', 'xx'], $intl ? ['Español', '日本語', 'xx'] : ['es', 'ja', 'xx']],
+            [['pt_BR', 'pt_PT', 'en'], $intl ? ['Português (Brasil)', 'Português (Portugal)', 'English'] : ['Português (BR)', 'Português (PT)', 'English']],
+            [['en', 'en_US' => 'American'], ['English', 'American']],
+        ] as [$languages, $names]) {
+            config()->set('manual.languages', $languages);
+            $this->assertSame($names, array_values(ManualLanguages::labels()));
+        }
     }
 
     public function test_every_screen_has_the_menu(): void {
