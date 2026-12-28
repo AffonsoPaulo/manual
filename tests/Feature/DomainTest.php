@@ -87,6 +87,17 @@ final class DomainTest extends TestCase {
         $this->get('http://help.example.test')->assertSee('href="https://other.test/orders"', false)->assertDontSee('https://example.test/orders');
     }
 
+    public function test_links_inside_the_domain_are_checked(): void {
+        $this->writeDoc('index.md', "# Start\n\n[a](guidde) [b](/guide/index) [c](guide) [d](guide/index) [e](/index)");
+        $this->writeDoc('guide/index.md', "# Guide\n\n[a](../guide) [b](stepp)");
+
+        $html = (string) $this->get('http://help.example.test')->getContent();
+        $this->assertSame(1, substr_count($html, 'data-broken-link'));
+        $this->assertStringContainsString('href="/guide/index"', $html);
+        $this->assertStringContainsString('href="/index"', $html);
+        $this->assertSame(['guide/index.md' => ['stepp'], 'index.md' => ['guidde']], $this->buildWarnings('broken link'));
+    }
+
     public function test_a_prefix_may_be_used_together(): void {
         $this->writeDoc('index.md', '# Start');
         $this->writeDoc('guide.md', "# Guide\n\n[a](/orders) [b](/manual/nothing)");

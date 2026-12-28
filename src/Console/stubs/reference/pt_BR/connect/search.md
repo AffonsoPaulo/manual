@@ -45,6 +45,10 @@ A busca não precisa de um servidor próprio: o navegador baixa um arquivo com o
 </script>
 ```
 
+[!NOTE]
+Se o manual tem um [domínio próprio](location.md#usar-um-domínio-próprio), use a URL completa no `fetch` e inclua `_manual/search.json` em `paths`, no `config/cors.php`. Sem isso, o navegador bloqueia o pedido, porque ele vai para outro domínio.
+[/NOTE]
+
 Cada item de `documents` corresponde a uma página:
 
 ```json

@@ -73,8 +73,9 @@ final class HeadingAnchors {
 
         $end->setLiteral($matches[1]);
 
-        // One that is taken, or that belongs to the layout, gives place to the one made from the title.
-        if (isset($used[$matches[2]]) || str_starts_with($matches[2], 'manual-')) {
+        // One that is taken, that belongs to the layout or that an address cannot have as it is gives place to the one
+        // made from the title.
+        if (isset($used[$matches[2]]) || preg_match('/^manual-|[%\'"<>&]/', $matches[2]) === 1) {
             return null;
         }
 

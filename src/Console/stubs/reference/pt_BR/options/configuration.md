@@ -187,6 +187,7 @@ Estas opções podem ser definidas no `.env`, sem criar o arquivo de configuraç
 ```env
 APP_NAME="Sistema de cobrança"
 MANUAL_LOCALE=pt_BR
+MANUAL_DOMAIN=ajuda.example.com
 MANUAL_EDIT_URL=https://github.com/sua-empresa/sistema/edit/main/docs/manual/{path}
 MANUAL_CACHE_STORE=redis
 ```

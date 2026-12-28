@@ -658,21 +658,27 @@ final class MarkdownRenderer {
             return true;
         }
 
-        $prefix = '/' . ManualUrl::prefix();
+        $prefix = rtrim('/' . ManualUrl::prefix(), '/');
         $address = $this->addressFrom($prefix . '/' . ($document->routePath === '' ? 'index' : $document->routePath), $path);
 
-        // Without a prefix, any address may be of the application.
-        if ($prefix === '/' || ! str_starts_with($address, $prefix . '/')) {
+        // Without a prefix, any address may be of the application. In a domain of its own, only the ones that start with "/".
+        if ($prefix === '' ? ManualUrl::domain() === null || str_starts_with($path, '/') : ! str_starts_with($address, $prefix . '/')) {
             return false;
         }
 
-        // The address of an "index.md" leads to its section.
-        $route = (string) preg_replace('~(?:^|/)index$~', '', ManualPathResolver::normalizeRoutePath(substr($address, strlen($prefix))));
+        return ! $this->isOfTheManual(substr($address, strlen($prefix)), $manifest) && ! $this->isOfTheApplication($address);
+    }
 
-        return $route !== '' && ! str_starts_with($route, '_')
-            && $manifest->documentForPublicPath($route) === null
-            && $manifest->documentMovedFrom($route) === null
-            && ! $this->isOfTheApplication($address);
+    /**
+     * Whether an address, without the prefix, is of a page or of one of the folders of the manual, such as "_files".
+     */
+    private function isOfTheManual(string $address, ManualManifest $manifest): bool {
+        // The address of an "index.md" leads to its section.
+        $route = (string) preg_replace('~(?:^|/)index$~', '', ManualPathResolver::normalizeRoutePath($address));
+
+        return $route === '' || str_starts_with($route, '_')
+            || $manifest->documentForPublicPath($route) !== null
+            || $manifest->documentMovedFrom($route) !== null;
     }
 
     /**
@@ -685,16 +691,7 @@ final class MarkdownRenderer {
 
         $prefix = ManualUrl::prefix();
 
-        if ($prefix !== '') {
-            return ! str_starts_with($path . '/', '/' . $prefix . '/');
-        }
-
-        $route = ManualPathResolver::normalizeRoutePath($path);
-
-        // "_files" and the other folders of the manual.
-        return $route !== '' && ! str_starts_with($route, '_')
-            && $manifest->documentForPublicPath($route) === null
-            && $manifest->documentMovedFrom($route) === null;
+        return $prefix === '' ? ! $this->isOfTheManual($path, $manifest) : ! str_starts_with($path . '/', '/' . $prefix . '/');
     }
 
     /**

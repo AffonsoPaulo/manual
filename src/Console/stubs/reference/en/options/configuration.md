@@ -187,6 +187,7 @@ You can set these options in your `.env` file, without creating the configuratio
 ```env
 APP_NAME="Billing app"
 MANUAL_LOCALE=en
+MANUAL_DOMAIN=help.example.com
 MANUAL_EDIT_URL=https://github.com/your-company/your-app/edit/main/docs/manual/{path}
 MANUAL_CACHE_STORE=redis
 ```
