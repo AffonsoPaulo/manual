@@ -738,7 +738,6 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-callout-warning { --tone: var(--warning); }
 .manual-callout-caution { --tone: var(--caution); }
 .manual-callout p { margin: 0 0 8px; }
-.manual-callout > :last-child { margin-bottom: 0; }
 .manual-callout > .manual-callout-title { margin-bottom: 2px; font-weight: 600; color: var(--text); }
 .manual-callout-title .manual-icon { position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; color: var(--tone); }
 .manual-callout :not(pre) > code { background: var(--bg); }
@@ -750,7 +749,9 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-details[open] > summary .manual-icon { rotate: 180deg; }
 .manual-details-content { padding: 4px 18px 18px; }
 .manual-details-content > :first-child, .manual-tab > .manual-tab-title + * { margin-top: 0; }
-:is(.manual-details-content, .manual-tab) > :last-child, :is(.manual-details-content, .manual-tab) > :is(ul, ol):last-child > :last-child { margin-bottom: 0; }
+/* What ends a block leaves no space after it. The article is in the selector to win over the margins of lists and cards. */
+.manual-article :is(.manual-callout, .manual-details-content, .manual-tab) > :last-child,
+.manual-article :is(.manual-callout, .manual-details-content, .manual-tab) > :is(ul, ol):last-child > :last-child { margin-bottom: 0; }
 
 /* Tabs with text, in the same frame as the ones with code. */
 .manual-tab { margin: 0 0 24px; }
