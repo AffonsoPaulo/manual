@@ -144,9 +144,9 @@ final class BlockChecker {
                 $problems[$start + $index] = $foreign;
             }
 
-            if (preg_match('/^(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(\[(?! \]|[xX]\])[ \t]*[xX]?[ \t]*\])|-(\[[ xX]?\]))[ \t]+\S/', $line, $matches) === 1) {
+            if (preg_match('/^(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(\[(?! \]|[xX]\])[\s\x{A0}]*[xX]?[\s\x{A0}]*\])|-(\[[ xX]?\]))[ \t]+\S/u', $line, $matches) === 1) {
                 $box = $matches[2] ?? $matches[1];
-                $problems[$start + $index] = sprintf('"%s" does not make a checkbox. Write "- [%s] ".', isset($matches[2]) ? '-' . $box : $box, stripos($box, 'x') === false ? ' ' : 'x');
+                $problems[$start + $index] = sprintf('"%s" does not make a checkbox. Write "- [%s] "%s.', isset($matches[2]) ? '-' . $box : $box, stripos($box, 'x') === false ? ' ' : 'x', str_contains($box, "\u{A0}") ? ', with a common space' : '');
             }
 
             // "#suporte" may be a channel and "-5" a number.
@@ -155,11 +155,11 @@ final class BlockChecker {
             }
         }
 
-        // The lines with cells, which may come right below a text.
-        $rows = array_keys(preg_grep('/^\|.*\|\s*$/', $written) ?: []);
-        $first = $rows[0] ?? 0;
+        // Two lines with cells, which may come right below a text or above the line that closes the block.
+        $rows = preg_grep('/^\|.*\|\s*$/', $written) ?: [];
+        $first = array_keys(array_filter($rows, fn(int $index): bool => isset($rows[$index + 1]), ARRAY_FILTER_USE_KEY))[0] ?? null;
 
-        if (count($rows) > 1 && $rows === range($first, count($written) - 1)) {
+        if ($first !== null) {
             $problems[$start + $first] = sprintf(
                 'the table appears as text. %s "|%s".',
                 preg_match('/^[|:\s-]+$/', $written[$first + 1]) === 1 ? 'Its second line must be' : 'Below its first line, add',
@@ -228,7 +228,7 @@ final class BlockChecker {
 
         $start = (int) $node?->getStartLine();
 
-        return $node !== null && $start > 0 && str_contains(implode("\n", array_slice($lines, $start - 1, (int) $node->getEndLine() - $start + 1)), '\\[!');
+        return $node !== null && $start > 0 && preg_match('/\\\\\[!|\[\\\\!/', implode("\n", array_slice($lines, $start - 1, (int) $node->getEndLine() - $start + 1))) === 1;
     }
 
     /**
@@ -333,7 +333,7 @@ final class BlockChecker {
         $text = $link->firstChild();
 
         if ($text instanceof Text && preg_match('/^!(' . implode('|', ManualSyntax::MARKERS) . ')\b/i', $text->getLiteral(), $matches) === 1) {
-            return sprintf('"%s" is the text of the link. Write [!%s] [Text](%s).', $text->getLiteral(), substr($text->getLiteral(), 1), $link->getUrl());
+            return sprintf('"%s" is the text of the link. Write [!%s] [%s](…).', $text->getLiteral(), strtoupper($matches[1]), trim(substr($text->getLiteral(), strlen($matches[0]))) ?: 'Text');
         }
 
         if (! $before instanceof Text || ! preg_match('/\[!([a-z][\w-]*)[^\[\]]*\]\s*$/i', $before->getLiteral(), $matches)) {

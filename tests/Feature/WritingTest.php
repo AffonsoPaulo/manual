@@ -542,7 +542,11 @@ final class WritingTest extends TestCase {
         yield 'empty checkbox' => ["- [ ] Luz\n- [] Porta", 'line 2: "[]" does not make a checkbox. Write "- [ ] ".'];
         yield 'checkbox with spaces' => ['- [ x ] Luz', 'line 1: "[ x ]" does not make a checkbox. Write "- [x] ".'];
         yield 'checkbox without space' => ['-[ ] Luz', 'line 1: "-[ ]" does not make a checkbox. Write "- [ ] ".'];
-        yield 'button without text' => ['[!BUTTON](a.md)', 'line 1: "!BUTTON" is the text of the link. Write [!BUTTON] [Text](a.md).'];
+        yield 'button without text' => ['[!BUTTON](a.md)', 'line 1: "!BUTTON" is the text of the link. Write [!BUTTON] [Text](…).'];
+        yield 'button with its text' => ['[!BUTTON Comprar](a.md)', 'line 1: "!BUTTON Comprar" is the text of the link. Write [!BUTTON] [Comprar](…).'];
+        yield 'table without dashes in a block' => ["[!NOTE]\n| A | B |\n| a | b |\n[/NOTE]", 'line 2: the table appears as text. Below its first line, add "| --- | --- |".'];
+        yield 'table without dashes above a text' => ["| A | B |\n| a | b |\nFim", 'line 1: the table appears as text. Below its first line, add "| --- | --- |".'];
+        yield 'checkbox of Word' => ["- [\u{A0}] Luz", "line 1: \"[\u{A0}]\" does not make a checkbox. Write \"- [ ] \", with a common space."];
         yield 'few dashes' => ["| A | B |\n| - |\n| a | b |", 'line 1: the table appears as text. Its second line must be "| --- | --- |".'];
         yield 'spaces in a site' => ['[x](https://a.b/Shared Documents/R.xlsx)', 'line 1: the address has spaces, so the link appears as text. Write (<https://a.b/Shared Documents/R.xlsx>).'];
         yield 'lost cell' => ["| A | B |\n| - | - |\n| a \\| b | c |\n| `ps | grep` | c |", 'line 4: the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".'];
@@ -685,7 +689,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_marks_that_are_right_have_no_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n- [x] (guia.md) feito\n- [ ] (https://a.b) falta\n\n· · ·\n\n\\[Texto\\] (guia.md) [a][docs] (https://a.b/c)\n\n[docs]: https://a.b\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5\n\n- [ ] a\n- [X] b\n- `[]` c\n- \\[] d\n- [](https://a.b) e\n\nQuem | quando\n| a |\nfim");
+        $this->writeDoc('a.md', "# A\n\n- [x] (guia.md) feito\n- [ ] (https://a.b) falta\n\n· · ·\n\n\\[Texto\\] (guia.md) [a][docs] (https://a.b/c)\n\n[docs]: https://a.b\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5\n\n- [ ] a\n- [X] b\n- `[]` c\n- \\[] d\n- [](https://a.b) e\n- [\\!BUTTON](https://a.b)\n\nQuem | quando\n| a |\nfim");
         $this->assertSame([], $this->warnings('a.md'));
     }
 
@@ -811,7 +815,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('en/finance/close.md', "---\nslug: closing\ndraft: true\ncolor: #0f766e\n---\n# Close");
         $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--force' => true])->assertSuccessful();
         $this->assertStringContainsString("slug: closing\ndraft: true\ncolor: '#0f766e'\n", (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md'));
-        $this->writeDoc('en/finance/close.md', "---\nslug: closing\ncolor: [#0f766e, #2dd4bf]\n---\n# Close");
+        $this->writeDoc('en/finance/close.md', "---\nslug: closing\ncolor: [#0f766e, #2dd4bf] # par\n---\n# Close");
         $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--force' => true])->assertSuccessful();
         $this->assertStringContainsString("color:\n  - '#0f766e'\n  - '#2dd4bf'\n", (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md'));
         config()->set('app.debug', true);

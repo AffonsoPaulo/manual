@@ -269,7 +269,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         // Colors without quotes are kept as text, with a space for the warning. In the copy they get the quotes.
         if (is_string($shared['color'] ?? null)) {
             $color = trim($shared['color']);
-            $shared['color'] = str_starts_with($color, '[') ? array_map(fn(string $part): string => trim($part, " []\"'"), explode(',', $color)) : $color;
+            $shared['color'] = str_starts_with($color, '[') ? array_map(fn(string $part): string => trim($part, " []\"'"), explode(',', (string) preg_replace('/\].*/s', '', $color))) : $color;
         }
 
         return $shared;
