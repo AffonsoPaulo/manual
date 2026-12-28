@@ -90,7 +90,7 @@ Existem cinco tipos. Para escolher, pense no que acontece se alguém não ler o 
 `[!CAUTION]`: ignorar pode causar perda de dados ou um prejuízo maior.
 [/CAUTION]
 
-O tipo é sempre escrito em inglês, mas o título do aviso aparece no idioma do manual. Para usar outro, escreva `[!WARNING title="Não tem volta"]`. Dentro do aviso, você pode usar listas, códigos e links. A sintaxe do GitHub, com `> [!WARNING]`, também funciona.
+O tipo é sempre escrito em inglês, mas o título do aviso aparece no idioma do manual. Para usar outro, escreva `[!WARNING title="Não tem volta"]`. Dentro do aviso, você pode usar listas, códigos e links. A sintaxe do GitHub, com `> [!WARNING]`, também funciona, mas sem um título próprio.
 
 ## Blocos de código
 

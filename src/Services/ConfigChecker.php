@@ -95,7 +95,7 @@ final class ConfigChecker {
 
         $view = $this->config->get('manual.view');
 
-        if (is_string($view) && ! $this->views->exists($view)) {
+        if (is_string($view) && $view !== '' && ! $this->views->exists($view)) {
             $warnings[] = sprintf('there is no view named "%s", so no page opens.', $view);
         }
 

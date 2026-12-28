@@ -90,7 +90,7 @@ There are five types. To choose one, think about what happens if someone skips i
 `[!CAUTION]`: ignoring this could cause data loss or serious damage.
 [/CAUTION]
 
-The type is always written in English, but the callout's title appears in the language of the manual. For a title of your own, write `[!WARNING title="No going back"]`. You can use lists, code and links inside a callout. GitHub's syntax, `> [!WARNING]`, works too.
+The type is always written in English, but the callout's title appears in the language of the manual. For a title of your own, write `[!WARNING title="No going back"]`. You can use lists, code and links inside a callout. GitHub's syntax, `> [!WARNING]`, works too, but without a title of its own.
 
 ## Code blocks
 

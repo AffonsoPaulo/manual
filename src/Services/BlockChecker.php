@@ -17,6 +17,7 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\Table\Table;
 use League\CommonMark\Extension\Table\TableCell;
+use League\CommonMark\Extension\Table\TableRow;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Newline;
@@ -57,6 +58,7 @@ final class BlockChecker {
     public function warnings(DocumentDescriptor $document, ManualManifest $manifest): array {
         $warnings = [];
         $names = [];
+        $titles = 0;
         $lines = explode("\n", $document->markdown);
 
         foreach ($this->markdown->parse($document->markdown)->iterator() as $node) {
@@ -78,7 +80,10 @@ final class BlockChecker {
                 $node instanceof Paragraph => [$this->isEscaped($node, $lines) ? null : $this->unreadBlock($node), $this->brokenAddress($node), $this->unreadBold($node)],
                 $node instanceof HtmlInline, $node instanceof HtmlBlock => [$this->removedHtml($node)],
                 $node instanceof Text => [$this->unknownHelper($node->getLiteral())],
-                $node instanceof Heading => [$this->misplacedSettings($node)],
+                $node instanceof Heading => [
+                    $this->misplacedSettings($node),
+                    $node->getLevel() === 1 && ++$titles === 2 ? 'a page has only one title with "#". Write the others with "##", or the outline leaves them out.' : null,
+                ],
                 $node instanceof Image => [$this->fileOfTheComputer($node->getUrl())],
                 $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
@@ -100,11 +105,25 @@ final class BlockChecker {
             return null;
         }
 
+        $tag = strtolower($matches[2]);
+
         return sprintf('"%s" does not appear, because HTML is removed. ', $matches[1]) . match (true) {
-            strtolower($matches[2]) !== 'br' => 'To show it, put it between backticks.',
-            $node->parent() instanceof TableCell => 'A table cell has only one line.',
-            default => 'To break the line, end it with "\\".',
+            $tag === 'br' && $this->isInCell($node) => 'A table cell has only one line.',
+            $tag === 'br' => 'To break the line, end it with "\\".',
+            $tag === 'img' => 'Write ![Description](@image/name.png).',
+            $tag === 'table' => 'Write the table with "|", as in Markdown.',
+            $tag === 'details' => 'Write [!DETAILS title="Question"] … [/DETAILS].',
+            $node instanceof HtmlBlock => 'The text next to it does not appear either. Leave only the text, or put it between backticks to show the tag.',
+            default => 'To show it, put it between backticks.',
         };
+    }
+
+    private function isInCell(Node $node): bool {
+        while ($node !== null && ! $node instanceof TableCell) {
+            $node = $node->parent();
+        }
+
+        return $node !== null;
     }
 
     /**
@@ -119,17 +138,39 @@ final class BlockChecker {
         $problems = [];
 
         foreach ($written as $index => $line) {
+            $foreign = $this->foreignMark((string) preg_replace('/(`+)(?!`).*?(?<!`)\1(?!`)/', '', $line));
+
+            if ($foreign !== null) {
+                $problems[$start + $index] = $foreign;
+            }
+
             // "#suporte" may be a channel and "-5" a number.
-            if (preg_match('/^(#(?=\p{Lu})|#{2,6}(?=\p{L})|-(?=\p{L}{2})|\d{1,2}\.(?=\p{Lu}\p{Ll}))/u', $line, $matches) === 1) {
+            if (preg_match('/^(#(?=\p{Lu})(?!\S*\d|[A-F]{3,8}\b)|#{2,6}(?=\p{L})|-(?=\p{L}{2})|\d{1,2}\.(?=\p{Lu}\p{Ll}))/u', $line, $matches) === 1) {
                 $problems[$start + $index] = sprintf('"%s" appears as text. Add a space after "%s".', mb_strimwidth($line, 0, 40, '…'), $matches[1]);
             }
         }
 
         if (count($written) > 1 && preg_grep('/^\|.*\|\s*$/', $written) === $written) {
-            $problems[$start] = sprintf('the table appears as text. Below its first line, add "|%s".', str_repeat(' --- |', max(1, substr_count($written[0], '|') - 1)));
+            $problems[$start] = sprintf(
+                'the table appears as text. %s "|%s".',
+                preg_match('/^[|:\s-]+$/', $written[1]) === 1 ? 'Its second line must be' : 'Below its first line, add',
+                str_repeat(' --- |', max(1, substr_count($written[0], '|') - 1)),
+            );
         }
 
         return $problems;
+    }
+
+    /**
+     * What only works in Obsidian, Docusaurus or MkDocs.
+     */
+    private function foreignMark(string $line): ?string {
+        return match (true) {
+            preg_match('/!\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write ![Description](%s).', $matches[0], str_contains($matches[1], ' ') ? '<@image/' . basename($matches[1]) . '>' : '@image/' . basename($matches[1])),
+            preg_match('/(?<!\\\\)\[\[(?=[^\s\[\]])[^\[\]\n]+\]\](?![(\[])/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write [Text](page.md).', $matches[0]),
+            preg_match('/^(?::::[ \t]*|!!![ \t]+)([a-z]+)\b/i', $line, $matches) === 1 => sprintf('"%1$s" appears as text. Write [!%2$s] … [/%2$s].', $matches[0], strtoupper(in_array(strtolower($matches[1]), ManualBlock::CALLOUTS, strict: true) ? $matches[1] : 'note')),
+            default => null,
+        };
     }
 
     private function unreadBold(Paragraph $paragraph): ?string {
@@ -197,7 +238,7 @@ final class BlockChecker {
         // Names of files may have parentheses, as in "Screenshot (12).png".
         $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?|(?:https?://|mailto:|tel:)[^()\n"“”<>]*[^()\n"“”<> ])';
 
-        if (preg_match('~\]\(tel:([+\d(][\d ()./-]* [\d ()./-]*)\)~i', $text, $matches) === 1) {
+        if (preg_match('~\]\(tel:((?=[^)]* |\()(?:[+\d ./-]|\([\d ]*\))+)\)~i', $text, $matches) === 1) {
             return sprintf('the address has spaces, so the link appears as text. Write (tel:%s).', preg_replace('/[^\d+]/', '', $matches[1]));
         }
 
@@ -245,7 +286,10 @@ final class BlockChecker {
     }
 
     private function line(Node $node): int {
+        $row = null;
+
         while (! $node instanceof AbstractBlock || $node->getStartLine() === null) {
+            $row = $node instanceof TableRow ? $node : $row;
             $node = $node->parent();
 
             if ($node === null) {
@@ -253,7 +297,12 @@ final class BlockChecker {
             }
         }
 
-        return $node->getStartLine();
+        // Only the table knows its line. The one with the dashes is between the header and the others.
+        for ($offset = $row?->parent()?->previous() === null ? 0 : 2; $row?->previous() !== null; $row = $row->previous()) {
+            $offset++;
+        }
+
+        return $node->getStartLine() + $offset;
     }
 
     /**
@@ -363,6 +412,15 @@ final class BlockChecker {
         // "> [!NOTE]", as in GitHub.
         if ($paragraph->parent() instanceof BlockQuote && in_array($name, ManualBlock::CALLOUTS, strict: true) && preg_match('/^\s*\[!\w+\]\s*$/', $line)) {
             return null;
+        }
+
+        // "> [!info] Title", as in Obsidian.
+        if ($paragraph->parent() instanceof BlockQuote) {
+            $known = in_array($name, ManualBlock::CALLOUTS, strict: true) ? $name : (in_array($name, ['info', 'abstract', 'example', 'quote', 'question', 'success', 'todo', 'danger', 'bug', 'failure'], strict: true) ? 'note' : null);
+
+            if ($known !== null) {
+                return sprintf('[!%1$s] appears as text. Write [!%2$s title="Title"] … [/%2$s], without the ">".', strtoupper($name), strtoupper($known));
+            }
         }
 
         if (! isset(ManualBlock::OPTIONS[$name]) && $this->blocks->view($name) === null) {

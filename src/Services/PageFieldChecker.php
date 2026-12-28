@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Router;
@@ -20,7 +21,13 @@ final class PageFieldChecker {
     /** Too far from the name in English to look like a typing mistake, and a draft would be open to everyone. */
     private const array TRANSLATED = ['rascunho' => 'draft', 'oculto' => 'hidden', 'descricao' => 'description', 'descrição' => 'description'];
 
-    public function __construct(private readonly Container $container) {
+    /** Names that other tools use. */
+    private const array FOREIGN = [
+        'weight' => 'order', 'sidebar_position' => 'order', 'nav_order' => 'order', 'date' => 'published', 'lastmod' => 'updated', 'last_modified_at' => 'updated',
+        'aliases' => 'redirect_from', 'permalink' => 'url', 'publish' => 'draft: true', 'unlisted' => 'hidden',
+    ];
+
+    public function __construct(private readonly Container $container, private readonly ConfigRepository $config) {
     }
 
     /**
@@ -65,11 +72,19 @@ final class PageFieldChecker {
             }
         }
 
+        // A view of the application may read these.
+        $foreign = $this->config->get('manual.view') === 'manual::page' ? self::FOREIGN : [];
+
         foreach (array_keys($fields) as $name) {
             // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".
-            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = self::TRANSLATED[mb_strtolower((string) $name)] ?? Suggestion::closest((string) $name, array_diff(FrontMatterParser::FIELDS, ['middleware']))) !== null) {
+            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = self::TRANSLATED[mb_strtolower((string) $name)] ?? $foreign[$name] ?? Suggestion::closest((string) $name, array_diff(FrontMatterParser::FIELDS, ['middleware']))) !== null) {
                 $warnings[] = sprintf('"%s" does nothing', $name) . Suggestion::sentence($closest);
             }
+        }
+
+        // As GitHub shows it, but only when the folder has no page of its own.
+        if (strtolower($document->basename) === 'readme' && $manifest->documentForRoute(trim(dirname('/' . $document->routePath), '/\\')) === null) {
+            $warnings[] = 'to make this the page of its folder, rename it to "index.md".';
         }
 
         foreach ($document->redirectFrom as $address) {

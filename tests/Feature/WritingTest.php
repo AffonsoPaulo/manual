@@ -513,14 +513,27 @@ final class WritingTest extends TestCase {
         yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
         yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
         yield 'quotes in a caption' => ['![B](@image/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@image/b.png "The “new” screen").'];
+        yield 'title in a quote' => ['> [!warning] Cuidado', 'line 1: [!WARNING] appears as text. Write [!WARNING title="Title"] … [/WARNING], without the ">".'];
+        yield 'callout of Obsidian' => ["> [!info] Aviso\n> texto", 'line 1: [!INFO] appears as text. Write [!NOTE title="Title"] … [/NOTE], without the ">".'];
+        yield 'link of Obsidian' => ['Veja [[Página|nome]] e `[[ -f x ]]`', 'line 1: "[[Página|nome]]" appears as text. Write [Text](page.md).'];
+        yield 'image of Obsidian' => ['![[telas/a b.png|300]]', 'line 1: "![[telas/a b.png|300]]" appears as text. Write ![Description](<@image/a b.png>).'];
+        yield 'callout of Docusaurus' => ["Oi\n\n:::warning\ntexto\n:::", 'line 3: ":::warning" appears as text. Write [!WARNING] … [/WARNING].'];
+        yield 'two titles' => ["# A\n\n# B\n\n# C", 'line 3: a page has only one title with "#". Write the others with "##", or the outline leaves them out.'];
+        yield 'block of HTML' => ["<div>\ntexto\n</div>", 'line 1: "<div>" does not appear, because HTML is removed. The text next to it does not appear either. Leave only the text, or put it between backticks to show the tag.'];
+        yield 'image in HTML' => ['a <img src="x.png">', 'line 1: "<img src="x.png">" does not appear, because HTML is removed. Write ![Description](@image/name.png).'];
+        yield 'other extension' => ['[x](a.mdx)', 'broken link: a.mdx. The name of a page ends in ".md". Rename the file.'];
+        yield 'order of Docusaurus' => ["---\nsidebar_position: 2\n---\n# A", '"sidebar_position" does nothing. Did you mean "order"?'];
+        yield 'publish of Obsidian' => ["---\npublish: false\n---\n# A", '"publish" does nothing. Did you mean "draft: true"?'];
         yield 'heading without space' => ["Oi\n\n##Férias", 'line 3: "##Férias" appears as text. Add a space after "##".'];
         yield 'list without space' => ["Itens:\n-caneta", 'line 2: "-caneta" appears as text. Add a space after "-".'];
         yield 'table without dashes' => ["| A | B |\n| a | b |", 'line 1: the table appears as text. Below its first line, add "| --- | --- |".'];
         yield 'bold with spaces' => ['Clique em ** Salvar ** já', 'line 1: "** Salvar **" appears as text. Remove the spaces beside "**", on the inside.'];
         yield 'line break' => ['Rua A<br>Centro', 'line 1: "<br>" does not appear, because HTML is removed. To break the line, end it with "\\".'];
-        yield 'line break in a table' => ["| A |\n| - |\n| a<br>b |", 'line 1: "<br>" does not appear, because HTML is removed. A table cell has only one line.'];
+        yield 'line break in a table' => ["| A |\n| - |\n| a<br>b |", 'line 3: "<br>" does not appear, because HTML is removed. A table cell has only one line.'];
         yield 'spaces in a phone' => ['[x](tel:+1 555 010 2030)', 'line 1: the address has spaces, so the link appears as text. Write (tel:+15550102030).'];
         yield 'area code in a phone' => ['[x](tel:(11) 5555-1234)', 'line 1: the address has spaces, so the link appears as text. Write (tel:1155551234).'];
+        yield 'text after a phone' => ['[11 3333](tel:11 3333-4444) / (11) 2222-3333', 'line 1: the address has spaces, so the link appears as text. Write (tel:1133334444).'];
+        yield 'few dashes' => ["| A | B |\n| - |\n| a | b |", 'line 1: the table appears as text. Its second line must be "| --- | --- |".'];
         yield 'spaces in a site' => ['[x](https://a.b/Shared Documents/R.xlsx)', 'line 1: the address has spaces, so the link appears as text. Write (<https://a.b/Shared Documents/R.xlsx>).'];
         yield 'lost cell' => ["| A | B |\n| - | - |\n| a \\| b | c |\n| `ps | grep` | c |", 'line 4: the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".'];
         yield 'backslash in a link' => ['[x](guia\\troca)', 'broken link: guia\\troca'];
@@ -625,8 +638,25 @@ final class WritingTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/pt_BR/versao-1-10.md');
     }
 
+    public function test_a_title_after_other_text_appears_once(): void {
+        $this->writeDoc('a.md', "Versão 2\n\n# Guia\n\ntexto [volta](#guia)");
+        $html = (string) $this->get('/manual/a')->assertOk()->assertSee('Versão 2')->getContent();
+
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertSame([], $this->warnings('a.md'));
+    }
+
+    public function test_a_readme_may_be_the_page_of_its_folder(): void {
+        $this->writeDoc('x/README.md', '# X');
+        $this->writeDoc('y/index.md', '# Y');
+        $this->writeDoc('y/README.md', '# Z');
+
+        $this->assertSame(['to make this the page of its folder, rename it to "index.md".'], $this->warnings('x/README.md'));
+        $this->assertSame([], $this->warnings('y/README.md'));
+    }
+
     public function test_marks_that_are_right_have_no_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\nv1.2.Final e 3.5");
+        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\nv1.2.Final e 3.5");
         $this->assertSame([], $this->warnings('a.md'));
     }
 

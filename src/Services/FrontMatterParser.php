@@ -261,7 +261,7 @@ final class FrontMatterParser {
                 }
 
                 // As text, it would leave open a page that was meant to be restricted. YAML reads it, and it becomes an error.
-                if (preg_match('/^[^\p{L}\p{N}].*middleware["\'\p{Z}\p{C}]*:/iu', mb_scrub($matches[2])) === 1) {
+                if (preg_match('/^[^\p{L}\p{N}].*middlewares?["\'\p{Z}\p{C}]*:/iu', mb_scrub($matches[2])) === 1) {
                     return $matches[0];
                 }
 
@@ -345,9 +345,10 @@ final class FrontMatterParser {
         foreach (self::DATE_FIELDS as $key) {
             if (array_key_exists($key, $attributes)) {
                 $attributes[$key] = $this->date($attributes[$key]) ?? throw new InvalidFrontMatterException(sprintf(
-                    'The "%s" front matter for "%s" must be a date written as year-month-day, such as 2026-12-03.',
+                    'The "%s" front matter for "%s" must be a date written as year-month-day, such as 2026-12-03.%s',
                     $key,
                     $documentPath,
+                    is_bool($attributes[$key]) ? ' To keep the page from the readers, use "draft: true".' : '',
                 ));
             }
         }

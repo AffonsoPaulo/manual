@@ -55,7 +55,8 @@ final readonly class RenderedManualPage {
     }
 
     /**
-     * The content without a leading H1 equal to the page title, which the layout already shows. It may be inside a header.
+     * The content without the H1 that gives the page its title, which the layout already shows. There may be a header or a
+     * line of badges before it.
      */
     public function articleHtml(): string {
         $first = $this->document->headings[0] ?? null;
@@ -64,9 +65,9 @@ final readonly class RenderedManualPage {
             return $this->html;
         }
 
-        $pattern = '~\A(\s*(?:<div class="manual-(?:block manual-hero|hero-text)\b[^>]*>\s*)*)<h1\b[^>]*\bid="' . preg_quote(e($first->anchor), '~') . '"[^>]*>.*?</h1>\s*~s';
+        $pattern = '~<h1\b[^>]*\bid="' . preg_quote(e($first->anchor), '~') . '"[^>]*>.*?</h1>\s*~s';
 
-        return (string) preg_replace($pattern, '$1', $this->html, 1);
+        return (string) preg_replace($pattern, '', $this->html, 1);
     }
 
     /**

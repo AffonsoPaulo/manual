@@ -163,6 +163,7 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'wide space before the name' => ["order: 1\n\u{00A0}middleware: auth"];
         yield 'in a group of fields' => ['options: {middleware: auth}'];
         yield 'in place of the title' => ['title: {middleware: auth}'];
+        yield 'plural in place of the title' => ['title: {middlewares: auth}'];
         yield 'after a name of YAML' => ['title: &x {middleware: auth}'];
         yield 'after a quoted word' => ['title: "a", {middleware: auth}'];
         yield 'quoted, as the title' => ['title: "middleware": auth'];

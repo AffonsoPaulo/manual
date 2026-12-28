@@ -60,6 +60,7 @@ final class PageChecker {
                 $target !== null => Suggestion::sentence($this->section($written, $target)),
                 preg_match('~^[^/@\s]+@[^/@\s]+\.[a-z]+$~i', $written) === 1 => sprintf('. Did you mean "mailto:%s"?', $written),
                 preg_match('~^(?:www\.|[^/]+\.(?:com|org|net|gov|br|io|dev)(?:/|$))~i', $written) === 1 => sprintf('. Did you mean "https://%s"?', $written),
+                preg_match('~\.(?:markdown|mdx)(?:#|$)~i', $written) === 1 => '. The name of a page ends in ".md". Rename the file.',
                 str_ends_with(strtolower($written), '.md') || (! str_starts_with($written, '/') && ! str_contains(basename($written), '.')) => Suggestion::sentence($this->page($written, $document, $manifest)),
                 default => $this->file($written, $document),
             };
@@ -117,7 +118,8 @@ final class PageChecker {
         $folder = $isFromRoot ? '' : $document->sourceDirectoryPath();
         $pages = array_map(
             fn(DocumentDescriptor $page): string => ManualManifest::looseName($page->relativePath),
-            [...$manifest->documents, ...$manifest->others->documents ?? []],
+            // A page seldom has a link to itself.
+            array_values(array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $page): bool => $page->routePath !== $document->routePath)),
         );
         $closest = Suggestion::closestFile(ManualPathResolver::normalizeRoutePath($folder . '/' . $written), $pages);
 
