@@ -89,6 +89,12 @@ final class BuildManualCommand extends Command {
             }
         }
 
+        foreach ($result['restricted'] as $middleware => $pages) {
+            $middleware === ''
+                ? $this->warn(sprintf('Nobody can open %d pages, because the middleware of their section has an error.', $pages))
+                : $this->line(sprintf('Pages with the middleware "%s": %d', $middleware, $pages));
+        }
+
         foreach ($result['orphan_images'] as $image) {
             $this->warn(sprintf('"%s" has no light version, so it is never shown.', $image));
         }

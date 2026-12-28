@@ -162,6 +162,11 @@ final class BlockRenderer {
 
             $path = $link->getAttribute(self::PAGE_ATTRIBUTE);
             $page = $path === '' ? null : $manifest->documentsByRelativePath[$path] ?? $manifest->others?->documentsByRelativePath[$path] ?? null;
+
+            if ($page !== null && isset($manifest->denied[$page->relativePath])) {
+                continue; // Its title and description are for those who can open it.
+            }
+
             $card = $page === null
                 ? ['title' => $link->getAttribute('href'), 'description' => null, 'icon' => null, 'image' => null, 'color' => null]
                 : $this->cards->withSectionIcon($manifest, $page, $this->cards->page($manifest, $page, $url));

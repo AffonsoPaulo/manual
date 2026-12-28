@@ -31,6 +31,8 @@ final readonly class RenderedManualPage {
         public string $sectionColor = '',
         /** CSS with the colors of every section. */
         public string $sectionColors = '',
+        /** @var list<string>|false Middleware of the page and of its sections, or false when it could not be read. Whoever shows the page must run it. */
+        public array|false $middleware = [],
     ) {
     }
 

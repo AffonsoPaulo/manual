@@ -19,6 +19,8 @@ final readonly class ManualManifest {
      * @param  list<DocumentDescriptor>  $visibleDocuments
      * @param  array<string, int>  $visiblePositions
      * @param  list<DocumentError>  $errors
+     * @param  array<string, list<string>|false>  $rules
+     * @param  array<string, true>  $denied
      */
     private function __construct(
         public string $sourcePath,
@@ -35,6 +37,10 @@ final readonly class ManualManifest {
         public array $errors,
         /** Pages that only other languages have, or null when there are none. Links may lead to them. */
         public ?self $others,
+        /** Middleware by section and by page, or false when it could not be read. See ruleKey(). */
+        public array $rules,
+        /** Pages that the current reader cannot open, by relative path. They are in no list, but links to them still work. */
+        public array $denied,
     ) {
     }
 
@@ -42,8 +48,18 @@ final readonly class ManualManifest {
      * @param  list<DocumentDescriptor>  $documents
      * @param  list<DocumentError>  $errors
      * @param  list<DocumentDescriptor>  $others
+     * @param  array<string, list<string>|false>  $rules
+     * @param  array<string, true>  $denied
      */
-    public static function fromDocuments(string $sourcePath, string $signature, array $documents, array $errors = [], array $others = []): self {
+    public static function fromDocuments(
+        string $sourcePath,
+        string $signature,
+        array $documents,
+        array $errors = [],
+        array $others = [],
+        array $rules = [],
+        array $denied = [],
+    ): self {
         $root = new NavigationNode('', '');
         $byRoute = [];
         $byKey = [];
@@ -58,6 +74,10 @@ final readonly class ManualManifest {
 
             if ($document->key !== null) {
                 $byKey[$document->key] = $document;
+            }
+
+            if (isset($denied[$document->relativePath])) {
+                $document = $document->with(['hidden' => true]);
             }
 
             if ($document->isIndex) {
@@ -85,7 +105,9 @@ final readonly class ManualManifest {
                 $visible,
             )),
             errors: $errors,
-            others: $others === [] ? null : self::fromDocuments($sourcePath, $signature, $others),
+            others: $others === [] ? null : self::fromDocuments($sourcePath, $signature, $others, rules: $rules, denied: $denied),
+            rules: $rules,
+            denied: $denied,
         );
     }
 
@@ -100,7 +122,53 @@ final readonly class ManualManifest {
 
         return $documents === $this->documents
             ? $this
-            : self::fromDocuments($this->sourcePath, $this->signature, $documents, $this->errors, $this->others->documents ?? []);
+            : self::fromDocuments($this->sourcePath, $this->signature, $documents, $this->errors, $this->others->documents ?? [], $this->rules, $this->denied);
+    }
+
+    /**
+     * @param  array<string, true>  $denied  By relative path.
+     */
+    public function without(array $denied): self {
+        return $denied === $this->denied
+            ? $this
+            : self::fromDocuments($this->sourcePath, $this->signature, $this->documents, $this->errors, $this->others->documents ?? [], $this->rules, $denied);
+    }
+
+    /**
+     * The middleware of the folders that contain the page, from the outermost, and then its own.
+     *
+     * @return list<string>|false
+     */
+    public function middlewareOf(string $relativePath): array|false {
+        $folders = explode('/', $relativePath);
+        array_pop($folders);
+        $keys = [self::ruleKey('index.md')];
+
+        foreach ($folders as $position => $folder) {
+            $keys[] = self::ruleKey(implode('/', array_slice($folders, 0, $position + 1)) . '/index.md');
+        }
+
+        $keys[] = self::ruleKey($relativePath);
+        $middleware = [];
+
+        foreach (array_unique($keys) as $key) {
+            $rule = $this->rules[$key] ?? [];
+
+            if ($rule === false) {
+                return false;
+            }
+
+            array_push($middleware, ...$rule);
+        }
+
+        return array_values(array_unique($middleware));
+    }
+
+    /**
+     * The rule of a section is the one of its index.md. The same file in another language has the same key.
+     */
+    public static function ruleKey(string $relativePath): string {
+        return (string) preg_replace('~(^|/)index\.md$~i', '$1index.md', self::looseName($relativePath));
     }
 
     public function documentForRoute(string $routePath): ?DocumentDescriptor {

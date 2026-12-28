@@ -9,7 +9,8 @@ return [
     // Base URL of the manual. An empty string serves it at the application root.
     'route_prefix' => 'manual',
 
-    // The manual is public by default. Add 'auth' (or any other middleware) to restrict it.
+    // Middleware of the whole manual, which is public by default. Add 'auth' (or any other) to restrict it.
+    // To restrict only a section or a page, write "middleware" at the top of its file.
     'middleware' => ['web'],
 
     'site_title' => env('APP_NAME', 'Documentation'),

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use Illuminate\Contracts\Container\Container;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Routing\Router;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\SectionColor;
@@ -12,6 +15,9 @@ use ServeraCloud\Manual\Support\SectionColor;
  * Fields that never break a page, but do nothing with the value they have.
  */
 final class PageFieldChecker {
+    public function __construct(private readonly Container $container) {
+    }
+
     /**
      * @return list<string>
      */
@@ -39,6 +45,29 @@ final class PageFieldChecker {
             $warnings[] = '"layout: home" only works in the index.md at the root of the manual.';
         }
 
+        foreach ($fields['middleware'] ?? [] as $middleware) {
+            if (! $this->middlewareExists(explode(':', $middleware, 2)[0])) {
+                $warnings[] = sprintf('there is no middleware named "%s", so nobody can open the page.', $middleware);
+            }
+        }
+
+        foreach (array_keys($fields) as $name) {
+            if ($name !== 'middleware' && levenshtein(strtolower((string) $name), 'middleware') <= 2) {
+                $warnings[] = sprintf('"%s" does nothing. Did you mean "middleware"?', $name);
+            }
+        }
+
         return $warnings;
+    }
+
+    private function middlewareExists(string $name): bool {
+        // The names registered in bootstrap/app.php only reach the router together with the HTTP kernel.
+        if ($this->container->bound(HttpKernel::class)) {
+            $this->container->make(HttpKernel::class);
+        }
+
+        $router = $this->container->make(Router::class);
+
+        return isset($router->getMiddleware()[$name]) || $router->hasMiddlewareGroup($name) || class_exists($name);
     }
 }

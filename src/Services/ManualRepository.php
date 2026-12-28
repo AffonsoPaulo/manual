@@ -32,12 +32,13 @@ final class ManualRepository {
         private readonly BlockChecker $blockChecker,
         private readonly PageCards $cards,
         private readonly ImageLocator $images,
+        private readonly PageAccess $access,
         private readonly ConfigRepository $config,
     ) {
     }
 
     public function page(string $routePath): RenderedManualPage {
-        $portable = $this->scanner->scanPortable();
+        $portable = $this->portableForReader();
         $manifest = $this->scanner->localize($portable);
         $normalizedRoute = trim($routePath, '/');
         $document = $manifest->documentForRoute($normalizedRoute);
@@ -65,7 +66,17 @@ final class ManualRepository {
             actions: $this->pageActions($document),
             sectionColor: SectionColor::cssClass($this->cards->color($manifest, $document->directorySegments)),
             sectionColors: $this->sectionColors($manifest),
+            middleware: $manifest->middlewareOf($document->relativePath),
         );
+    }
+
+    /**
+     * The manual as the reader of this request sees it: without what the middleware does not let them open.
+     */
+    private function portableForReader(): ManualManifest {
+        $manifest = $this->scanner->scanPortable();
+
+        return $manifest->without($this->access->denied($manifest));
     }
 
     /**
@@ -83,7 +94,7 @@ final class ManualRepository {
      * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, sectionColors: string}
      */
     public function layout(): array {
-        $manifest = $this->scanner->scan();
+        $manifest = $this->scanner->localize($this->portableForReader());
 
         return [
             'siteTitle' => (string) $this->config->get('manual.site_title', 'Documentation'),
@@ -95,12 +106,19 @@ final class ManualRepository {
     }
 
     /**
-     * Where to send visitors of a manual without a root index.md.
+     * Where to send visitors of a manual without a root index.md. When there is nothing they can open, it is the first
+     * page of all, whose middleware tells them what to do.
+     *
+     * @return array{url: string, middleware: list<string>|false}|null
      */
-    public function firstPageUrl(): ?string {
-        $document = $this->scanner->scan()->visibleDocuments[0] ?? null;
+    public function firstPage(): ?array {
+        $manifest = $this->portableForReader();
+        $document = $manifest->visibleDocuments[0] ?? $manifest->without([])->visibleDocuments[0] ?? null;
 
-        return $document === null ? null : ManualUrl::document($document->routePath);
+        return $document === null ? null : [
+            'url' => ManualUrl::document($document->routePath),
+            'middleware' => isset($manifest->denied[$document->relativePath]) ? $manifest->middlewareOf($document->relativePath) : [],
+        ];
     }
 
     /**
@@ -109,19 +127,20 @@ final class ManualRepository {
      * @return array{generated_at: string, documents: list<array<string, mixed>>}
      */
     public function searchIndex(): array {
-        return $this->searchIndexer->build($this->scanner->scan(), ManualUrl::document(...));
+        return $this->searchIndexer->build($this->scanner->localize($this->portableForReader()), ManualUrl::document(...));
     }
 
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         $manifest = $this->scanner->scanPortable();
         $brokenLinks = [];
         $missingImages = [];
         $warnings = [];
+        $restricted = [];
         $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
 
         foreach ($manifest->documents as $document) {
@@ -132,6 +151,11 @@ final class ManualRepository {
                 ...$this->fieldChecker->warnings($document),
                 ...$this->blockChecker->warnings($document),
             ];
+
+            if (($middleware = $manifest->middlewareOf($document->relativePath)) !== []) {
+                $names = $middleware === false ? '' : implode(', ', $middleware);
+                $restricted[$names] = ($restricted[$names] ?? 0) + 1;
+            }
         }
 
         $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
@@ -144,6 +168,7 @@ final class ManualRepository {
             'broken_links' => array_filter($brokenLinks),
             'missing_images' => array_filter($missingImages),
             'warnings' => array_filter($warnings),
+            'restricted' => $restricted,
             'orphan_images' => $imagesEnabled ? $this->images->orphanDarkVersions() : [],
             'errors' => $manifest->errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
@@ -280,6 +305,8 @@ final class ManualRepository {
             (string) $this->config->get('manual.images.path', '_images'),
             $this->images->signature(),
             (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
+            // Cards leave out what the reader cannot open.
+            str_contains($document->markdown, '[!') ? implode("\n", array_keys($manifest->denied)) : '',
             ...ManualText::inContent(),
         );
 

@@ -9,11 +9,15 @@ use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use Symfony\Component\HttpFoundation\Response;
 
 final class DocumentController extends Controller {
+    public function __construct(private readonly PageAccess $access) {
+    }
+
     public function __invoke(Request $request, ManualRepository $manual, ?string $path = null): Response {
         $path = trim($path ?? '', '/');
 
@@ -34,16 +38,16 @@ final class DocumentController extends Controller {
             $page = $manual->page($path);
         } catch (DocumentNotFoundException) {
             // Without a root index.md, the manual opens on its first page.
-            $firstPage = $path === '' ? $manual->firstPageUrl() : null;
+            $first = $path === '' ? $manual->firstPage() : null;
 
-            return $firstPage === null ? null : redirect()->to($firstPage);
+            return $first === null ? null : $this->access->run($request, $first['middleware'], fn(): Response => redirect()->to($first['url']));
         } catch (ManualException $exception) {
             return $this->error($request, $manual, $exception);
         }
 
         $view = $page->document->isHomePage() && ($page->document->frontMatter['layout'] ?? null) === 'home' ? 'manual::home' : (string) config('manual.view', 'manual::page');
 
-        return response()->view($view, [
+        return $this->access->run($request, $page->middleware, fn(): Response => response()->view($view, [
             'page' => $page,
             'siteTitle' => $page->siteTitle,
             'document' => $page->document,
@@ -56,7 +60,7 @@ final class DocumentController extends Controller {
             'sectionColor' => $page->sectionColor,
             'sectionColors' => $page->sectionColors,
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
-        ]);
+        ]));
     }
 
     private function notFound(Request $request, ManualRepository $manual, bool $isHome): Response {

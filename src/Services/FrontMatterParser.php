@@ -49,6 +49,16 @@ final class FrontMatterParser {
             ));
         }
 
+        foreach ($attributes as $name => $value) {
+            // Ignoring these would leave open a page that was meant to be restricted.
+            if (strtolower(trim((string) $name)) === 'middleware' && ($name !== 'middleware' || $value === null)) {
+                throw new InvalidFrontMatterException(sprintf(
+                    'The "middleware" front matter for "%s" must be written in lower case and have a value.',
+                    $documentPath,
+                ));
+            }
+        }
+
         // A field left blank is the same as a missing one.
         $attributes = array_filter($attributes, fn(mixed $value): bool => $value !== null);
         $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath);
@@ -127,6 +137,21 @@ final class FrontMatterParser {
                 $documentPath,
                 implode(', ', self::PAGE_ACTIONS),
             ));
+        }
+
+        if (array_key_exists('middleware', $attributes)) {
+            $middleware = is_array($attributes['middleware']) ? array_values($attributes['middleware']) : [$attributes['middleware']];
+
+            foreach ($middleware as $name) {
+                if (! is_string($name) || trim($name) === '') {
+                    throw new InvalidFrontMatterException(sprintf(
+                        'The "middleware" front matter for "%s" must be a name or a list of names, such as [auth, can:read-invoices].',
+                        $documentPath,
+                    ));
+                }
+            }
+
+            $attributes['middleware'] = array_map(trim(...), $middleware);
         }
 
         if (($attributes['layout'] ?? 'home') !== 'home') {

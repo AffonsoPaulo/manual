@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Tests\Feature;
+
+use Closure;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Tests\TestCase;
+use Symfony\Component\HttpFoundation\Response;
+
+final class SectionMiddlewareTest extends TestCase {
+    protected function setUp(): void {
+        parent::setUp();
+
+        config()->set('app.debug', false);
+        config()->set('auth.guards.admin', ['driver' => 'session', 'provider' => 'users']);
+        Route::get('/login', fn(): string => 'login')->name('login');
+        Gate::define('notas', fn(GenericUser $user): bool => $user->getAuthIdentifier() === 1);
+
+        $this->writeDoc('index.md', "# Home\n\n[!CARDS from=sections]\n\n[!CARDS]\n- [Emitir](notas/emitir.md)\n- [](guia/abrir.md)\n[/CARDS]\n\n[Como emitir](notas/emitir.md)");
+        $this->writeDoc('guia/index.md', '# Guia');
+        $this->writeDoc('guia/abrir.md', '# Abrir');
+        $this->writeDoc('guia/interno.md', "---\nmiddleware: auth\ndescription: descrição interna\n---\n# Interno\n\ntexto interno");
+        $this->writeDoc('notas/index.md', "---\nmiddleware: [auth, can:notas]\n---\n# Notas\n\ntexto das notas");
+        $this->writeDoc('notas/emitir.md', "---\ndescription: descrição sigilosa\n---\n# Emitir\n\ntexto sigiloso");
+        $this->writeDoc('notas/fiscal/cfop.md', '# CFOP');
+    }
+
+    private function signIn(int $id): void {
+        $this->actingAs(new GenericUser(['id' => $id]));
+    }
+
+    public function test_a_visitor_neither_opens_nor_sees_what_is_restricted(): void {
+        foreach (['notas', 'notas/emitir', 'notas/fiscal/cfop', 'guia/interno'] as $path) {
+            $this->get('/manual/' . $path)->assertRedirect('/login');
+        }
+
+        $this->get('/manual')
+            ->assertOk()
+            ->assertSee('Abrir')
+            ->assertDontSee('Notas')
+            ->assertDontSee('CFOP')
+            ->assertDontSee('Interno')
+            ->assertDontSee('sigilosa')
+            // A link written in the text stays, and works for those who can open it.
+            ->assertSee('Como emitir')
+            ->assertDontSee('data-broken-link', false);
+
+        $this->assertSame(['', 'guia', 'guia/abrir'], array_column($this->getJson('/manual/_manual/search.json')->json('documents'), 'path'));
+        $this->get('/manual/guia/abrir')->assertDontSee('rel="next"', false);
+        $this->get('/manual/nada')->assertNotFound()->assertDontSee('Notas');
+    }
+
+    public function test_each_middleware_decides(): void {
+        $this->signIn(2);
+        $this->get('/manual/notas/emitir')->assertForbidden()->assertDontSee('sigiloso');
+        $this->get('/manual/guia/interno')->assertOk()->assertSee('texto interno');
+        $this->get('/manual')->assertSee('Interno')->assertDontSee('Notas');
+
+        $this->signIn(1);
+        $this->get('/manual/notas/emitir')->assertOk()->assertSee('texto sigiloso');
+        $this->get('/manual')->assertSee('Notas')->assertSee('CFOP')->assertSee('descrição sigilosa');
+        $this->assertCount(7, $this->getJson('/manual/_manual/search.json')->json('documents'));
+    }
+
+    public function test_the_page_adds_to_the_section(): void {
+        $this->writeDoc('notas/diretoria.md', "---\nmiddleware: " . OnlyOnMonday::class . "\n---\n# Diretoria");
+        $this->signIn(1);
+
+        $this->get('/manual/notas/diretoria')->assertStatus(418);
+        $this->get('/manual/notas')->assertOk()->assertDontSee('Diretoria');
+    }
+
+    public function test_the_login_returns_to_the_page_that_was_asked_for(): void {
+        $this->get('/manual/guia/interno')->assertRedirect('/login')->assertSessionHas('url.intended', url('/manual/guia/interno'));
+    }
+
+    public function test_building_the_menu_leaves_no_trace(): void {
+        $this->writeDoc('a.md', "---\nmiddleware: " . LeavesTraces::class . "\n---\n# A");
+        $this->writeDoc('b.md', "---\nmiddleware: 'auth:admin'\n---\n# B");
+        $this->actingAs(new GenericUser(['id' => 1]), 'admin');
+        config()->set('auth.defaults.guard', 'web');
+
+        $this->withSession(['cart' => 'livro'])->get('/manual')
+            ->assertOk()
+            ->assertSee('/manual/b"', false)
+            ->assertSessionHas('cart', 'livro')
+            ->assertSessionMissing(['trace', 'url.intended', 'error']);
+
+        $this->assertSame('web', config('auth.defaults.guard'));
+    }
+
+    public function test_a_limit_of_attempts_is_not_spent_by_the_menu(): void {
+        $this->writeDoc('a.md', "---\nmiddleware: throttle:2,1\n---\n# Limitada");
+
+        foreach (range(1, 5) as $ignored) {
+            $this->get('/manual')->assertOk()->assertSee('Limitada');
+        }
+
+        $this->get('/manual/a')->assertOk();
+        $this->get('/manual/a')->assertOk();
+        $this->get('/manual/a')->assertTooManyRequests();
+    }
+
+    #[DataProvider('mistakes')]
+    public function test_a_mistake_never_opens_the_section(string $frontMatter): void {
+        $this->writeDoc('notas/index.md', "---\n{$frontMatter}\n---\n# Notas");
+        $this->signIn(1);
+
+        $this->assertNotSame(200, $this->get('/manual/notas/emitir')->assertDontSee('sigiloso')->getStatusCode());
+        $this->get('/manual')->assertOk()->assertDontSee('CFOP');
+        $this->getJson('/manual/_manual/search.json')->assertDontSee('sigiloso');
+    }
+
+    public static function mistakes(): iterable {
+        yield 'broken YAML' => ["middleware: [auth\ntitle: x"];
+        yield 'another field is wrong' => ["middleware: auth\norder: x"];
+        yield 'blank' => ['middleware:'];
+        yield 'number' => ['middleware: 5'];
+        yield 'empty name' => ["middleware: ['']"];
+        yield 'capital letter' => ['Middleware: auth'];
+        yield 'unknown name' => ['middleware: autenticado'];
+        yield 'text instead of a list' => ["middleware: 'auth, can:notas'"];
+        yield 'unknown permission' => ['middleware: can:nada'];
+    }
+
+    public function test_an_unknown_middleware_is_reported(): void {
+        Exceptions::fake();
+        $this->writeDoc('a.md', "---\nmiddleware: nada\n---\n# A");
+
+        $this->get('/manual')->assertOk();
+        Exceptions::assertReportedCount(1);
+    }
+
+    public function test_the_rule_is_valid_in_every_language(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/index.md', '# Início');
+        $this->writeDoc('pt_BR/01.notas/emitir.md', "# Emitir\n\nsigiloso");
+        $this->writeDoc('en/index.md', '# Home');
+        $this->writeDoc('en/notas/index.md', "---\nmiddleware: auth\n---\n# Invoices");
+        $this->writeDoc('en/notas/cancel.md', '# Cancel');
+
+        $this->get('/manual/notas/emitir')->assertRedirect('/login');
+        // Without a translation, the page of the other language keeps its rule.
+        $this->get('/manual/notas/cancel')->assertRedirect('/login');
+        $this->get('/manual')->assertDontSee('Emitir');
+    }
+
+    public function test_the_index_at_the_root_restricts_the_whole_manual(): void {
+        $this->writeDoc('index.md', "---\nmiddleware: auth\n---\n# Home");
+
+        $this->get('/manual')->assertRedirect('/login');
+        $this->get('/manual/guia/abrir')->assertRedirect('/login');
+        $this->get('/manual/nada')->assertNotFound()->assertDontSee('guia/abrir');
+    }
+
+    public function test_without_a_first_page_to_open_the_visitor_is_asked_to_sign_in(): void {
+        foreach (['index.md', 'guia/index.md', 'guia/abrir.md'] as $file) {
+            unlink($this->docsPath . '/' . $file);
+        }
+
+        $this->get('/manual')->assertRedirect('/login');
+        $this->signIn(1);
+        $this->get('/manual')->assertRedirect('/manual/guia/interno');
+    }
+
+    public function test_the_same_cache_serves_readers_with_different_access(): void {
+        foreach ([1, 2, 1] as $id) {
+            $this->signIn($id);
+            $this->assertSame($id === 1, str_contains((string) $this->get('/manual')->getContent(), 'descrição sigilosa'));
+        }
+    }
+
+    public function test_build_shows_the_rules_and_the_mistakes(): void {
+        $this->writeDoc('a.md', "---\nmiddleware: nada\n---\n# A");
+        $this->writeDoc('b.md', "---\nmidleware: auth\n---\n# B");
+
+        $this->artisan('manual:build')
+            ->expectsOutputToContain('Pages with the middleware "auth, can:notas": 3')
+            ->expectsOutputToContain('a.md: there is no middleware named "nada"')
+            ->expectsOutputToContain('b.md: "midleware" does nothing. Did you mean "middleware"?')
+            ->doesntExpectOutputToContain('there is no middleware named "auth"')
+            ->assertSuccessful();
+    }
+}
+
+final class OnlyOnMonday {
+    public function handle(Request $request, Closure $next): Response {
+        return response('volte segunda', 418);
+    }
+}
+
+final class LeavesTraces {
+    public function handle(Request $request, Closure $next): Response {
+        $request->session()->put('trace', '1');
+        $request->session()->forget('nothing');
+
+        return redirect()->guest('/login')->with('error', 'Sem acesso');
+    }
+}

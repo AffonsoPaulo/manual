@@ -71,6 +71,7 @@ final class DocumentScanner {
             array_map(DocumentDescriptor::fromArray(...), $payload['documents']),
             array_map(DocumentError::fromArray(...), $payload['errors']),
             array_map(DocumentDescriptor::fromArray(...), $payload['others']),
+            $payload['rules'],
         );
     }
 
@@ -106,7 +107,7 @@ final class DocumentScanner {
     /**
      * @param  list<SplFileInfo>  $markdownFiles
      * @param  list<SplFileInfo>  $otherFiles  Files of the other languages.
-     * @return array{documents: list<array<string, mixed>>, errors: list<array<string, string|null>>, others: list<array<string, mixed>>}
+     * @return array{documents: list<array<string, mixed>>, errors: list<array<string, string|null>>, others: list<array<string, mixed>>, rules: array<string, list<string>|false>}
      */
     private function loadDocuments(string $sourcePath, string $signature, array $markdownFiles, array $otherFiles): array {
         /** @var array<string, DocumentDescriptor> $byRoute */
@@ -119,6 +120,8 @@ final class DocumentScanner {
             report($exception);
             $errors[] = new DocumentError($relativePath, $routePath, $exception::class, $exception->getMessage());
         };
+
+        $rules = $this->rules([...$markdownFiles, ...$otherFiles]);
 
         foreach ($markdownFiles as $file) {
             $relativePath = $this->relativePath($file);
@@ -156,7 +159,39 @@ final class DocumentScanner {
             'documents' => $documents,
             'errors' => array_map(fn(DocumentError $error): array => $error->toArray(), $errors),
             'others' => array_map(fn(DocumentDescriptor $document): array => $document->toArray(), $others),
+            'rules' => $rules,
         ];
+    }
+
+    /**
+     * The middleware of each file. It protects the same page in every language, so a translation that forgets
+     * it is not an open door. Neither is a file with an error, which would otherwise lose the rule it has.
+     *
+     * @param  list<SplFileInfo>  $files
+     * @return array<string, list<string>|false>
+     */
+    private function rules(array $files): array {
+        $rules = [];
+
+        foreach ($files as $file) {
+            $key = ManualManifest::ruleKey($this->relativePath($file));
+            $contents = $file->isReadable() ? $this->toUtf8($this->files->get($file->getPathname())) : null;
+
+            if ($contents !== null && stripos($contents, 'middleware') === false) {
+                continue;
+            }
+
+            try {
+                $rule = $contents === null ? false : $this->frontMatterParser->parse($contents, $key)->attributes['middleware'] ?? [];
+            } catch (ManualException) {
+                $rule = false;
+            }
+
+            $known = $rules[$key] ?? [];
+            $rules[$key] = $rule === false || $known === false ? false : array_values(array_unique([...$known, ...$rule]));
+        }
+
+        return array_filter($rules, fn(array|false $rule): bool => $rule !== []);
     }
 
     /**

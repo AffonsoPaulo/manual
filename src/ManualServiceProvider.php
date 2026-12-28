@@ -24,6 +24,7 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Services\MarkdownEngine;
 use ServeraCloud\Manual\Services\MarkdownHelperResolver;
 use ServeraCloud\Manual\Services\MarkdownRenderer;
+use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Services\PortableUrls;
 use ServeraCloud\Manual\Services\SearchIndexer;
 use ServeraCloud\Manual\Support\ManualAssets;
@@ -45,6 +46,7 @@ final class ManualServiceProvider extends ServiceProvider {
             MarkdownHelperResolver::class,
             ManualCache::class,
             SearchIndexer::class,
+            PageAccess::class,
             ManualRepository::class,
         ] as $service) {
             $this->app->singleton($service);
