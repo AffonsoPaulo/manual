@@ -31,19 +31,33 @@ final class ManualBlockParser extends AbstractBlockContinueParser {
     }
 
     public function tryContinue(Cursor $cursor, BlockContinueParserInterface $activeBlockParser): BlockContinue {
+        $start = clone $cursor;
         $cursor->advanceToNextNonSpaceOrTab();
 
         if (! $cursor->isIndented()
             && preg_match(ManualBlockStartParser::CLOSING, $cursor->getRemainder(), $matches)
             && strtolower($matches[1]) === $this->block->name
-            && $this->isInnermost($activeBlockParser->getBlock())) {
+            && $this->isInnermost($this->openNode($activeBlockParser, $start))) {
             $this->block->closed = true;
 
             return BlockContinue::finished();
         }
 
-        // Nothing is consumed: the lines keep their own indentation.
-        return BlockContinue::at(new Cursor($cursor->getLine()));
+        // Nothing more is consumed: the lines keep the indentation they have inside the list or quote.
+        return BlockContinue::at($start);
+    }
+
+    /**
+     * The block that receives the line. A comment that ended in the line above is still the active one, and the
+     * tags that Markdown keeps open until a blank line do not hide the end of the block that contains them.
+     */
+    private function openNode(BlockContinueParserInterface $active, Cursor $line): ?AbstractBlock {
+        $node = $active->getBlock();
+
+        return $node instanceof HtmlBlock
+            && ($node->getType() >= HtmlBlock::TYPE_6_BLOCK_ELEMENT || $active->tryContinue(clone $line, $active) === null)
+                ? $node->parent()
+                : $node;
     }
 
     /**

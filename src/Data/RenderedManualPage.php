@@ -73,13 +73,37 @@ final readonly class RenderedManualPage {
     public function markdown(): string {
         $words = fn(string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text);
         $shown = $words(html_entity_decode(strip_tags($this->html), ENT_QUOTES | ENT_HTML5));
-        $source = trim((string) preg_replace_callback(
-            '~<!--.*?(?:-->|\z)~su', // One that never ends may hide everything after it.
-            fn(array $matches): string => str_contains($shown, $words($matches[0])) ? $matches[0] : '',
-            $this->document->markdown,
-        ));
+        $markdown = $this->document->markdown;
+        $source = '';
+        $at = 0;
 
-        return (str_starts_with($source, '# ') ? '' : '# ' . $this->document->title . "\n\n") . $source . "\n";
+        while (preg_match('~<!--.*?(?:-->|\z)~s', $markdown, $matches, PREG_OFFSET_CAPTURE, $at)) { // One that never ends may hide everything after it.
+            [$comment, $start] = $matches[0];
+            $source .= substr($markdown, $at, $start - $at);
+            $code = $this->inlineCodeAround($markdown, $start);
+            $at = $start + strlen($code ?? $comment);
+            $source .= $code ?? (str_contains($shown, $words($comment)) ? $comment : '');
+        }
+
+        $source = trim($source . substr($markdown, $at));
+
+        return (str_starts_with($source, '# ') || $this->titleAnchor() !== null ? '' : '# ' . $this->document->title . "\n\n") . $source . "\n";
+    }
+
+    /**
+     * The rest of a code such as `<!--`, which starts no comment. Only when the page shows that same code.
+     */
+    private function inlineCodeAround(string $markdown, int $start): ?string {
+        $before = substr($markdown, 0, $start);
+        $rest = substr($markdown, $start);
+
+        if (! preg_match('/(?<![`\\\\])(`+)([^`\r\n]*)$/D', $before, $opening)
+            || ! preg_match('/^([^`\r\n]*)' . $opening[1] . '(?!`)/', $rest, $closing)
+            || ! str_contains($this->html, '>' . htmlspecialchars(trim($opening[2] . $closing[1]), ENT_NOQUOTES) . '</code>')) {
+            return null;
+        }
+
+        return $closing[1];
     }
 
     /**

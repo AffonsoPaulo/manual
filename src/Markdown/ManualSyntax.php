@@ -72,7 +72,7 @@ final class ManualSyntax implements ExtensionInterface {
     private function readCodeOptions(FencedCode $code): void {
         $info = (string) $code->getInfo();
         // Without a language, the options are the first thing in the line.
-        $options = preg_match('/^(?:tab=|wrap$)/', $info) ? $info : (string) strstr($info, ' ');
+        $options = preg_match('/^(?:tab=|wrap(?:\s|$))/', $info) ? $info : (string) strstr($info, ' ');
 
         if ($options === $info && $info !== '') {
             $code->setInfo('');

@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Tests\Feature;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Tests\TestCase;
+
+final class UnusualContentTest extends TestCase {
+    #[DataProvider('indentedBlocks')]
+    public function test_a_block_inside_a_list_or_quote_reads_its_text(string $markdown): void {
+        $html = $this->page($markdown);
+
+        $this->assertStringContainsString('<strong>x</strong>', $html);
+        $this->assertStringNotContainsString('<pre', $html);
+        $this->assertStringNotContainsString('/NOTE', $html);
+        $this->assertSame([], app(ManualRepository::class)->build()['warnings']);
+    }
+
+    public static function indentedBlocks(): iterable {
+        yield 'two digits' => ["10. Passo\n\n    [!NOTE]\n    Cuidado **x**\n    [/NOTE]"];
+        yield 'nested list' => ["- a\n  - b\n\n    [!NOTE]\n    Cuidado **x**\n    [/NOTE]"];
+        yield 'tab' => ["- a\n\n\t[!NOTE]\n\tCuidado **x**\n\t[/NOTE]"];
+        yield 'after a line block' => ["10. Passo\n\n    [!CONTINUE]\n\n    Depois **x**"];
+        yield 'comment before the end' => ["[!NOTE]\nCuidado **x**\n<!-- nota -->\n[/NOTE]"];
+        yield 'tag before the end' => ["[!NOTE]\nCuidado **x**\n\n<br>\n[/NOTE]"];
+    }
+
+    public function test_the_end_of_a_block_inside_code_or_an_open_comment_is_text(): void {
+        $html = $this->page("[!NOTE]\n```\n[/NOTE]\n```\n\n<!--\n[/NOTE]\n-->\n\nAinda dentro\n[/NOTE]\n\nFora");
+
+        $this->assertMatchesRegularExpression('~manual-callout.*Ainda dentro.*</div>.*Fora~s', $html);
+        $this->assertSame(1, substr_count($html, '[/NOTE]'));
+    }
+
+    public function test_code_that_opens_a_comment_does_not_shorten_the_copied_source(): void {
+        $source = $this->copied("# T\n\nUse `<!--` para abrir.\n\nResto com [link](b.md).");
+        $this->assertStringContainsString('Use `<!--` para abrir.', $source);
+        $this->assertStringContainsString('Resto com [link](b.md).', $source);
+
+        $source = $this->copied("# T\n\nUse `<!--` aqui. \\`<!-- segredo ` -->\n\nx ` y\n`<!-- segredo ` -->\n\n<!--\nsegredo\n-->\nFim");
+        $this->assertStringNotContainsString('segredo', $source);
+        $this->assertStringContainsString('Fim', $source);
+    }
+
+    public function test_the_copied_source_has_the_title_once(): void {
+        foreach (["[!HERO]\n# Guia\n\nTexto.\n[/HERO]", "Guia\n====\n\nTexto."] as $markdown) {
+            $this->assertSame(1, substr_count($this->copied($markdown), 'Guia'));
+        }
+    }
+
+    public function test_a_dark_image_keeps_the_size_chosen_by_the_author(): void {
+        config()->set('manual.markdown.options', ['html_input' => 'allow']);
+        $this->writeImage('s.png');
+        $this->writeImage('s.dark.png');
+
+        $html = $this->page('<img src="@image/s.png" width="300">');
+        $this->assertSame(2, substr_count($html, 'width="300"'));
+        $this->assertStringNotContainsString('height="1"', $html);
+    }
+
+    public function test_settings_with_old_line_endings_keep_their_values(): void {
+        $this->writeDoc('a.md', "---\rtitle: 2024\rupdated: 2026-12-03\rorder: 1\r---\r# X");
+        $this->writeDoc('b.md', "---\n\"title\": 1.10\n---\n# X");
+
+        $this->get('/manual/a')->assertOk()->assertSee('<h1>2024</h1>', false);
+        $this->get('/manual/b')->assertOk()->assertSee('<h1>1.10</h1>', false);
+    }
+
+    public function test_the_options_of_a_code_without_language_can_come_in_any_order(): void {
+        foreach (['wrap tab="A"', 'tab="A" wrap'] as $options) {
+            $html = $this->page("``` {$options}\nx\n```\n\n``` tab=\"B\"\ny\n```");
+            $this->assertStringContainsString('data-overflow="wrap"', $html);
+            $this->assertStringNotContainsString('data-language="wrap"', $html);
+        }
+    }
+
+    public function test_very_long_code_is_shown_without_colors(): void {
+        $html = $this->page("```php\n\$a = 'a';\n```\n\n```php\n" . str_repeat("\$a = 'b';\n", 25_000) . '```');
+
+        $this->assertSame(1, substr_count($html, 'hljs-string'));
+    }
+
+    private function page(string $markdown): string {
+        $this->writeDoc('p.md', $markdown);
+        preg_match('~class="[^"]*manual-article.*?(?=<footer|\z)~s', (string) $this->get('/manual/p')->assertOk()->getContent(), $matches);
+
+        return $matches[0];
+    }
+
+    private function copied(string $markdown): string {
+        $this->writeDoc('p.md', $markdown);
+        preg_match('~<template data-page-markdown>(.*?)</template>~s', (string) $this->get('/manual/p')->assertOk()->getContent(), $matches);
+
+        return html_entity_decode($matches[1]);
+    }
+}

@@ -30,7 +30,7 @@ final class FrontMatterParser {
         }
 
         try {
-            $yaml = $this->protectUnquotedColor($matches[1] ?? '');
+            $yaml = $this->protectUnquotedColor(str_replace(["\r\n", "\r"], "\n", $matches[1] ?? ''));
             $attributes = Yaml::parse($yaml);
         } catch (ParseException $exception) {
             if ($exception->getParsedLine() > 0) {
@@ -169,8 +169,8 @@ final class FrontMatterParser {
                 continue;
             }
 
-            $attributes[$key] = preg_match('/^' . $key . '[ \t]*:[ \t]+(.+?)[ \t]*(?:[ \t]#.*)?\r?$/m', $yaml, $matches)
-                ? $matches[1]
+            $attributes[$key] = preg_match('/^(["\']?)' . $key . '\1[ \t]*:[ \t]+(.+?)[ \t]*(?:[ \t]#.*)?$/m', $yaml, $matches)
+                ? $matches[2]
                 : (string) $value;
         }
 

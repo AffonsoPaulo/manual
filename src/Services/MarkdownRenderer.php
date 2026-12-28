@@ -18,6 +18,7 @@ use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\RawHtml;
 use Throwable;
+use WeakMap;
 
 final class MarkdownRenderer {
     /**
@@ -65,7 +66,12 @@ final class MarkdownRenderer {
         'yml' => 'YAML',
     ];
 
+    private const int MAX_HIGHLIGHTED_BYTES = 200_000;
+
     private readonly Highlighter $highlighter;
+
+    /** @var WeakMap<DocumentDescriptor, string> Read once, however many links lead to the page. */
+    private WeakMap $pageWithAnchors;
 
     public function __construct(
         private readonly MarkdownEngine $markdown,
@@ -76,6 +82,7 @@ final class MarkdownRenderer {
         private readonly ConfigRepository $config,
     ) {
         $this->highlighter = new Highlighter();
+        $this->pageWithAnchors = new WeakMap();
     }
 
     public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
@@ -216,7 +223,8 @@ final class MarkdownRenderer {
             $language = self::LANGUAGES[$language];
         }
 
-        if ($language === null) {
+        // The time grows much faster than the code, and would exceed the limit of the request.
+        if ($language === null || strlen($code->textContent) > self::MAX_HIGHLIGHTED_BYTES) {
             return null;
         }
 
@@ -364,7 +372,8 @@ final class MarkdownRenderer {
                 $file = $path === null ? null : $this->images->find($path);
                 $size = $file === null ? false : @getimagesize($file['path']);
 
-                if ($size !== false && $size[0] > 0) {
+                // A size chosen by the author is kept.
+                if ($size !== false && $size[0] > 0 && ! $version->hasAttribute('width') && ! $version->hasAttribute('height')) {
                     $version->setAttribute('width', (string) $size[0]);
                     $version->setAttribute('height', (string) $size[1]);
                 }
@@ -595,7 +604,7 @@ final class MarkdownRenderer {
         }
 
         // Extensions and raw HTML may create other anchors.
-        return preg_match('/\b(?:id|name)="' . preg_quote(e($anchor), '/') . '"/', $this->markdown->toHtml($document->markdown)) === 1;
+        return preg_match('/\b(?:id|name)="' . preg_quote(e($anchor), '/') . '"/', $this->pageWithAnchors[$document] ??= $this->markdown->toHtml($document->markdown)) === 1;
     }
 
     /**
