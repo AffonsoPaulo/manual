@@ -7,10 +7,13 @@ namespace ServeraCloud\Manual\Tests\Feature;
 use Closure;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\ManualServiceProvider;
 use ServeraCloud\Manual\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -148,6 +151,10 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'in code with another end' => ["!```\nx\n\n---\nmiddleware: auth\n---\n~~~"];
         yield 'in code with an indented end' => ["!```\nx\n\n---\nmiddleware: auth\n---\n      ```"];
         yield 'other closing line' => ["!---\nmiddleware: auth\n...\n# Notas"];
+        yield 'list of fields' => ['- middleware: auth'];
+        yield 'invisible mark before the name' => ["order: 1\n\u{200B}middleware: auth"];
+        yield 'wide space before the name' => ["order: 1\n\u{00A0}middleware: auth"];
+        yield 'in a group of fields' => ['options: {middleware: auth}'];
         yield 'unknown permission' => ['middleware: can:nada'];
     }
 
@@ -185,6 +192,64 @@ final class SectionMiddlewareTest extends TestCase {
         $this->get('/manual')->assertRedirect('/login');
         $this->get('/manual/guia/abrir')->assertRedirect('/login');
         $this->get('/manual/nada')->assertNotFound()->assertDontSee('guia/abrir');
+
+        $this->writeImage('tela.png');
+        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->signIn(1);
+        $this->get('/manual/_images/tela.png')->assertOk();
+    }
+
+    public function test_a_translation_at_the_same_address_has_the_same_rule(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/index.md', '# Início');
+        $this->writeDoc('pt_BR/faturas.md', "---\nurl: invoices\n---\n# Faturas");
+        $this->writeDoc('pt_BR/vendas.md', '# Vendas');
+        $this->writeDoc('pt_BR/Metas/a.md', '# Meta');
+        $this->writeDoc('en/invoices.md', "---\nmiddleware: auth\n---\n# Invoices");
+        $this->writeDoc('en/vendas/index.md', "---\nmiddleware: auth\n---\n# Sales");
+        $this->writeDoc('en/metas/index.md', "---\nmiddleware: auth\n---\n# Goals");
+
+        foreach (['invoices', 'vendas', 'Metas/a'] as $path) {
+            $this->get('/manual/' . $path)->assertRedirect('/login');
+        }
+
+        $this->get('/manual')->assertOk()->assertDontSee('Faturas')->assertDontSee('Vendas')->assertDontSee('Metas/a');
+    }
+
+    public function test_the_rule_is_read_in_other_encodings(): void {
+        $this->writeDoc('notas/index.md', mb_convert_encoding("---\nmiddleware: auth\n---\n# Notas", 'UTF-16LE', 'UTF-8'));
+
+        $this->get('/manual/notas/emitir')->assertRedirect('/login');
+    }
+
+    public function test_a_signature_opens_only_its_page(): void {
+        $this->writeDoc('a.md', "---\nmiddleware: signed\n---\n# Aberta");
+        $this->writeDoc('b.md', "---\nmiddleware: signed\n---\n# Fechada");
+
+        $this->get(URL::signedRoute('manual.document', ['path' => 'a']))->assertOk()->assertSee('Aberta')->assertDontSee('Fechada');
+        $this->get('/manual/b')->assertForbidden();
+    }
+
+    public function test_a_rule_is_checked_again_for_the_user_of_another_guard(): void {
+        config()->set('manual.middleware', ['web', 'can:notas']);
+        app('router')->setRoutes(new RouteCollection());
+        (new ManualServiceProvider(app()))->boot();
+        Route::get('/login', fn(): string => 'login')->name('login');
+        app('router')->getRoutes()->refreshNameLookups();
+        $this->writeDoc('a.md', "---\nmiddleware: ['auth:admin', 'can:notas']\n---\n# Diretoria");
+        $this->actingAs(new GenericUser(['id' => 2]), 'admin');
+        $this->actingAs(new GenericUser(['id' => 1]), 'web');
+
+        $this->get('/manual')->assertOk()->assertDontSee('Diretoria');
+        $this->get('/manual/a')->assertForbidden();
+    }
+
+    public function test_the_color_of_a_restricted_section_is_not_shown(): void {
+        $this->writeDoc('notas/index.md', "---\nmiddleware: auth\ncolor: '#123456'\n---\n# Notas");
+
+        $this->get('/manual')->assertDontSee('#123456');
+        $this->signIn(1);
+        $this->get('/manual')->assertSee('#123456');
     }
 
     public function test_without_a_first_page_to_open_the_visitor_is_asked_to_sign_in(): void {

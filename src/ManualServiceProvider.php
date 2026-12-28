@@ -34,8 +34,7 @@ final class ManualServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->mergeConfigFrom($this->packagePath('config/manual.php'), 'manual');
 
-        // Built by the container that asks for them. Under Octane that is the one of the current request,
-        // with its own configuration and addresses.
+        // One of each for a request. Under Octane, the next one has its own configuration, addresses and reader.
         foreach ([
             FrontMatterParser::class,
             MarkdownEngine::class,
@@ -50,7 +49,7 @@ final class ManualServiceProvider extends ServiceProvider {
             PageAccess::class,
             ManualRepository::class,
         ] as $service) {
-            $this->app->singleton($service);
+            $this->app->scoped($service);
         }
     }
 

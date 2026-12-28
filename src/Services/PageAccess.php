@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use ServeraCloud\Manual\Data\ManualManifest;
@@ -89,11 +90,16 @@ final class PageAccess {
     private function passes(Request $request, array $middleware): bool {
         $restore = $this->remember($request);
         $reached = false;
+        $is = fn(mixed $name, string $class): bool => is_string($name) && is_a(explode(':', $name, 2)[0], $class, allow_string: true);
 
         try {
             // Counting an attempt for each page of the menu would lock the reader out.
-            $pending = array_filter($this->pending($request, $middleware), fn(mixed $name): bool => ! is_string($name)
-                || ! is_a(explode(':', $name, 2)[0], ThrottleRequests::class, allow_string: true));
+            $pending = array_filter($this->pending($request, $middleware), fn(mixed $name): bool => ! $is($name, ThrottleRequests::class));
+
+            // A signature opens the page it was made for, and says nothing about the others.
+            if (array_filter($pending, fn(mixed $name): bool => $is($name, ValidateSignature::class)) !== []) {
+                return false;
+            }
 
             $response = (new Pipeline($this->container))->send(clone $request)->through($pending)->then(function () use (&$reached): Response {
                 $reached = true;
@@ -122,10 +128,14 @@ final class PageAccess {
         $route = $request->route();
         $done = $route instanceof Route ? $router->gatherRouteMiddleware($route) : [];
 
-        return array_values(array_filter(
-            $router->resolveMiddleware($middleware),
-            fn(mixed $name): bool => ! in_array($name, $done, strict: true),
-        ));
+        $pending = array_values($router->resolveMiddleware($middleware));
+
+        // Only up to the first new one, which may change the user that the ones after it look at.
+        while ($pending !== [] && in_array($pending[0], $done, strict: true)) {
+            array_shift($pending);
+        }
+
+        return $pending;
     }
 
     /**
@@ -151,13 +161,15 @@ final class PageAccess {
                 app()->setLocale($locale);
             }
 
-            // A session that was ended on purpose stays that way.
-            if ($session instanceof Session && $session->getId() === $id && array_diff_key($attributes, $session->all()) === []) {
-                $session->forget(array_map(strval(...), array_keys(array_diff_key($session->all(), $attributes))));
+            if (! $session instanceof Session || $session->getId() !== $id) {
+                return;
+            }
 
-                foreach ($attributes as $name => $value) {
-                    $session->put((string) $name, $value);
-                }
+            $session->forget(array_map(strval(...), array_keys(array_diff_key($session->all(), $attributes))));
+
+            // What was removed on purpose, as when a session ends, stays that way.
+            foreach (array_intersect_key($attributes, $session->all()) as $name => $value) {
+                $session->put((string) $name, $value);
             }
         };
     }

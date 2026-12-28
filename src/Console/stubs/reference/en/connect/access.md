@@ -37,7 +37,7 @@ The rule covers every page in the folder, subfolders included. The root `index.m
 People without access don't see the section in the menu, in search, on cards or in the *Previous* and *Next* buttons. If they go straight to a URL, the middleware responds. With `auth`, that means the login page, and then back to the page they wanted.
 
 [!NOTE]
-If you link to a restricted page from your own text, everyone still sees the link and the words you wrote. What's protected is the page behind it.
+If you link to a restricted page from your own text, everyone still sees the link and the words you wrote. What's protected is the page behind it. In cards, the item disappears from the screen, but whatever you wrote in it can still be found in search and copied with the page.
 [/NOTE]
 
 ## Restrict a page
@@ -88,6 +88,8 @@ middleware: [auth, "role:admin,finance"]
 
 To decide what goes in the menu and in search, the package also checks this middleware while people read other pages. Stick to middleware that only checks access. One that writes to the database on every call, for example, would also write whenever the menu is built. Rate limits such as `throttle` only count when someone opens the page.
 
+The middleware shouldn't depend on the URL or change anything the rest of the app relies on, because during this check the URL is that of the page being read. Middleware that decides by address may say one thing in the menu and another on the page. Pages with `signed` never show up in the menu or in search.
+
 ## Check your rules
 
 `manual:build` lists the middleware used by your sections and pages, with the number of pages for each, and warns you about names that don't exist:
@@ -96,12 +98,12 @@ To decide what goes in the menu and in search, the package also checks this midd
 Pages with the middleware "auth, can:read-invoices": 6
 ```
 
-When in doubt, access is denied. If a name is wrong or the file has an error, the section stays closed to everyone until you fix it. In [multilingual manuals](../organize/languages.md), a rule in one file also covers the same file in the other languages.
+When in doubt, access is denied. If a name is wrong or the file has an error, the section stays closed to everyone until you fix it. In [multilingual manuals](../organize/languages.md), a rule in one file also covers the same file in the other languages, and any translation that opens at the same URL.
 
 ## What's protected
 
 - **Pages and search.** The search file only contains what that person is allowed to open.
-- **Images**, by the rules for the whole manual. Rules for a section don't apply to them, because every page shares the `_images` folder: anyone who finds an image's URL can open it. If your screenshots are confidential too, restrict the whole manual.
+- **Images**, by the rules for the whole manual, set in the config or in the root `index.md`. Rules for a section don't apply to them, because every page shares the `_images` folder: anyone who finds an image's URL can open it. If your screenshots are confidential too, restrict the whole manual.
 
 The package's CSS and JavaScript files are always public, but they don't contain any of your content.
 

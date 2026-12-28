@@ -90,12 +90,17 @@ final class NavigationNode {
     }
 
     /**
+     * @param  array<string, true>  $denied  Pages whose sections are left out, by relative path.
      * @return list<array{string, string}>
      */
-    public function colors(): array {
+    public function colors(array $denied = []): array {
+        if ($this->indexDocument !== null && isset($denied[$this->indexDocument->relativePath])) {
+            return [];
+        }
+
         $color = $this->color();
 
-        return array_merge($color === null ? [] : [$color], ...array_map(fn(self $child): array => $child->colors(), array_values($this->children)));
+        return array_merge($color === null ? [] : [$color], ...array_map(fn(self $child): array => $child->colors($denied), array_values($this->children)));
     }
 
     public function icon(): ?string {

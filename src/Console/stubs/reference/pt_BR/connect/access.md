@@ -37,7 +37,7 @@ A regra vale para todas as páginas da pasta, inclusive as das subpastas. O `ind
 Quem não tem acesso não vê a seção no menu, na busca, nos cartões nem nos botões *Anterior* e *Próxima*. Se abrir a URL direto, o middleware responde: o `auth` leva para o login e, depois dele, de volta à página.
 
 [!NOTE]
-Se o seu texto tem um link para uma página restrita, ele continua visível para todos. O título que você escreveu também. O que fica protegido é a página do outro lado.
+Se o seu texto tem um link para uma página restrita, ele continua visível para todos. O título que você escreveu também. O que fica protegido é a página do outro lado. Nos cartões, o item some da tela, mas o que você escreveu nele ainda é encontrado pela busca e copiado com a página.
 [/NOTE]
 
 ## Restringir uma página
@@ -88,6 +88,8 @@ middleware: [auth, "role:admin,financeiro"]
 
 Para saber o que mostrar no menu e na busca, o pacote também consulta esses middlewares nas outras páginas do manual. Por isso, prefira os que só verificam o acesso. Um que grave no banco a cada chamada, por exemplo, gravaria também quando o menu é montado. Os limites de tentativas, como `throttle`, só contam ao abrir a página.
 
+O middleware também não deve depender da URL nem mudar algo que valha para o resto da aplicação, porque, nessa consulta, a URL é a da página aberta. Se ele decide pelo endereço, pode responder uma coisa no menu e outra na página. Páginas com `signed` nunca aparecem no menu nem na busca.
+
 ## Conferir as regras
 
 O `manual:build` lista os middlewares das seções e das páginas, com a quantidade de páginas em cada caso, e avisa se algum nome não existe:
@@ -96,12 +98,12 @@ O `manual:build` lista os middlewares das seções e das páginas, com a quantid
 Pages with the middleware "auth, can:ler-notas": 6
 ```
 
-Na dúvida, o acesso é negado. Se o nome estiver errado ou o arquivo tiver um erro, a seção fica fechada para todos até você corrigir. Em manuais com [vários idiomas](../organize/languages.md), a regra de um arquivo vale para o mesmo arquivo nos outros idiomas.
+Na dúvida, o acesso é negado. Se o nome estiver errado ou o arquivo tiver um erro, a seção fica fechada para todos até você corrigir. Em manuais com [vários idiomas](../organize/languages.md), a regra de um arquivo vale para o mesmo arquivo nos outros idiomas e para as traduções que abrem na mesma URL.
 
 ## O que é protegido
 
 - **As páginas e a busca.** O arquivo da busca só leva o que aquele leitor pode abrir.
-- **As imagens**, pelas regras do manual inteiro. As de uma seção não se aplicam a elas, porque a pasta `_images` é comum a todas as páginas: quem descobrir a URL de uma imagem consegue abri-la. Se as capturas de tela também são sigilosas, restrinja o manual inteiro.
+- **As imagens**, pelas regras do manual inteiro, na configuração ou no `index.md` da raiz. As de uma seção não se aplicam a elas, porque a pasta `_images` é comum a todas as páginas: quem descobrir a URL de uma imagem consegue abri-la. Se as capturas de tela também são sigilosas, restrinja o manual inteiro.
 
 Os arquivos CSS e JavaScript do pacote são sempre públicos, mas não contêm nada do seu manual.
 

@@ -371,7 +371,7 @@ final class ManualRepository {
      * The rules behind the classes of the sections, for the head of the page.
      */
     private function sectionColors(ManualManifest $manifest): string {
-        return (bool) $this->config->get('manual.section_colors', true) ? SectionColor::css($manifest->navigationRoot->colors()) : '';
+        return (bool) $this->config->get('manual.section_colors', true) ? SectionColor::css($manifest->navigationRoot->colors($manifest->denied)) : '';
     }
 
     private function editUrl(DocumentDescriptor $document): ?string {

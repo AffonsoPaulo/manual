@@ -152,6 +152,7 @@ final class DocumentScanner {
             }
         }
 
+        $rules = $this->shareRules($rules, [...$markdownFiles, ...$otherFiles]);
         $own = ManualManifest::fromDocuments($sourcePath, $signature, array_values($byRoute), $errors);
         $others = $this->documentsOnlyIn($otherFiles, $own);
         $lookup = ManualManifest::fromDocuments($sourcePath, $signature, $own->documents, others: $others);
@@ -222,6 +223,45 @@ final class DocumentScanner {
 
             $known = $rules[$key] ?? [];
             $rules[$key] = $rule === false || $known === false ? false : array_values(array_unique([...$known, ...$rule]));
+        }
+
+        return array_filter($rules, fn(array|false $rule): bool => $rule !== []);
+    }
+
+    /**
+     * A translation may have another file name and the same address. Each one gets the rules of all of them.
+     *
+     * @param  array<string, list<string>|false>  $rules
+     * @param  list<SplFileInfo>  $files
+     * @return array<string, list<string>|false>
+     */
+    private function shareRules(array $rules, array $files): array {
+        if ($rules === [] || count(ManualLanguages::all()) < 2) {
+            return $rules;
+        }
+
+        $known = ManualManifest::fromDocuments('', '', [], rules: $rules);
+        $pages = [];
+
+        foreach ($files as $file) {
+            $relativePath = $this->relativePath($file);
+
+            try {
+                $address = $this->readDocument($file, $relativePath)->routePath;
+            } catch (ManualException) {
+                $address = $this->defaultRoutePath($relativePath);
+            }
+
+            $pages[mb_strtolower($address)][ManualManifest::ruleKey($relativePath)] = $known->middlewareOf($relativePath);
+        }
+
+        foreach ($pages as $same) {
+            if (count($same) < 2) {
+                continue;
+            }
+
+            $all = in_array(false, $same, strict: true) ? false : array_values(array_unique(array_merge(...array_values(array_filter($same)))));
+            $rules = [...$rules, ...array_fill_keys(array_keys($same), $all)];
         }
 
         return array_filter($rules, fn(array|false $rule): bool => $rule !== []);
@@ -429,6 +469,13 @@ final class DocumentScanner {
         foreach (["\xFF\xFE" => 'UTF-16LE', "\xFE\xFF" => 'UTF-16BE'] as $mark => $encoding) {
             if (str_starts_with($contents, $mark)) {
                 return mb_convert_encoding(substr($contents, 2), 'UTF-8', $encoding);
+            }
+        }
+
+        // The same encodings without the mark: every other byte is empty.
+        foreach (['/\A(?:[^\0]\0){3}/' => 'UTF-16LE', '/\A(?:\0[^\0]){3}/' => 'UTF-16BE'] as $pattern => $encoding) {
+            if (preg_match($pattern, $contents) === 1) {
+                return mb_convert_encoding($contents, 'UTF-8', $encoding);
             }
         }
 

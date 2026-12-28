@@ -49,7 +49,7 @@ final class FrontMatterParser {
             $attributes = [];
         }
 
-        if (! is_array($attributes)) {
+        if (! is_array($attributes) || ($attributes !== [] && array_is_list($attributes))) {
             throw new InvalidFrontMatterException(sprintf(
                 'The front matter for "%s" must be a YAML object.',
                 $documentPath,
@@ -58,9 +58,11 @@ final class FrontMatterParser {
 
         foreach ($attributes as $name => $value) {
             // Ignoring these would leave open a page that was meant to be restricted.
-            if (strtolower(trim((string) $name)) === 'middleware' && ($name !== 'middleware' || $value === null)) {
+            $isMiddleware = strtolower((string) preg_replace('/[\p{Z}\p{C}]+/u', '', (string) $name)) === 'middleware';
+
+            if (($isMiddleware && ($name !== 'middleware' || $value === null)) || (is_array($value) && $this->hasMiddleware($value))) {
                 throw new InvalidFrontMatterException(sprintf(
-                    'The "middleware" front matter for "%s" must be written in lower case and have a value.',
+                    'The "middleware" front matter for "%s" must be written in lower case, have a value and be outside the other fields.',
                     $documentPath,
                 ));
             }
@@ -78,6 +80,19 @@ final class FrontMatterParser {
             attributes: $normalized,
             body: substr($contents, strlen($matches[0])),
         );
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $values
+     */
+    private function hasMiddleware(array $values): bool {
+        foreach ($values as $name => $value) {
+            if (strtolower(trim((string) $name)) === 'middleware' || (is_array($value) && $this->hasMiddleware($value))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

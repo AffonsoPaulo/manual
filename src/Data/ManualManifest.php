@@ -166,10 +166,11 @@ final readonly class ManualManifest {
     }
 
     /**
-     * The rule of a section is the one of its index.md. The same file in another language has the same key.
+     * The rule of a section is the one of its index.md. The same file in another language has the same key, whatever
+     * the case of the letters.
      */
     public static function ruleKey(string $relativePath): string {
-        return (string) preg_replace('~(^|/)index\.md$~i', '$1index.md', self::looseName($relativePath));
+        return mb_strtolower(self::looseName($relativePath));
     }
 
     public function documentForRoute(string $routePath): ?DocumentDescriptor {

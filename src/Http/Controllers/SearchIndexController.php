@@ -17,6 +17,8 @@ final class SearchIndexController extends Controller {
         $response = response()->json($index);
         // The index can be large: browsers only download it again when a document changes.
         $response->setPrivate()->setEtag(sha1((string) json_encode($index['documents'])));
+        // Asked again each time: what the reader can open may have changed.
+        $response->headers->addCacheControlDirective('no-cache');
         $response->isNotModified($request);
 
         return $response;

@@ -5,14 +5,28 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Http\Controllers;
 
 use Illuminate\Http\Request;
+use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\ImageLocator;
+use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ImageController {
-    public function __invoke(Request $request, ImageLocator $images): Response {
+    public function __construct(
+        private readonly ImageLocator $images,
+        private readonly DocumentScanner $scanner,
+        private readonly PageAccess $access,
+    ) {
+    }
+
+    public function __invoke(Request $request): Response {
+        // The rule of the first index.md is the one of the whole manual, and the images are of the whole manual.
+        return $this->access->run($request, $this->scanner->scanPortable()->middlewareOf('index.md'), fn(): Response => $this->image($request));
+    }
+
+    private function image(Request $request): Response {
         $path = (string) $request->route('path');
-        $image = $images->find($path) ?? abort(404);
+        $image = $this->images->find($path) ?? abort(404);
 
         $headers = [
             'Content-Type' => $image['type'],
