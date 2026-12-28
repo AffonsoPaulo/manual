@@ -165,6 +165,10 @@ Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index
 
 GitHub doesn't show the package's own blocks. To read these pages the way they were designed, run `php artisan manual:init --reference` in a test project.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See the [contributing guide](CONTRIBUTING.md), and the [changelog](CHANGELOG.md) for what is new in each version.
+
 ## License
 
 Manual is open-source software licensed under the [MIT license](LICENSE).
