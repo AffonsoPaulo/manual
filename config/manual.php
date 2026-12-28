@@ -28,8 +28,8 @@ return [
     // Empty for pages in a single language.
     'languages' => [],
 
-    // Lets readers choose among these languages in the manual. Turn off when the application already
-    // has a switcher: the manual then follows only the language of the application.
+    // true lets readers choose among these languages in the manual. false follows only the language of the
+    // application, for those that already have a switcher.
     'language_switcher' => true,
 
     // Links shown below the navigation, as 'Label' => 'URL or path'.
@@ -40,17 +40,18 @@ return [
     'edit_url' => env('MANUAL_EDIT_URL'),
 
     'theme' => [
-        // 'auto' follows the system; 'light' and 'dark' set the initial theme.
+        // Theme readers start in: 'auto' (follows their system), 'light' or 'dark'.
         'mode' => 'auto',
 
-        // Lets readers switch between light and dark.
+        // true or false: shows the button that switches between light and dark.
         'toggle' => true,
 
-        // Path or URL of a logo that replaces the default mark.
+        // Path inside public/ or URL of a logo. null uses the default mark.
         'logo' => null,
 
         // CSS custom properties, without the leading dashes. Use a pair for different light and dark values:
         // 'accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif', 'content-max' => '800px'
+        // Every token is listed in the reference (Appearance) and at the top of layout.css.
         'tokens' => [],
     ],
 
@@ -70,22 +71,27 @@ return [
         // Additional league/commonmark extension classes, resolved from the container.
         'extensions' => [],
 
-        // league/commonmark options, merged over the secure defaults.
+        // league/commonmark options, merged over the secure defaults: 'html_input' => 'strip' ('escape' or 'allow'),
+        // 'allow_unsafe_links' => false and 'max_nesting_level' => 100.
         'options' => [],
     ],
 
     'search' => [
         'enabled' => true,
+
+        // Address of the index, after route_prefix.
         'endpoint' => '_manual/search.json',
     ],
 
     'images' => [
         'enabled' => true,
+
+        // Folder inside source_path.
         'path' => '_images',
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'],
     ],
 
-    // null uses the default cache store of the application.
+    // Name of a store in config/cache.php. null uses the default one of the application.
     'cache_store' => env('MANUAL_CACHE_STORE'),
 
     // Seconds. null never expires: "manual:clear" removes entries of old versions. 0 or less turns the cache off.
