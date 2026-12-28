@@ -22,7 +22,7 @@ use ServeraCloud\Manual\Support\RawHtml;
  * @phpstan-import-type Card from PageCards
  */
 final class BlockRenderer {
-    /** Set by MarkdownRenderer on links to pages, and removed in the end. */
+    /** Set by MarkdownRenderer on links to pages, and removed before they become text. */
     public const string PAGE_ATTRIBUTE = 'data-manual-page';
 
     public function __construct(
@@ -190,7 +190,17 @@ final class BlockRenderer {
         return $node instanceof DOMElement && $node->getAttribute('data-manual-block') === $name;
     }
 
+    /**
+     * In the DOM, and never in the finished HTML: there, what an author wrote could look like the attribute.
+     */
+    public static function forgetPages(DOMElement $element): void {
+        foreach ($element->getElementsByTagName('a') as $link) {
+            $link->removeAttribute(self::PAGE_ATTRIBUTE);
+        }
+    }
+
     private function innerHtml(DOMElement $element): string {
+        self::forgetPages($element);
         $html = '';
 
         foreach ($element->childNodes as $child) {

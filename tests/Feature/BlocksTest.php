@@ -141,4 +141,14 @@ final class BlocksTest extends TestCase {
         $this->assertStringContainsString('<td align="center">2</td>', $html);
         $this->assertStringContainsString('<td align="right">3</td>', $html);
     }
+
+    public function test_text_that_looks_like_an_internal_attribute_is_kept(): void {
+        $title = ' data-manual-page="x';
+        $html = $this->html("[a](index.md '" . $title . "') ``data-manual-page=\"b\"``\n\n[!TIP]\n[c](index.md '" . $title . "')\n[/TIP]\n\n[d](index.md 'e')");
+        $links = $this->dom($html)->query('//a');
+
+        $this->assertSame([$title, $title, 'e'], array_map(fn($link): string => $link->getAttribute('title'), iterator_to_array($links)));
+        $this->assertSame([false, false, false], array_map(fn($link): bool => $link->hasAttribute('data-manual-page'), iterator_to_array($links)));
+        $this->assertStringContainsString('data-manual-page="b"</code>', $html);
+    }
 }

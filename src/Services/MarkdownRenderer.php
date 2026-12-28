@@ -113,7 +113,9 @@ final class MarkdownRenderer {
         $this->decorateLinks($dom, $raw);
         $this->blocks->renderAll($dom, $raw, $document, $manifest, $urlGenerator, $imageUrlGenerator);
 
-        return (string) preg_replace('/ ' . BlockRenderer::PAGE_ATTRIBUTE . '="[^"]*"/', '', $raw->restore($this->innerHtml($container)));
+        BlockRenderer::forgetPages($container);
+
+        return $raw->restore($this->innerHtml($container));
     }
 
     private function highlightCodeBlocks(DOMDocument $dom): void {
