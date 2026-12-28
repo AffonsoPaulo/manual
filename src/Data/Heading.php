@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
 use JsonSerializable;
 
@@ -14,6 +14,9 @@ final readonly class Heading implements JsonSerializable {
     ) {
     }
 
+    /**
+     * @return array{level: int, text: string, anchor: string}
+     */
     public function jsonSerialize(): array {
         return [
             'level' => $this->level,

@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
-use Illuminate\Support\Str;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualText;
 
 final readonly class ResolvedDocumentPath {
     /**
@@ -27,13 +28,13 @@ final readonly class ResolvedDocumentPath {
         if ($this->isIndex && $this->directorySegments !== []) {
             $segments = $this->directorySegments;
 
-            return Str::headline((string) end($segments));
+            return FileLabel::of((string) end($segments));
         }
 
         if ($this->isIndex) {
-            return 'Home';
+            return ManualText::get('home_title');
         }
 
-        return Str::headline($this->basename);
+        return FileLabel::of($this->basename);
     }
 }

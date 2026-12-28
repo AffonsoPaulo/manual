@@ -1,38 +1,33 @@
-@foreach ($items as $item)
-@php $hasChildren = $item['children'] !== []; @endphp
-@php $expanded = ($item['expanded'] || $item['active']) ? 'true' : 'false'; @endphp
-<div class="manual-nav-group">
-    @if ($hasChildren)
-    <div class="manual-nav-row">
-        @if ($item['url'])
-        <a href="{{ $item['url'] }}" class="manual-nav-item" data-active="{{ $item['active'] ? 'true' : 'false' }}">
-            {{ $item['label'] }}
-        </a>
-        @else
-        <span class="manual-nav-item">{{ $item['label'] }}</span>
-        @endif
-        <button
-            class="manual-nav-toggle"
-            data-nav-toggle
-            data-expanded="{{ $expanded }}"
-            aria-expanded="{{ $expanded }}"
-            aria-label="{{ $item['expanded'] || $item['active'] ? 'Recolher' : 'Expandir' }} {{ $item['label'] }}">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-                <path d="M3 1.5l3.5 3.5L3 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-        </button>
-    </div>
-    <div class="manual-nav-children" data-expanded="{{ $expanded }}">
-        @include('manual::partials.navigation', ['items' => $item['children']])
-    </div>
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
+<ul class="manual-nav-list">
+    @foreach ($items as $item)
+    @php($hasIcon = ManualIcon::exists($item['icon'] ?? null))
+    @if ($item['children'] === [])
+    <li class="manual-nav-page {{ $item['color'] ?? '' }}">
+        <a href="{{ $item['url'] }}" class="manual-nav-item" @if ($item['active']) aria-current="page" @endif>@if ($hasIcon){!! ManualIcon::svg($item['icon']) !!}@endif{{ $item['label'] }}</a>
+    </li>
     @else
-    @if ($item['url'])
-    <a href="{{ $item['url'] }}" class="manual-nav-item" data-active="{{ $item['active'] ? 'true' : 'false' }}">
-        {{ $item['label'] }}
-    </a>
-    @else
-    <span class="manual-nav-item">{{ $item['label'] }}</span>
+    {{-- Sections of the first level start open. The others open on the way to the current page. --}}
+    @php($expanded = $item['expanded'] || $item['active'] || ($level ?? 0) === 0)
+    <li class="manual-nav-group {{ $item['color'] ?? '' }}" @if ($item['expanded'] || $item['active']) data-current @endif>
+        <div class="manual-nav-row">
+            @if ($item['url'])
+            <a href="{{ $item['url'] }}" class="manual-nav-item" @if ($item['active']) aria-current="page" @endif>@if ($hasIcon)<span class="manual-nav-icon">{!! ManualIcon::svg($item['icon']) !!}</span>@endif{{ $item['label'] }}</a>
+            @if ($assetsEnabled)
+            <button type="button" class="manual-nav-toggle" data-nav-toggle aria-expanded="{{ $expanded ? 'true' : 'false' }}" aria-label="{{ ManualText::get('nav_toggle', ['section' => $item['label']]) }}">{!! ManualIcon::svg('chevron-down') !!}</button>
+            @endif
+            @else
+            <button type="button" class="manual-nav-item manual-nav-toggle-wide" data-nav-toggle aria-expanded="{{ $expanded ? 'true' : 'false' }}">
+                <span>{{ $item['label'] }}</span>
+                {!! ManualIcon::svg('chevron-down') !!}
+            </button>
+            @endif
+        </div>
+        <div class="manual-nav-children" @if (! $expanded) data-folded @endif>
+            @include('manual::partials.navigation', ['items' => $item['children'], 'level' => ($level ?? 0) + 1])
+        </div>
+    </li>
     @endif
-    @endif
-</div>
-@endforeach
+    @endforeach
+</ul>

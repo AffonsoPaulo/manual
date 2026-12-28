@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class EmptyPrefixRoutePrecedenceTest extends TestCase {
     protected function defineEnvironment($app): void {
@@ -24,5 +24,10 @@ final class EmptyPrefixRoutePrecedenceTest extends TestCase {
             ->assertOk()
             ->assertSee('rota-app')
             ->assertDontSee('Manual.');
+    }
+
+    public function test_unknown_urls_use_the_404_page_of_the_application(): void {
+        $this->get('/nada')->assertNotFound()->assertDontSee('manual-shell');
+        $this->getJson('/nada')->assertNotFound()->assertHeader('Content-Type', 'application/json');
     }
 }

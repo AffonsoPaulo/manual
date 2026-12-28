@@ -2,148 +2,105 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Console;
+namespace AffonsoPaulo\Manual\Console;
 
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Services\Content\DocumentWriter;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
-use ServeraCloud\Manual\Exceptions\DocumentStubNotFoundException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use Throwable;
 
 final class InitDocCommand extends Command {
-    private const STUBS = [
-        'index.md',
-        'getting-started/index.md',
-        'getting-started/installation.md',
-        'getting-started/configuration.md',
-        'guides/index.md',
-        'guides/front-matter.md',
-        'guides/routing.md',
-        'guides/navigation.md',
-        'guides/linking.md',
-        'guides/images.md',
-        'advanced/index.md',
-        'advanced/caching.md',
-        'advanced/search.md',
-        'advanced/customization.md',
+    protected $signature = 'manual:init
+        {--r|reference : Create the complete package reference instead of the short starter}
+        {--f|force : Overwrite scaffold files that already exist}';
+
+    protected $description = 'Create the first pages of the manual, ready to be edited.';
+
+    /** File names of each starter, in the same order. */
+    private const array STARTER_NAMES = [
+        'en' => ['guide/', 'writing-pages'],
+        'pt_BR' => ['guia/', 'como-escrever'],
     ];
 
-    protected $signature = 'manual:init {--force : Overwrite scaffold files that already exist}';
+    public function handle(ManualPathResolver $paths, DocumentWriter $writer): int {
+        $count = ['created' => 0, 'overwritten' => 0, 'skipped' => 0];
+        $languages = ManualLanguages::byPreference();
 
-    protected $description = 'Create the default manual documentation scaffold.';
+        try {
+            $writer->ensureDirectory($paths->mediaPath());
 
-    public function handle(Filesystem $files, ManualPathResolver $paths): int {
-        $imagesDir = $paths->imagesPath();
-
-        if (! $files->isDirectory($imagesDir)) {
-            $files->makeDirectory($imagesDir, 0755, true);
-            $this->line('<info>created</info> ' . basename($imagesDir) . '/');
-        }
-
-        $created = 0;
-        $overwritten = 0;
-        $skipped = 0;
-
-        foreach (self::STUBS as $relativePath) {
-            try {
-                $target = $paths->resolveDocumentPath($relativePath);
-                $stubPath = $this->stubPath($relativePath);
-
-                if (! $files->exists($stubPath)) {
-                    throw new DocumentStubNotFoundException(sprintf(
-                        'The manual scaffold stub "%s" could not be found.',
-                        $relativePath,
-                    ));
+            foreach ($languages as $language) {
+                foreach (ManualLanguages::using($language, fn(): array => $this->scaffold($paths, $writer, (string) $language)) as $result) {
+                    $count[$result]++;
                 }
-
-                if (is_dir($target->absolutePath)) {
-                    throw new UnwritableDocumentException(sprintf(
-                        'The target manual path "%s" is a directory.',
-                        $target->absolutePath,
-                    ));
-                }
-
-                if ($files->exists($target->absolutePath) && ! $this->option('force')) {
-                    $this->line(sprintf('<comment>skipped</comment> %s', $target->relativePath));
-                    $skipped++;
-
-                    continue;
-                }
-
-                $wasExistingFile = $files->exists($target->absolutePath);
-                $this->writeFile($files, $target->absolutePath, $files->get($stubPath));
-
-                if ($wasExistingFile) {
-                    $this->line(sprintf('<info>overwritten</info> %s', $target->relativePath));
-                    $overwritten++;
-
-                    continue;
-                }
-
-                $this->line(sprintf('<info>created</info> %s', $target->relativePath));
-                $created++;
-            } catch (ManualException $exception) {
-                $this->line(sprintf('<error>failed</error> %s', $relativePath));
-                $this->error($exception->getMessage());
-
-                return self::FAILURE;
             }
+        } catch (ManualException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
         }
 
         $this->info(sprintf(
-            'Manual scaffold complete: %d created, %d overwritten, %d skipped. Run "php artisan manual:build" next.',
-            $created,
-            $overwritten,
-            $skipped,
+            'Manual scaffold complete: %d created, %d overwritten, %d skipped.',
+            $count['created'],
+            $count['overwritten'],
+            $count['skipped'],
         ));
+        $this->line('Edit the files in ' . (count($languages) > 1 ? $paths->rootPath() : $paths->sourcePath()));
+        $this->line('See them at ' . route('manual.document'));
 
         return self::SUCCESS;
     }
 
-    private function stubPath(string $relativePath): string {
-        return __DIR__ . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+    /**
+     * @return list<'created'|'overwritten'|'skipped'>
+     */
+    private function scaffold(ManualPathResolver $paths, DocumentWriter $writer, string $language): array {
+        $bundle = $this->option('reference') ? 'reference' : 'starter';
+        $translation = $writer->bundledDirectoryExists($bundle . '/' . ManualText::locale()) ? ManualText::locale() : 'en';
+        $directory = $bundle . '/' . $translation;
+        // The reference already has the same names in every language.
+        $names = $bundle === 'starter' ? $this->sharedNames($translation) : [];
+        $results = [];
+
+        foreach ($writer->bundledFiles($directory) as $relativePath) {
+            // Images and files have one folder for every language.
+            $shared = match (true) {
+                str_starts_with($relativePath, '_media/') => $paths->mediaPath() . substr($relativePath, strlen('_media')),
+                str_starts_with($relativePath, '_files/') => $paths->filesPath() . substr($relativePath, strlen('_files')),
+                default => null,
+            };
+            $target = $shared !== null
+                ? $shared
+                : $paths->resolveDocumentPath(strtr($relativePath, $names))->absolutePath;
+            $result = ! $writer->exists($target)
+                ? 'created'
+                : ($this->option('force') ? 'overwritten' : 'skipped');
+
+            if ($result !== 'skipped') {
+                $contents = $writer->stub($directory . '/' . $relativePath);
+                $writer->write($target, $shared !== null ? $contents : strtr($contents, $names));
+            }
+
+            $this->line(sprintf('<%1$s>%2$s</%1$s> %3$s', $result === 'skipped' ? 'comment' : 'info', $result, ltrim(($shared !== null ? '' : $language . '/') . strtr($relativePath, $names), '/')));
+            $results[] = $result;
+        }
+
+        return $results;
     }
 
-    private function writeFile(Filesystem $files, string $path, string $contents): void {
-        if (is_dir($path)) {
-            throw new UnwritableDocumentException(sprintf(
-                'The target manual path "%s" is a directory.',
-                $path,
-            ));
-        }
+    /**
+     * Translations share the file name, so every language uses the names of the first one.
+     *
+     * @return array<string, string>
+     */
+    private function sharedNames(string $starter): array {
+        $first = ManualLanguages::using(ManualLanguages::all()[0] ?? null, ManualText::locale(...));
 
-        try {
-            $files->ensureDirectoryExists(dirname($path));
-        } catch (Throwable $exception) {
-            throw new UnwritableDocumentException(sprintf(
-                'The directory "%s" could not be created.',
-                dirname($path),
-            ), previous: $exception);
-        }
-
-        if (! is_dir(dirname($path)) || ! is_writable(dirname($path))) {
-            throw new UnwritableDocumentException(sprintf(
-                'The directory "%s" is not writable.',
-                dirname($path),
-            ));
-        }
-
-        try {
-            $written = $files->put($path, $contents);
-        } catch (Throwable $exception) {
-            throw new UnwritableDocumentException(sprintf(
-                'The manual document "%s" could not be written.',
-                $path,
-            ), previous: $exception);
-        }
-
-        if ($written === false) {
-            throw new UnwritableDocumentException(sprintf(
-                'The manual document "%s" could not be written.',
-                $path,
-            ));
-        }
+        return isset(self::STARTER_NAMES[$starter])
+            ? array_combine(self::STARTER_NAMES[$starter], self::STARTER_NAMES[$first] ?? self::STARTER_NAMES['en'])
+            : [];
     }
 }

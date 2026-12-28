@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
 use JsonSerializable;
 
@@ -13,6 +13,9 @@ final readonly class BreadcrumbItem implements JsonSerializable {
     ) {
     }
 
+    /**
+     * @return array<string, string|null>
+     */
     public function jsonSerialize(): array {
         return [
             'title' => $this->title,

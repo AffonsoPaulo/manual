@@ -10,39 +10,51 @@
         "manual"
     ],
     "require": {
-        "php": "^8.5",
+        "php": "^8.3",
+        "ext-dom": "*",
+        "ext-fileinfo": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
         "illuminate/cache": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
         "illuminate/filesystem": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
         "illuminate/routing": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
-        "league/commonmark": "^2.7",
+        "league/commonmark": "^2.12",
         "scrivo/highlight.php": "^9.18",
-        "symfony/yaml": "^7.2"
+        "symfony/yaml": "^7.4.23|^8.1.11",
+        "symfony/polyfill-intl-normalizer": "^1.30"
+    },
+    "suggest": {
+        "ext-intl": "Shows the name of any language in the language menu"
     },
     "require-dev": {
+        "larastan/larastan": "^3.0",
         "orchestra/testbench": "^10.0|^11.0",
-        "phpunit/phpunit": "^12.2"
+        "phpunit/phpunit": "^12.2|^13.0"
     },
     "autoload": {
         "psr-4": {
-            "ServeraCloud\\Manual\\": "src/"
+            "AffonsoPaulo\\Manual\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "ServeraCloud\\Manual\\Tests\\": "tests/"
+            "AffonsoPaulo\\Manual\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "ServeraCloud\\Manual\\ManualServiceProvider"
+                "AffonsoPaulo\\Manual\\ManualServiceProvider"
             ]
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
     }
 }

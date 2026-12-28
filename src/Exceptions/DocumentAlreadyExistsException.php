@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Exceptions;
+namespace AffonsoPaulo\Manual\Exceptions;
 
 final class DocumentAlreadyExistsException extends ManualException {
 }

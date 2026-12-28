@@ -4,4 +4,4 @@
 
 # {{ title }}
 
-> Write your documentation here.
+{{ content }}

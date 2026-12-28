@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class MarkdownHelpersTest extends TestCase {
     protected function defineRoutes($router): void {
@@ -50,7 +50,7 @@ MD);
         $this->assertSame('Links', $documents['Links']['title']);
         $this->assertStringContainsString($loginUrl, $documents['Links']['content']);
         $this->assertStringNotContainsString('{{ route(', $documents['Links']['content']);
-        $this->assertContains('Portal ' . $loginUrl, $documents['Links']['headings']);
+        $this->assertContains('Portal ' . $loginUrl, array_column($documents['Links']['sections'], 'title'));
     }
 
     public function test_doc_public_helper_resolves_public_document_path(): void {
@@ -63,7 +63,7 @@ MD);
 
         $this->get('/manual/links')
             ->assertOk()
-            ->assertSee('href="' . route('manual.document', ['path' => 'guide/install']) . '"', false);
+            ->assertSee('<a href="' . route('manual.document', ['path' => 'guide/install']) . '">Doc Público</a>', false);
     }
 
     public function test_helpers_inside_code_and_unknown_helpers_remain_literal(): void {

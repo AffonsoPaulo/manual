@@ -2,81 +2,115 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
 use Closure;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use stdClass;
+use Throwable;
 
-final class ManualCache
-{
+/**
+ * Cache for plain values only: new Laravel applications refuse to unserialize objects.
+ */
+final class ManualCache {
+    /**
+     * Bump whenever the shape of a cached payload changes.
+     */
+    private const string FORMAT = '36';
+
+    /** @var list<string>|null Keys to be remembered together, while there are more to come. */
+    private ?array $pending = null;
+
     public function __construct(
         private readonly CacheFactory $cacheFactory,
         private readonly ConfigRepository $config,
     ) {
     }
 
-    public function remember(string $key, Closure $callback): mixed
-    {
+    /**
+     * A broken cache store never breaks the manual: the value is computed instead.
+     */
+    public function remember(string $key, Closure $callback): mixed {
         $ttl = $this->ttl();
 
-        if ($ttl !== null && $ttl <= 0) {
+        if (! $this->enabled()) {
             return $callback();
         }
 
         try {
-            $store = $this->store();
-            $missing = new stdClass();
-            $value = $store->get($key, $missing);
-
-            if ($value !== $missing) {
-                if (! $this->containsIncompleteClass($value)) {
-                    $this->track($key);
-
-                    return $value;
-                }
-
-                $store->forget($key);
-            }
-
-            $value = $callback();
-
-            if ($ttl === null) {
-                $store->forever($key, $value);
-            } else {
-                $store->put($key, $value, $ttl);
-            }
-
-            $this->track($key);
-
-            return $value;
-        } catch (\Throwable $exception) {
-            logger()->warning('Manual cache store unavailable, bypassing cache.', [
-                'key' => $key,
-                'error' => $exception->getMessage(),
-            ]);
+            $cached = $this->store()->get($key);
+        } catch (Throwable $exception) {
+            $this->logFailure($exception, $key);
 
             return $callback();
         }
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        // Runs outside the try blocks so its own exceptions are not mistaken for cache failures.
+        $value = $callback();
+
+        try {
+            $this->store()->put($key, $value, $ttl);
+            $this->pending === null ? $this->track([$key]) : $this->pending[] = $key;
+        } catch (Throwable $exception) {
+            $this->logFailure($exception, $key);
+        }
+
+        return $value;
     }
 
-    public function key(string $prefix, string ...$parts): string
-    {
-        return 'manual:' . $prefix . ':' . sha1((string) json_encode($parts));
+    /**
+     * Remembers at once the keys that the callback saves. A manual with thousands of pages would rewrite the list as many times.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function together(Closure $callback): mixed {
+        if ($this->pending !== null) {
+            return $callback();
+        }
+
+        $this->pending = [];
+
+        try {
+            return $callback();
+        } finally {
+            $keys = $this->pending;
+            $this->pending = null;
+
+            try {
+                $this->track($keys);
+            } catch (Throwable $exception) {
+                $this->logFailure($exception);
+            }
+        }
+    }
+
+    public function enabled(): bool {
+        $ttl = $this->ttl();
+
+        return $ttl === null || $ttl > 0;
+    }
+
+    public function key(string $prefix, string ...$parts): string {
+        return 'manual:' . $prefix . ':' . sha1((string) json_encode([self::FORMAT, ...$parts], JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**
      * @return list<string>
      */
-    public function trackedKeys(): array
-    {
-        return array_values(array_keys((array) $this->store()->get($this->registryKey(), [])));
+    public function trackedKeys(): array {
+        return array_keys($this->registry());
     }
 
-    public function clear(): int
-    {
+    public function clear(): int {
         try {
             $store = $this->store();
             $keys = $this->trackedKeys();
@@ -88,79 +122,86 @@ final class ManualCache
             $store->forget($this->registryKey());
 
             return count($keys);
-        } catch (\Throwable $exception) {
-            logger()->warning('Manual cache store unavailable, clear skipped.', [
-                'error' => $exception->getMessage(),
-            ]);
+        } catch (Throwable $exception) {
+            $this->logFailure($exception);
 
             return 0;
         }
     }
 
-    private function store(): CacheRepository
-    {
+    private function store(): CacheRepository {
         $store = $this->config->get('manual.cache_store');
 
-        return $store === null || $store === ''
-            ? $this->cacheFactory->store()
-            : $this->cacheFactory->store((string) $store);
+        return $this->cacheFactory->store($store === null || $store === '' ? null : (string) $store);
     }
 
-    private function ttl(): ?int
-    {
+    private function ttl(): ?int {
         $ttl = $this->config->get('manual.cache_ttl', 3600);
 
         return $ttl === null ? null : (int) $ttl;
     }
 
-    private function track(string $key): void
-    {
-        $store = $this->store();
-        $registryKey = $this->registryKey();
-        $keys = (array) $store->get($registryKey, []);
-        $keys[$key] = true;
-        $store->forever($registryKey, $keys);
+    /**
+     * Remembers the keys for "manual:clear", dropping the ones that already expired.
+     *
+     * @param  list<string>  $keys
+     */
+    private function track(array $keys): void {
+        if ($keys === []) {
+            return;
+        }
+
+        $this->exclusively(function () use ($keys): void {
+            $now = time();
+            $ttl = $this->ttl();
+            $registry = array_filter(
+                $this->registry(),
+                fn(int|bool $expiresAt): bool => is_bool($expiresAt) || $expiresAt > $now,
+            );
+
+            $this->store()->forever($this->registryKey(), [...$registry, ...array_fill_keys($keys, $ttl === null ? true : $now + $ttl)]);
+        });
     }
 
-    private function containsIncompleteClass(mixed $value, array &$seen = []): bool
-    {
-        if ($value instanceof \__PHP_Incomplete_Class) {
-            return true;
+    /**
+     * Two requests at the same time would each write a list without the key of the other.
+     */
+    private function exclusively(Closure $callback): void {
+        $store = $this->store()->getStore();
+        $lock = null;
+
+        try {
+            $lock = $store instanceof LockProvider ? $store->lock($this->registryKey() . ':lock', 5) : null;
+            $lock?->block(2);
+        } catch (Throwable) {
+            $lock = null; // Better a list that may miss a key than a page that fails.
         }
 
-        if (is_array($value)) {
-            foreach ($value as $item) {
-                if ($this->containsIncompleteClass($item, $seen)) {
-                    return true;
-                }
-            }
-
-            return false;
+        try {
+            $callback();
+        } finally {
+            $lock?->release();
         }
-
-        if (! is_object($value)) {
-            return false;
-        }
-
-        $objectId = spl_object_id($value);
-
-        if (isset($seen[$objectId])) {
-            return false;
-        }
-
-        $seen[$objectId] = true;
-
-        foreach ((array) $value as $property) {
-            if ($this->containsIncompleteClass($property, $seen)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
-    private function registryKey(): string
-    {
-        return 'manual:registry:' . sha1(base_path());
+    /**
+     * @return array<string, int|true>  Expiration timestamps, or true for keys that never expire.
+     */
+    private function registry(): array {
+        return (array) $this->store()->get($this->registryKey(), []);
+    }
+
+    /**
+     * The same for every release of an application, even when each one has its own folder.
+     */
+    private function registryKey(): string {
+        return 'manual:registry:' . sha1((string) $this->config->get('app.key'));
+    }
+
+    private function logFailure(Throwable $exception, ?string $key = null): void {
+        logger()->warning('Manual cache store unavailable, bypassing cache.', [
+            'key' => $key,
+            'error' => $exception->getMessage(),
+        ]);
     }
 }

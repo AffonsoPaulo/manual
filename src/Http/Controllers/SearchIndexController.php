@@ -2,33 +2,25 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Services\ManualRepository;
 
 final class SearchIndexController extends Controller {
-    public function __invoke(ManualRepository $manual): JsonResponse {
+    public function __invoke(Request $request, ManualRepository $manual): JsonResponse {
         abort_unless((bool) config('manual.search.enabled', true), 404);
 
-        try {
-            return response()->json($manual->searchIndex());
-        } catch (ManualException $exception) {
-            report($exception);
+        $index = $manual->searchIndex();
+        $response = response()->json($index);
+        // The index can be large: browsers only download it again when a document changes.
+        $response->setPrivate()->setEtag(sha1((string) json_encode($index['documents'])));
+        // Asked again each time: what the reader can open may have changed.
+        $response->headers->addCacheControlDirective('no-cache');
+        $response->isNotModified($request);
 
-            return response()->json([
-                'message' => $this->publicErrorMessage($exception),
-            ], 500);
-        }
-    }
-
-    private function publicErrorMessage(ManualException $exception): string {
-        if ((bool) config('app.debug', false)) {
-            return $exception->getMessage();
-        }
-
-        return 'O indice de busca do manual nao pode ser carregado agora.';
+        return $response;
     }
 }

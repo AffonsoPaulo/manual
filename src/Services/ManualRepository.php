@@ -2,18 +2,36 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Data\BreadcrumbItem;
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\DocumentError;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Data\NavigationNode;
+use AffonsoPaulo\Manual\Data\RenderedManualPage;
+use AffonsoPaulo\Manual\Exceptions\DocumentNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Services\Checks\PageChecker;
+use AffonsoPaulo\Manual\Services\Checks\ReferenceChecker;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\Files\SharedFolders;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
+use AffonsoPaulo\Manual\Services\Rendering\PageCards;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\SectionColor;
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use Illuminate\Support\Str;
+use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
-use ServeraCloud\Manual\Data\BreadcrumbItem;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Data\NavigationNode;
-use ServeraCloud\Manual\Data\RenderedManualPage;
-use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
+use Normalizer;
+use Throwable;
 
 final class ManualRepository {
     public function __construct(
@@ -21,87 +39,197 @@ final class ManualRepository {
         private readonly MarkdownRenderer $renderer,
         private readonly ManualCache $cache,
         private readonly SearchIndexer $searchIndexer,
-        private readonly MarkdownHelperResolver $markdownHelperResolver,
+        private readonly PortableUrls $portableUrls,
+        private readonly PageChecker $checker,
+        private readonly ReferenceChecker $references,
+        private readonly PageCards $cards,
+        private readonly MediaLocator $media,
+        private readonly FileLocator $files,
+        private readonly SharedFolders $folders,
+        private readonly PageAccess $access,
         private readonly ConfigRepository $config,
     ) {
     }
 
     public function page(string $routePath): RenderedManualPage {
-        $manifest = $this->scanner->scan();
+        $portable = $this->portableForReader();
+        $manifest = $this->scanner->localize($portable);
         $normalizedRoute = trim($routePath, '/');
+        $normalizedRoute = Normalizer::normalize($normalizedRoute) ?: $normalizedRoute;
         $document = $manifest->documentForRoute($normalizedRoute);
+        $portableDocument = $portable->documentForRoute($normalizedRoute);
 
-        if ($document === null) {
-            throw new DocumentNotFoundException(sprintf(
+        if ($document === null || $portableDocument === null) {
+            throw $manifest->errorForRoute($normalizedRoute)?->toException() ?? new DocumentNotFoundException(sprintf(
                 'Manual document not found for route "%s".',
                 $normalizedRoute === '' ? '/' : $normalizedRoute,
             ));
         }
 
-        $payload = $this->cache->remember(
-            $this->cache->key(
-                'page',
-                $this->cacheContext(),
-                $manifest->signature,
-                $document->relativePath,
-                (string) $document->fileMtime,
-            ),
-            fn(): array => [
-                'html' => $this->renderer->render($document, $manifest, fn(string $path): string => $this->documentUrl($path), $this->imageUrlGenerator()),
-            ],
-        );
+        $debug = (bool) $this->config->get('app.debug', false);
+        $html = $this->portableUrls->expand($this->portableHtml($portableDocument, $portable));
+        $navigation = $this->navigation($manifest, $document);
+        $children = $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::media(...)) : [];
+        $warnings = $debug ? $this->checker->warnings($portableDocument, $portable) : [];
 
         return new RenderedManualPage(
             document: $document,
-            html: $payload['html'],
-            navigation: $this->navigation($manifest, $document),
+            html: $html,
+            navigation: $navigation,
             breadcrumbs: $this->breadcrumbs($manifest, $document),
             previous: $this->linkPayload($manifest->previousVisibleDocument($document)),
             next: $this->linkPayload($manifest->nextVisibleDocument($document)),
             siteTitle: (string) $this->config->get('manual.site_title', 'Documentation'),
             searchEndpoint: $this->searchEndpointUrl(),
+            children: $children,
+            editUrl: $this->editUrl($document),
+            problems: $this->problems($manifest),
+            warnings: $warnings,
+            version: $this->version([$html, $navigation, $children, $manifest->errors, $warnings, $document->frontMatter]),
+            actions: $this->pageActions($document),
+            sectionColor: SectionColor::cssClass($this->cards->color($manifest, $document->directorySegments)),
+            sectionColors: $this->sectionColors($manifest),
+            middleware: $manifest->middlewareOf($document->relativePath),
         );
     }
 
-    public function searchIndex(): array {
-        return $this->searchIndexForManifest($this->scanner->scan());
+    /**
+     * The manual as the reader of this request sees it: without what the middleware does not let them open.
+     */
+    private function portableForReader(): ManualManifest {
+        $manifest = $this->scanner->scanPortable();
+
+        return $manifest->without($this->access->denied($manifest));
     }
 
     /**
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int}
+     * Whether the page exists in the current language, even if it is invalid.
+     */
+    public function has(string $routePath): bool {
+        $manifest = $this->scanner->scanPortable();
+
+        return $manifest->documentForRoute($routePath) !== null || $manifest->errorForRoute($routePath) !== null;
+    }
+
+    /**
+     * What the screens without a document need.
+     *
+     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, warnings: list<string>, version: string, sectionColors: string}
+     */
+    public function layout(): array {
+        $manifest = $this->scanner->localize($this->portableForReader());
+
+        return [
+            'siteTitle' => (string) $this->config->get('manual.site_title', 'Documentation'),
+            'navigation' => $this->navigation($manifest, null),
+            'searchEndpoint' => $manifest->visibleDocuments === [] ? null : $this->searchEndpointUrl(),
+            'problems' => $this->problems($manifest),
+            'warnings' => [],
+            'version' => $this->version([$manifest->visibleDocuments, $manifest->errors]),
+            'sectionColors' => $this->sectionColors($manifest),
+        ];
+    }
+
+    /**
+     * Where to send visitors of a manual without a root index.md. When there is nothing they can open, it is the first
+     * page of all, whose middleware tells them what to do.
+     *
+     * @return array{url: string, middleware: list<string>|false}|null
+     */
+    public function firstPage(): ?array {
+        $manifest = $this->portableForReader();
+        $document = $manifest->visibleDocuments[0] ?? $manifest->without([])->visibleDocuments[0] ?? null;
+
+        return $document === null ? null : [
+            'url' => ManualUrl::document($document->routePath),
+            'middleware' => isset($manifest->denied[$document->relativePath]) ? $manifest->middlewareOf($document->relativePath) : [],
+        ];
+    }
+
+    /**
+     * Where a page that changed its address is now, or the section of an address that ends in "index".
+     *
+     * @return array{url: string, middleware: list<string>|false}|null
+     */
+    public function movedPage(string $routePath): ?array {
+        $manifest = $this->scanner->scanPortable();
+        $routePath = Normalizer::normalize($routePath) ?: $routePath;
+        $document = $manifest->documentMovedFrom($routePath)
+            // The name of the file in the place of the address of its folder.
+            ?? (preg_match('~^(?:(.+)/)?index$~D', $routePath, $matches) ? $manifest->documentForRoute($matches[1] ?? '') : null);
+
+        return $document === null ? null : ['url' => ManualUrl::document($document->routePath), 'middleware' => $manifest->middlewareOf($document->relativePath)];
+    }
+
+    /**
+     * Built on demand: everything it needs is already in the cached manifest.
+     *
+     * @return array{generated_at: string, documents: list<array<string, mixed>>}
+     */
+    public function searchIndex(): array {
+        return $this->searchIndexer->build($this->scanner->localize($this->portableForReader()), ManualUrl::document(...));
+    }
+
+    /**
+     * Validates every document of the current language and warms the cache.
+     *
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>, used: array<string, array{media: list<string>, files: list<string>, middleware: list<string>|false}>}
      */
     public function build(): array {
-        $manifest = $this->scanner->scan();
-        $cachedPages = 0;
+        return $this->cache->together(fn(): array => $this->folders->readOnce($this->validate(...)));
+    }
+
+    /**
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>, used: array<string, array{media: list<string>, files: list<string>, middleware: list<string>|false}>}
+     */
+    private function validate(): array {
+        $this->scanner->waitForSavedFiles();
+        $manifest = $this->scanner->scanPortable();
+        $limited = array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $document): bool => $manifest->middlewareOf($document->relativePath) !== []);
+        // What a visitor who did not sign in sees: menus, links and cards without these pages.
+        $public = $manifest->without(array_fill_keys(array_column($limited, 'relativePath'), true));
+        $warnings = [];
+        $restricted = [];
+        $used = [];
+        $errors = $manifest->errors;
+        $mediaEnabled = (bool) $this->config->get('manual.media.enabled', true);
 
         foreach ($manifest->documents as $document) {
-            $this->cache->remember(
-                $this->cache->key(
-                    'page',
-                    $this->cacheContext(),
-                    $manifest->signature,
-                    $document->relativePath,
-                    (string) $document->fileMtime,
-                ),
-                fn(): array => [
-                    'html' => $this->renderer->render($document, $manifest, fn(string $path): string => $this->documentUrl($path)),
-                ],
-            );
+            try {
+                $this->portableHtml($document, $manifest);
 
-            $cachedPages++;
+                if ($public !== $manifest && ! isset($public->denied[$document->relativePath])) {
+                    $this->portableHtml($document, $public);
+                }
+
+                $warnings[$document->relativePath] = [...$this->checker->warnings($document, $manifest), ...$this->checker->unfinished($document)];
+                $used[$document->relativePath] = [...$this->references->usedFiles($document), 'middleware' => $manifest->middlewareOf($document->relativePath)];
+            } catch (Throwable $exception) {
+                // Such as the view of a block of the application. The other pages still have to be checked.
+                report($exception);
+                $errors[] = new DocumentError($document->relativePath, $document->routePath, ManualException::class, sprintf('"%s" cannot be shown: %s', $document->relativePath, $exception->getMessage()));
+            }
+
+            if (($middleware = $manifest->middlewareOf($document->relativePath)) !== []) {
+                $names = $middleware === false ? '' : implode(', ', $middleware);
+                $restricted[$names] = ($restricted[$names] ?? 0) + 1;
+            }
         }
 
-        $searchDocuments = 0;
-
-        if ((bool) $this->config->get('manual.search.enabled', true)) {
-            $searchDocuments = count($this->searchIndexForManifest($manifest)['documents']);
-        }
+        $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
 
         return [
             'documents' => count($manifest->documents),
             'visible_documents' => count($manifest->visibleDocuments),
-            'cached_pages' => $cachedPages,
-            'search_documents' => $searchDocuments,
+            'cached_pages' => $this->cache->enabled() ? count($manifest->documents) : 0,
+            'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
+            'drafts' => array_column(array_filter($manifest->documents, fn(DocumentDescriptor $document): bool => $document->draft), 'relativePath'),
+            'warnings' => array_filter($warnings),
+            'restricted' => $restricted,
+            'orphan_media' => $mediaEnabled ? $this->media->orphanDarkVersions() : [],
+            'errors' => $errors,
+            'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
+            'used' => $used,
         ];
     }
 
@@ -112,71 +240,61 @@ final class ManualRepository {
     /**
      * @return list<array<string, mixed>>
      */
-    private function navigation(ManualManifest $manifest, DocumentDescriptor $current): array {
-        $items = [];
-        $root = $manifest->navigationRoot;
+    private function navigation(ManualManifest $manifest, ?DocumentDescriptor $current): array {
+        $home = $manifest->navigationRoot->visibleIndex();
 
-        if ($root->indexDocument !== null && ! $root->indexDocument->hidden) {
-            $items[] = $this->documentNavigationItem($root->indexDocument, $current);
-        }
-
-        return [...$items, ...$this->sectionChildren($root, $current)];
+        return [
+            ...($home === null ? [] : [[...$item = $this->documentNavigationItem($home, $current), 'label' => ManualText::get('home_title'), 'icon' => $item['icon'] ?? 'house']]),
+            ...$this->sectionChildren($manifest->navigationRoot, $current),
+        ];
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    private function sectionChildren(NavigationNode $node, DocumentDescriptor $current): array {
-        $items = [];
-
-        foreach ($this->orderedEntries($node) as $entry) {
-            if ($entry['type'] === 'document') {
-                $items[] = $this->documentNavigationItem($entry['document'], $current);
-
-                continue;
+    private function sectionChildren(NavigationNode $node, ?DocumentDescriptor $current): array {
+        return array_map(function (DocumentDescriptor|NavigationNode $entry) use ($current): array {
+            if ($entry instanceof DocumentDescriptor) {
+                return $this->documentNavigationItem($entry, $current);
             }
 
-            $children = $this->sectionChildren($entry['node'], $current);
-            $expanded = $this->nodeContains($entry['node'], $current);
+            $children = $this->sectionChildren($entry, $current);
+            $expanded = $current !== null && str_starts_with($current->sourceDirectoryPath() . '/', $entry->path . '/');
+            $index = $entry->visibleIndex();
 
-            if ($entry['node']->indexDocument !== null && ! $entry['node']->indexDocument->hidden) {
-                $items[] = $this->documentNavigationItem(
-                    $entry['node']->indexDocument,
-                    $current,
-                    $children,
-                    $expanded,
-                );
+            $identity = ['icon' => $entry->icon(), 'color' => (bool) $this->config->get('manual.section_colors', true) ? SectionColor::cssClass($entry->color()) : ''];
 
-                continue;
-            }
-
-            $items[] = [
-                'label' => Str::headline($entry['node']->name),
-                'url' => null,
-                'active' => false,
-                'expanded' => $expanded,
-                'children' => $children,
-            ];
-        }
-
-        return $items;
+            return $index !== null
+                ? [...$this->documentNavigationItem($index, $current, $children, $expanded), ...$identity]
+                : [
+                    'label' => $entry->label(),
+                    'url' => null,
+                    'active' => false,
+                    'expanded' => $expanded,
+                    'children' => $children,
+                    ...$identity,
+                ];
+        }, $node->entries());
     }
 
     /**
+     * @param  list<array<string, mixed>>  $children
      * @return array<string, mixed>
      */
     private function documentNavigationItem(
         DocumentDescriptor $document,
-        DocumentDescriptor $current,
+        ?DocumentDescriptor $current,
         array $children = [],
         bool $expanded = false,
     ): array {
         return [
             'label' => $document->title,
-            'url' => $this->documentUrl($document->routePath),
-            'active' => $document->relativePath === $current->relativePath,
+            'url' => ManualUrl::document($document->routePath),
+            'active' => $document->relativePath === $current?->relativePath,
             'expanded' => $expanded,
             'children' => $children,
+            'icon' => $document->directorySegments === [] ? $document->frontMatter['icon'] ?? null : null,
+            'color' => '',
         ];
     }
 
@@ -189,11 +307,11 @@ final class ManualRepository {
 
         if ($rootIndex !== null) {
             if ($document->relativePath === $rootIndex->relativePath) {
-                return [new BreadcrumbItem($rootIndex->title, $this->documentUrl($rootIndex->routePath))];
+                return [new BreadcrumbItem($rootIndex->title, ManualUrl::document($rootIndex->routePath))];
             }
 
             if (! $rootIndex->hidden) {
-                $breadcrumbs[] = new BreadcrumbItem($rootIndex->title, $this->documentUrl($rootIndex->routePath));
+                $breadcrumbs[] = new BreadcrumbItem($rootIndex->title, ManualUrl::document($rootIndex->routePath));
             }
         }
 
@@ -206,15 +324,15 @@ final class ManualRepository {
             $indexDocument = $manifest->directoryIndexDocuments[$directoryPath] ?? null;
 
             if ($indexDocument !== null && ! $indexDocument->hidden) {
-                $breadcrumbs[] = new BreadcrumbItem($indexDocument->title, $this->documentUrl($indexDocument->routePath));
+                $breadcrumbs[] = new BreadcrumbItem($indexDocument->title, ManualUrl::document($indexDocument->routePath));
 
                 continue;
             }
 
-            $breadcrumbs[] = new BreadcrumbItem(Str::headline($segment), null);
+            $breadcrumbs[] = new BreadcrumbItem(FileLabel::of($segment), null);
         }
 
-        $breadcrumbs[] = new BreadcrumbItem($document->title, $this->documentUrl($document->routePath));
+        $breadcrumbs[] = new BreadcrumbItem($document->title, ManualUrl::document($document->routePath));
 
         return $breadcrumbs;
     }
@@ -229,165 +347,97 @@ final class ManualRepository {
 
         return [
             'title' => $document->title,
-            'url' => $this->documentUrl($document->routePath),
+            'url' => ManualUrl::document($document->routePath),
         ];
     }
 
-    private function nodeContains(NavigationNode $node, DocumentDescriptor $current): bool {
-        if ($node->indexDocument?->relativePath === $current->relativePath) {
-            return true;
-        }
-
-        foreach ($node->documents as $document) {
-            if ($document->relativePath === $current->relativePath) {
-                return true;
-            }
-        }
-
-        foreach ($node->children as $child) {
-            if ($this->nodeContains($child, $current)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function nodeHasVisibleContent(NavigationNode $node): bool {
-        if ($node->indexDocument !== null && ! $node->indexDocument->hidden) {
-            return true;
-        }
-
-        foreach ($node->documents as $document) {
-            if (! $document->hidden) {
-                return true;
-            }
-        }
-
-        foreach ($node->children as $child) {
-            if ($this->nodeHasVisibleContent($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
-     * @return list<array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}>
+     * Rendered with portable URLs and shared by every host.
      */
-    private function orderedEntries(NavigationNode $node): array {
-        $entries = [];
-
-        foreach ($node->documents as $document) {
-            if ($document->hidden) {
-                continue;
-            }
-
-            $entries[] = [
-                'type' => 'document',
-                'document' => $document,
-            ];
-        }
-
-        foreach ($node->children as $child) {
-            if (! $this->nodeHasVisibleContent($child)) {
-                continue;
-            }
-
-            $entries[] = [
-                'type' => 'node',
-                'node' => $child,
-            ];
-        }
-
-        usort($entries, fn(array $left, array $right): int => $this->compareEntries($left, $right));
-
-        return $entries;
-    }
-
-    private function imageUrlGenerator(): ?Closure {
-        if (! (bool) $this->config->get('manual.images.enabled', true)) {
-            return null;
-        }
-
-        if (! Route::has('manual.image')) {
-            return null;
-        }
-
-        $imagesPathSegment = trim((string) $this->config->get('manual.images.path', '_images'), '/\\');
-
-        return function(string $path) use ($imagesPathSegment): string {
-            foreach (['@image/', '@images/'] as $alias) {
-                if (str_starts_with($path, $alias)) {
-                    $remainder = ltrim(substr($path, strlen($alias)), '/');
-                    $path = $remainder !== '' ? $imagesPathSegment . '/' . $remainder : $imagesPathSegment;
-                    break;
-                }
-            }
-            return route('manual.image', ['path' => $path]);
-        };
-    }
-
-    private function documentUrl(string $routePath): string {
-        return route('manual.document', [
-            'path' => $routePath === '' ? null : $routePath,
-        ]);
-    }
-
-    private function searchIndexForManifest(ManualManifest $manifest): array {
-        return $this->cache->remember(
-            $this->cache->key('search', $this->cacheContext(), $manifest->signature),
-            fn(): array => $this->searchIndexer->build($manifest, fn(string $path): string => $this->documentUrl($path)),
+    private function portableHtml(DocumentDescriptor $document, ManualManifest $manifest): string {
+        $key = $this->cache->key(
+            'page',
+            $manifest->signature,
+            $document->relativePath,
+            (string) (int) $this->config->get('manual.media.enabled', true),
+            (string) $this->config->get('manual.media.path', '_media'),
+            $this->media->signature(),
+            $this->files->signature(),
+            (string) json_encode($this->config->get('manual.files'), JSON_PARTIAL_OUTPUT_ON_ERROR),
+            (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
+            // Cards and links do not tell what the reader cannot open.
+            implode("\n", array_keys($manifest->denied)),
+            ...ManualText::inContent(),
         );
+
+        return $this->cache->remember($key, function () use ($document, $manifest): string {
+            $urls = $this->portableUrls->generator();
+
+            return $this->renderer->render(
+                $document,
+                $manifest,
+                fn(string $path): string => ManualUrl::document($path, $urls),
+                $this->fileUrlGenerator('media', 'manual.media', ManualUrl::media(...), $urls),
+                $this->fileUrlGenerator('files', 'manual.file', ManualUrl::download(...), $urls),
+            );
+        });
     }
 
     /**
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $left
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $right
+     * @param  Closure(string, UrlGenerator): string  $url
+     * @return (Closure(string): string)|null
      */
-    private function compareEntries(array $left, array $right): int {
-        [$leftOrder, $leftLabel] = $this->entrySortMetadata($left);
-        [$rightOrder, $rightLabel] = $this->entrySortMetadata($right);
-
-        $leftWeight = $leftOrder ?? PHP_INT_MAX;
-        $rightWeight = $rightOrder ?? PHP_INT_MAX;
-
-        if ($leftWeight !== $rightWeight) {
-            return $leftWeight <=> $rightWeight;
-        }
-
-        return strcasecmp($leftLabel, $rightLabel);
+    private function fileUrlGenerator(string $settings, string $route, Closure $url, UrlGenerator $urls): ?Closure {
+        return (bool) $this->config->get('manual.' . $settings . '.enabled', true) && Route::has($route)
+            ? fn(string $path): string => $url($path, $urls)
+            : null;
     }
 
     /**
-     * @param  array{type: 'document', document: DocumentDescriptor}|array{type: 'node', node: NavigationNode}  $entry
-     * @return array{0: int|null, 1: string}
+     * @return list<DocumentError>
      */
-    private function entrySortMetadata(array $entry): array {
-        if ($entry['type'] === 'document') {
-            return [$entry['document']->order, $entry['document']->title];
-        }
-
-        $indexDocument = $entry['node']->indexDocument;
-
-        return [
-            $indexDocument?->order,
-            $indexDocument !== null && ! $indexDocument->hidden
-                ? $indexDocument->title
-                : Str::headline($entry['node']->name),
-        ];
+    private function problems(ManualManifest $manifest): array {
+        return (bool) $this->config->get('app.debug', false) ? $manifest->errors : [];
     }
 
-    private function cacheContext(): string {
-        return sha1(implode('|', [
-            (string) $this->config->get('manual.route_prefix', 'manual'),
-            (string) $this->config->get('manual.search.endpoint', '_manual/search.json'),
-            (string) ((int) $this->config->get('manual.search.enabled', true)),
-            (string) ((int) $this->config->get('manual.images.enabled', true)),
-            (string) $this->config->get('manual.images.path', '_images'),
-            $this->markdownHelperResolver->cacheFingerprint(),
-        ]));
+    /**
+     * Tells a page that is open in the browser that it changed. Only while app.debug is on.
+     *
+     * @param  list<mixed>  $contents
+     */
+    private function version(array $contents): string {
+        return (bool) $this->config->get('app.debug', false) ? hash('xxh128', (string) json_encode($contents, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) : '';
+    }
+
+    /**
+     * The buttons of a page, in the order written. Editing needs an address.
+     *
+     * @return list<string>
+     */
+    private function pageActions(DocumentDescriptor $document): array {
+        $actions = (array) ($document->frontMatter['page_actions'] ?? $this->config->get('manual.page_actions', FrontMatterParser::PAGE_ACTIONS));
+        $available = $this->editUrl($document) === null ? array_diff(FrontMatterParser::PAGE_ACTIONS, ['edit']) : FrontMatterParser::PAGE_ACTIONS;
+
+        return array_values(array_unique(array_filter($actions, fn(mixed $action): bool => in_array($action, $available, strict: true))));
+    }
+
+    /**
+     * The rules behind the classes of the sections, for the head of the page.
+     */
+    private function sectionColors(ManualManifest $manifest): string {
+        return (bool) $this->config->get('manual.section_colors', true) ? SectionColor::css($manifest->navigationRoot->colors($manifest->denied)) : '';
+    }
+
+    private function editUrl(DocumentDescriptor $document): ?string {
+        $pattern = (string) $this->config->get('manual.edit_url', '');
+
+        $path = ltrim(ManualLanguages::current() . '/' . $document->relativePath, '/');
+
+        return $pattern === '' ? null : str_replace(
+            '{path}',
+            implode('/', array_map(rawurlencode(...), explode('/', $path))),
+            $pattern,
+        );
     }
 
     private function searchEndpointUrl(): ?string {
@@ -403,6 +453,6 @@ final class ManualRepository {
             return null;
         }
 
-        return route('manual.search');
+        return ManualUrl::withLanguage(route('manual.search'));
     }
 }

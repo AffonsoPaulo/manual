@@ -1,90 +1,18 @@
 /*
- * affonsopaulo/manual — publishable compiled stylesheet
- * Host applications may override these rules after publishing this file.
+ * affonsopaulo/manual — syntax highlighting for highlight.php (hljs).
  *
- * Syntax highlighting theme for highlight.php (hljs) — Atom One Dark inspired,
- * warm-adjusted to complement the package's charcoal code background (#111827).
+ * The colors are the "code-…" tokens of layout.css, one value for each theme.
  */
+.hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-formula, .hljs-literal, .hljs-type, .hljs-built_in,
+.hljs-tag, .hljs-name, .hljs-section, .hljs-deletion { color: var(--code-keyword); }
 
-/* ── Base ──────────────────────────────────────────────────────────────────── */
-.hljs {
-    color: #abb2bf;
-    background: transparent;
-}
+.hljs-string, .hljs-code, .hljs-symbol, .hljs-regexp, .hljs-addition { color: var(--code-string); }
 
-/* ── Comments & quotes ─────────────────────────────────────────────────────── */
-.hljs-comment,
-.hljs-quote {
-    color: #5c6370;
-    font-style: italic;
-}
+.hljs-number, .hljs-attribute, .hljs-bullet, .hljs-meta, .hljs-variable, .hljs-template-variable { color: var(--code-number); }
 
-/* ── Keywords & tags ───────────────────────────────────────────────────────── */
-.hljs-keyword,
-.hljs-selector-tag,
-.hljs-addition,
-.hljs-doctag,
-.hljs-formula {
-    color: #c678dd;
-}
+.hljs-title, .hljs-attr, .hljs-link, .hljs-selector-class, .hljs-selector-id, .hljs-selector-attr, .hljs-selector-pseudo { color: var(--code-name); }
 
-/* ── HTML tags, deleted, section headings ──────────────────────────────────── */
-.hljs-tag,
-.hljs-section,
-.hljs-name,
-.hljs-deletion,
-.hljs-subst {
-    color: #e06c75;
-}
+.hljs-comment, .hljs-quote { color: var(--code-comment); }
 
-/* ── Constants & built-ins ─────────────────────────────────────────────────── */
-.hljs-literal,
-.hljs-type {
-    color: #56b6c2;
-}
-
-/* ── Strings, regexps, additions ───────────────────────────────────────────── */
-.hljs-string,
-.hljs-regexp,
-.hljs-attribute,
-.hljs-meta .hljs-string {
-    color: #98c379;
-}
-
-/* ── Numbers, variables, template variables ────────────────────────────────── */
-.hljs-number,
-.hljs-variable,
-.hljs-template-variable,
-.hljs-attr,
-.hljs-selector-attr,
-.hljs-selector-class,
-.hljs-selector-pseudo {
-    color: #d19a66;
-}
-
-/* ── Functions, titles, links ──────────────────────────────────────────────── */
-.hljs-title,
-.hljs-symbol,
-.hljs-bullet,
-.hljs-link,
-.hljs-meta,
-.hljs-selector-id {
-    color: #61aeee;
-}
-
-/* ── Class names, built-ins ────────────────────────────────────────────────── */
-.hljs-built_in,
-.hljs-title.class_,
-.hljs-class .hljs-title {
-    color: #e6c07b;
-}
-
-/* ── Params ────────────────────────────────────────────────────────────────── */
-.hljs-params {
-    color: #abb2bf;
-}
-
-/* ── Emphasis & strong ─────────────────────────────────────────────────────── */
 .hljs-emphasis { font-style: italic; }
-.hljs-strong   { font-weight: 700; }
-.hljs-link     { text-decoration: underline; }
+.hljs-strong   { font-weight: 600; }

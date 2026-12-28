@@ -4,557 +4,170 @@
 [![PHP Version](https://img.shields.io/packagist/php-v/affonsopaulo/manual)](https://packagist.org/packages/affonsopaulo/manual)
 [![License](https://img.shields.io/packagist/l/affonsopaulo/manual)](https://packagist.org/packages/affonsopaulo/manual)
 
-A Laravel package that turns a directory of Markdown files into a fully-rendered, searchable documentation site — no build step, no Node.js, no database. Drop in your `.md` files, run one Artisan command, and your docs are live.
+Turn a folder of Markdown files into a documentation site inside your Laravel app. No build step, no Node.js, no database.
 
----
+![A manual made with the package, with the menu on the left and a card for each section](src/Console/stubs/reference/en/_media/home-page.webp)
 
-## Table of Contents
-
-- [Introduction](#introduction)
-- [Installation](#installation)
-- [Your First Documentation Page](#your-first-documentation-page)
-- [Directory Structure](#directory-structure)
-- [Front Matter](#front-matter)
-- [Routing](#routing)
-- [Navigation](#navigation)
-- [Images](#images)
-- [Linking Between Pages](#linking-between-pages)
-- [Dynamic Helpers](#dynamic-helpers)
-- [Search](#search)
-- [Caching](#caching)
-- [Artisan Commands](#artisan-commands)
-- [Configuration Reference](#configuration-reference)
-- [Customization](#customization)
-
----
-
-## Introduction
-
-Manual scans a directory tree of Markdown files and serves them as a styled documentation site — similar to GitBook or Mintlify, but self-hosted inside your Laravel application. Every URL, navigation item, breadcrumb, previous/next link, and search entry is derived automatically from the file system and optional YAML front matter you add to each file.
-
----
+- **Folders become the menu.** URLs, navigation and previous and next links all come from your files.
+- **Save and see.** Come back to the browser and the page is up to date, with a warning about any broken link or misspelled block. The cache looks after itself.
+- **Everything readers expect.** Search that forgives typos, light and dark themes, a table of contents, highlighted code with tabs, zoomable images, mobile and print.
+- **More than text.** Home pages, cards, buttons, callouts, tabs, videos and collapsible answers, written in a Markdown-like syntax. You can create your own blocks too.
+- **Access rules.** Use the middleware you already have on the whole manual, on a section, on a single page or on a file.
+- **Multiple languages.** The interface follows your app, and pages can be translated at your own pace.
+- **Made to be customized.** Change colors, fonts, layout and icons in the configuration file, or replace any view.
 
 ## Installation
 
-Install the package via Composer:
+You need PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
 
 ```bash
 composer require affonsopaulo/manual
-```
-
-The package auto-discovers and registers its service provider. You do not need to add anything to `config/app.php`.
-
-Publish the configuration file when you need to override any default, and publish the compiled assets so browsers can load them:
-
-```bash
-php artisan vendor:publish --tag=manual-config
-php artisan vendor:publish --tag=manual-assets
-```
-
----
-
-## Your First Documentation Page
-
-The fastest way to get started is to scaffold the default documentation structure:
-
-```bash
 php artisan manual:init
 ```
 
-You will see output like:
+Open `/manual`, and you're done. The package serves its own styles, scripts and fonts.
 
-```
-created _images/
-created index.md
-created getting-started/index.md
-created getting-started/installation.md
-...
-Manual scaffold complete: 14 created, 0 overwritten, 0 skipped. Run "php artisan manual:build" next.
-```
+> [!IMPORTANT]
+> **The manual is public by default.** To change that, [set up access control](src/Console/stubs/reference/en/connect/access.md).
 
-Now warm the cache and build the search index:
+## Write a page
 
 ```bash
-php artisan manual:build
+php artisan manual:make "invoices/Issue an invoice"
 ```
 
-Visit `/manual` in your browser — your documentation site is live.
+This creates `docs/manual/invoices/issue-an-invoice.md`. You can also create the file yourself:
 
-### Creating a single page
-
-To add a page without the full scaffold, use `manual:make` with the path relative to `source_path`:
-
-```bash
-php artisan manual:make guides/authentication --title="Authentication Guide" --order=3
-```
-
-This creates `docs/manual/guides/authentication.md` with a front matter block and an `# Authentication Guide` heading. See [Artisan Commands](#artisan-commands) for all available options.
-
+```md
+---
+description: From the order to the invoice in your customer's inbox.
 ---
 
-## Directory Structure
+# Issue an invoice
 
-The package derives every URL, breadcrumb, and navigation entry directly from the file and directory layout inside `source_path` (default: `docs/manual`). No routing configuration is required.
+Open your [orders]({{ route('orders.index') }}) and select **Issue invoice**.
+
+![The Issue invoice button](@media/issue-button.png "At the top of the order")
+
+[!WARNING]
+You can't edit an invoice after it's issued. [Cancel it](cancel-an-invoice.md) and issue a new one.
+[/WARNING]
+```
+
+The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, images and videos come from the `_media` folder, and files to download come from `_files`, as in `[Template](@file/template.xlsx)`.
+
+## Organize the menu
 
 ```
 docs/manual
-├── _images/                  ← images live here
-├── index.md                  → /manual
-├── getting-started/
-│   ├── index.md              → /manual/getting-started
-│   ├── installation.md       → /manual/getting-started/installation
-│   └── configuration.md     → /manual/getting-started/configuration
-├── guides/
-│   ├── index.md              → /manual/guides
-│   ├── front-matter.md       → /manual/guides/front-matter
-│   └── routing.md            → /manual/guides/routing
-└── advanced/
-    ├── index.md              → /manual/advanced
-    └── caching.md            → /manual/advanced/caching
+├── _media/
+├── index.md                         /manual
+└── 1.invoices/                      a section in the menu
+    ├── index.md                     /manual/invoices
+    ├── 1.issue-an-invoice.md        /manual/invoices/issue-an-invoice
+    └── 2.cancel-an-invoice.md       /manual/invoices/cancel-an-invoice
 ```
 
-**The rules are simple:**
+A number and a dot at the start of a name set the position. They don't appear in the menu or in the URL.
 
-- **`index.md`** in any directory represents the URL of that directory. `getting-started/index.md` maps to `/manual/getting-started`.
-- **All other `.md` files** map to their filename without the extension. `guides/routing.md` maps to `/manual/guides/routing`.
-- **Nesting is unlimited.** Sub-subdirectories follow the same rules recursively.
-- The root `index.md` is the home page (`/manual`).
+To restrict a section, add a middleware to its `index.md`. Its pages also disappear from the menu and from search for anyone who can't open them:
 
+```md
+---
+icon: receipt
+color: teal
+middleware: [auth, can:invoices]
 ---
 
-## Front Matter
-
-Each Markdown file may begin with a YAML front matter block enclosed in `---` delimiters. Front matter is optional — the package infers sensible defaults from the file name and content when it is absent.
-
-```yaml
----
-title: Authentication Guide
-slug: auth
-url: guides/auth
-order: 2
-description: Learn how to protect your documentation behind authentication.
-key: guides.authentication
-hidden: false
----
-# Authentication Guide
-
-Your content here.
+# Invoices
 ```
 
-### Available fields
+## Make it yours
 
-| Field         | Type    | Description                                                                                                                                                          |
-| ------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | string  | The page title shown in navigation and the browser tab. Falls back to the first `# h1` heading, then the formatted filename.                                         |
-| `slug`        | string  | Replaces only the **last URL segment** while keeping the rest of the path. `guides/installation.md` with `slug: setup` becomes `/manual/guides/setup`.               |
-| `url`         | string  | Replaces the **entire relative route path**. `guides/installation.md` with `url: reference/install` becomes `/manual/reference/install` regardless of its directory. |
-| `order`       | integer | Controls navigation sort order (ascending). Pages without an `order` value sort alphabetically after ordered pages.                                                  |
-| `description` | string  | Short summary shown in search results and used as the excerpt in the search index.                                                                                   |
-| `key`         | string  | A stable dot-notation identifier (e.g. `guides.authentication`) for use with the `{{ doc('...') }}` helper.                                                          |
-| `hidden`      | boolean | When `true`, the page is excluded from navigation and the search index but remains accessible by its URL. Useful for draft or unlisted pages.                        |
-
-### Title resolution order
-
-When no `title` is set, the package resolves the title in this order:
-
-1. The first `# h1` heading in the Markdown body.
-2. The filename formatted as a headline (e.g. `front-matter.md` → `Front Matter`).
-
----
-
-## Routing
-
-URLs are derived from the file path relative to `source_path`. The route prefix (default: `manual`) is prepended to every URL:
-
-| File                       | URL                           |
-| -------------------------- | ----------------------------- |
-| `index.md`                 | `/manual`                     |
-| `getting-started/index.md` | `/manual/getting-started`     |
-| `guides/front-matter.md`   | `/manual/guides/front-matter` |
-| `advanced/caching.md`      | `/manual/advanced/caching`    |
-
-To customize how a specific document's URL is derived, use the `slug` or `url` front matter fields — see [Front Matter](#front-matter).
-
-### Changing the route prefix
-
-Update `route_prefix` in `config/manual.php` to serve documentation at a different base URL:
+```bash
+php artisan vendor:publish --tag=manual-config
+```
 
 ```php
-'route_prefix' => 'docs',
+return [
+    'route_prefix' => 'help',
+    'middleware' => ['web', 'auth'],
+    'links' => ['Back to the app' => '/dashboard'],
+    'languages' => ['en', 'es'],
+    'theme' => [
+        'logo' => '@media/logo.svg',
+        'tokens' => ['accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif'],
+    ],
+];
 ```
 
-To serve at the application root, set it to an empty string: `'route_prefix' => ''`.
+Every key is optional. See [all of them](src/Console/stubs/reference/en/options/configuration.md).
 
----
-
-## Navigation
-
-The sidebar is built automatically from the directory structure. Directories become sections, `index.md` files become their landing pages, and all other documents become leaf entries.
-
-Pages are sorted by `order` (ascending) first, then alphabetically. To order a whole section, add `order` to its `index.md`.
-
-Pages with `hidden: true` are excluded from navigation and the search index but remain accessible by URL — ideal for drafts or internal content. Both fields are set in [front matter](#front-matter).
-
-### Sections
-
-Any directory with an `index.md` becomes a collapsible section in the sidebar with a dedicated landing page link. A directory without an `index.md` still groups its children visually but has no link of its own.
-
----
-
-## Images
-
-Place image files inside the `_images` directory at the root of your `source_path`. The package serves them automatically through the same URL prefix and middleware as your documents.
-
-### The `@image/` alias
-
-Use the `@image/` (or `@images/`) alias to reference any image from any page, regardless of how deeply nested the page is:
-
-```md
-![@image/screenshot.png](@image/screenshot.png)
-```
-
-The alias always resolves to the configured images directory (default `_images`), so a page five levels deep does not need `../../../../_images/screenshot.png`.
-
-### Relative paths
-
-If you prefer relative paths, reference images relative to the current document:
-
-```md
-![Screenshot](_images/screenshot.png)
-```
-
-From a page inside a subdirectory (e.g. `getting-started/installation.md`):
-
-```md
-![Screenshot](../_images/screenshot.png)
-```
-
-All relative image paths are rewritten to the correct served URL automatically.
-
-### External and absolute URLs
-
-URLs starting with a protocol (`https://`), an absolute path (`/`), or a data URI (`data:`) are left unchanged.
-
-### Supported extensions
-
-By default: `jpg`, `jpeg`, `png`, `gif`, `webp`, `svg`, `ico`. Extend or restrict the list in `config/manual.php` under `images.extensions`.
-
----
-
-## Linking Between Pages
-
-Link to other pages using standard relative Markdown links with `.md` extensions. The package rewrites them to the correct public URL at render time:
-
-```md
-[Installation](../getting-started/installation.md)
-[Caching](../advanced/caching.md)
-```
-
-Hash fragments are preserved:
-
-```md
-[Front Matter — Order field](../guides/front-matter.md#order)
-```
-
----
-
-## Dynamic Helpers
-
-You may embed dynamic URL helpers directly in your Markdown using `{{ }}` syntax. The package resolves these at render time before converting Markdown to HTML.
-
-> **Helpers inside code blocks are never resolved.** You can safely document the helper syntax itself inside a fenced code block.
-
-### `route()`
-
-Generates a URL for any named Laravel route in your application:
-
-```md
-[Log in]({{ route('login') }})
-
-Dashboard: {{ route('dashboard') }}
-```
-
-### `doc()`
-
-Generates a URL for a documentation page using its `key` front matter value. This is stable across URL changes:
-
-```md
-[Authentication]({{ doc('guides.authentication') }})
-```
-
-The target document must have `key: guides.authentication` in its front matter.
-
-### `doc_public()`
-
-Generates a URL for a documentation page using its public route path relative to the prefix:
-
-```md
-[Caching]({{ doc_public('advanced/caching') }})
-```
-
----
-
-## Search
-
-The package exposes a JSON endpoint at `/{prefix}/_manual/search.json` that powers client-side search. Hidden documents are excluded. Each entry contains:
-
-| Field         | Description                                                |
-| ------------- | ---------------------------------------------------------- |
-| `title`       | The document title.                                        |
-| `description` | The front matter description, if set.                      |
-| `headings`    | A list of all heading texts in the document.               |
-| `excerpt`     | The first 220 characters of the description or plain text. |
-| `content`     | The full plain text content of the document.               |
-| `url`         | The absolute URL of the document.                          |
-
-Configure the endpoint path under `search.endpoint` in `config/manual.php`. The path is reserved while search is enabled, so ensure it does not conflict with any document URL.
-
----
-
-## Caching
-
-The package maintains two independent cache layers.
-
-### Manifest cache
-
-Holds the entire scanned document graph: every document descriptor, route lookup tables, and the navigation tree. Its key is derived from the source path and an **inventory signature** built from the path and modification time of every file. Any file added, removed, or modified automatically invalidates the manifest on the next request.
-
-### Page and search cache
-
-Each rendered page is cached individually, keyed on the document's relative path, its modification time, and a fingerprint of the active Laravel routes. The search index is cached under a similar key. Changing a single file invalidates only that file's page cache; the rest of the site remains cached.
-
-### Cache configuration
-
-```php
-'cache_store' => env('MANUAL_CACHE_STORE'),   // null → default Laravel cache store
-'cache_ttl'   => 3600,                        // seconds; null → store forever
-```
-
-| `cache_ttl` value | Effect                                                              |
-| ----------------- | ------------------------------------------------------------------- |
-| `3600` (default)  | Cached for one hour, then re-rendered on the next request.          |
-| `null`            | Cached forever; invalidated only by file changes or `manual:clear`. |
-| `0` or negative   | Cache bypassed entirely. Useful in local development.               |
-
-To disable caching locally, set a negative TTL in `config/manual.php` or point `MANUAL_CACHE_STORE` to the `array` driver in `.env`.
-
----
-
-## Artisan Commands
-
-### `manual:init`
-
-Scaffolds the default documentation structure in your `source_path`. Creates an `_images` directory, a root `index.md`, and example pages organized in three sections (`getting-started`, `guides`, `advanced`).
-
-```bash
-php artisan manual:init
-php artisan manual:init --force   # overwrite existing files
-```
-
-### `manual:make`
-
-Creates a single new Markdown document at the given path relative to `source_path`.
-
-```bash
-php artisan manual:make guides/authentication
-```
-
-Available options:
-
-| Option           | Description                                                   |
-| ---------------- | ------------------------------------------------------------- |
-| `--title=`       | The page title written to front matter and the H1 heading.    |
-| `--slug=`        | Sets the `slug` front matter value.                           |
-| `--url=`         | Sets the `url` front matter value (full route path override). |
-| `--order=`       | Sets the `order` front matter value (integer).                |
-| `--description=` | Sets the `description` front matter value.                    |
-| `--key=`         | Sets the `key` front matter value.                            |
-| `--hidden`       | Marks the document as `hidden: true` in front matter.         |
-| `--force`        | Overwrites the file if it already exists.                     |
-
-Example:
-
-```bash
-php artisan manual:make guides/authentication \
-    --title="Authentication Guide" \
-    --description="Protect your documentation behind authentication." \
-    --order=2 \
-    --key=guides.authentication
-```
-
-### `manual:build`
-
-Warms the manifest cache, renders and caches every page, and builds the search index. Run this after deploying or after structural changes (new files, renamed files, updated front matter):
+## Deploy
 
 ```bash
 php artisan manual:build
 ```
 
-```
-Manual build complete: 14 documents scanned, 13 visible, 13 cached pages, 13 search documents.
-```
+This checks every page, lists broken links, missing images and untranslated pages, and fills the cache. If a page is invalid, the command fails, so you can stop the deployment. With `--strict`, it fails on warnings too.
 
-### `manual:clear`
+Pages with `draft: true` stay out of production until you're ready, and `redirect_from` keeps old links working when a page moves.
 
-Flushes every cache key managed by the package. The next request will re-scan, re-render, and re-cache everything.
+## Documentation
 
-```bash
-php artisan manual:clear
-```
+Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index.md).
 
----
+**Getting started**
 
-## Configuration Reference
+- [Installation](src/Console/stubs/reference/en/create/installation.md): add the package to a Laravel app and open your first page
+- [Your first manual](src/Console/stubs/reference/en/create/first-manual.md): build a manual for a billing app, from the home page to the final check before publishing
 
-```php
-return [
+**Writing pages**
 
-    /*
-    |--------------------------------------------------------------------------
-    | Source Path
-    |--------------------------------------------------------------------------
-    | The directory the package scans for Markdown files.
-    | Relative paths are resolved from base_path().
-    */
-    'source_path' => 'docs/manual',
+- [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md): everything you can use in the body of a page, with examples to copy
+- [Links](src/Console/stubs/reference/en/write/links.md): link to other pages, to screens in your app and to files readers can download
+- [Images and videos](src/Console/stubs/reference/en/write/images.md): show what your app looks like, with captions, zoom and dark theme versions
+- [Files](src/Console/stubs/reference/en/write/files.md): PDFs, spreadsheets and other files to open or download
+- [Blocks](src/Console/stubs/reference/en/write/blocks.md): build a home page and add cards, buttons and more to any page
+- [Page settings](src/Console/stubs/reference/en/write/page-settings.md): set each page's description, menu position, URL and visibility
 
-    /*
-    |--------------------------------------------------------------------------
-    | Route Prefix
-    |--------------------------------------------------------------------------
-    | The URL prefix for all documentation routes.
-    | Set to an empty string to serve at the application root.
-    */
-    'route_prefix' => 'manual',
+**Organizing content**
 
-    /*
-    |--------------------------------------------------------------------------
-    | Site Title
-    |--------------------------------------------------------------------------
-    | Shown in the browser tab and error pages.
-    */
-    'site_title' => env('APP_NAME', 'Documentation'),
+- [Menu and sections](src/Console/stubs/reference/en/organize/sections.md): group pages into folders and choose the order they appear in
+- [Page URLs](src/Console/stubs/reference/en/organize/addresses.md): how URLs are built, and how to change them without breaking links
+- [Multiple languages](src/Console/stubs/reference/en/organize/languages.md): offer your manual in more than one language and translate it at your own pace
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cache
-    |--------------------------------------------------------------------------
-    | null cache_store → the application's default cache store.
-    | null cache_ttl   → cache forever (invalidated only by file changes).
-    | 0 or negative    → cache bypassed (useful in development).
-    */
-    'cache_store' => env('MANUAL_CACHE_STORE'),
-    'cache_ttl'   => 3600,
+**Customization**
 
-    /*
-    |--------------------------------------------------------------------------
-    | View
-    |--------------------------------------------------------------------------
-    | The Blade view used to render documentation pages.
-    | Publish manual-views and point this to your customized view.
-    */
-    'view' => 'manual::page',
+- [Colors, fonts and logo](src/Console/stubs/reference/en/style/appearance.md): match your brand using nothing but the configuration file
+- [Layout](src/Console/stubs/reference/en/style/layout.md): choose the header, page width and buttons, and what happens to wide code and tables
+- [CSS and JavaScript](src/Console/stubs/reference/en/style/css-and-scripts.md): add your own styles and scripts, or replace the built-in ones
+- [Views](src/Console/stubs/reference/en/style/screens.md): add a footer, change parts of a page or use your own Blade view
+- [Interface text](src/Console/stubs/reference/en/style/texts.md): reword the buttons and messages, or translate them into another language
 
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    | Applied to every documentation and image route.
-    */
-    'middleware' => ['web'],
+**App integration**
 
-    /*
-    |--------------------------------------------------------------------------
-    | Assets
-    |--------------------------------------------------------------------------
-    | Disable if you are fully replacing the default styles and scripts.
-    */
-    'assets' => [
-        'enabled' => true,
-    ],
+- [Access control](src/Console/stubs/reference/en/connect/access.md): keep your manual public, require people to sign in, or restrict only some sections and pages
+- [URL and folder](src/Console/stubs/reference/en/connect/location.md): move your manual to another path or domain and keep its files wherever you like
+- [Links to and from your app](src/Console/stubs/reference/en/connect/links.md): offer help on every screen, link back to your app and make pages easy to correct
+- [Search](src/Console/stubs/reference/en/connect/search.md): make your pages easy to find, and use search in other parts of your app
 
-    /*
-    |--------------------------------------------------------------------------
-    | Search
-    |--------------------------------------------------------------------------
-    | The JSON search index endpoint. The path is reserved while enabled.
-    */
-    'search' => [
-        'enabled'  => true,
-        'endpoint' => '_manual/search.json',
-    ],
+**Publishing and maintenance**
 
-    /*
-    |--------------------------------------------------------------------------
-    | Images
-    |--------------------------------------------------------------------------
-    | Images are served from source_path/{images.path}.
-    */
-    'images' => [
-        'enabled'    => true,
-        'path'       => '_images',
-        'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'],
-    ],
+- [Deployment](src/Console/stubs/reference/en/publish/deploy.md): what to check before you publish, what to run on each deployment and how to keep errors out of production
+- [Caching](src/Console/stubs/reference/en/publish/cache.md): when to clear the cache, and how to adjust it to your app
+- [Troubleshooting](src/Console/stubs/reference/en/publish/troubleshooting.md): what to do when a page disappears, a link breaks or the manual loses its styles
 
-];
-```
+**Reference**
 
----
+- [Configuration](src/Console/stubs/reference/en/options/configuration.md): every key in config/manual.php, with accepted values and links to the details
+- [Commands](src/Console/stubs/reference/en/options/commands.md): create pages, check your manual and clear the cache
 
-## Customization
+GitHub doesn't show the package's own blocks. To read these pages the way they were designed, run `php artisan manual:init --reference` in a test project.
 
-### Replacing the Blade view
+## Contributing
 
-Publish the views, edit `resources/views/vendor/manual/page.blade.php`, then point the `view` config key to your customized template:
-
-```bash
-php artisan vendor:publish --tag=manual-views
-```
-
-The view receives these variables:
-
-| Variable          | Type                       | Description                                                    |
-| ----------------- | -------------------------- | -------------------------------------------------------------- |
-| `$page`           | `RenderedManualPage`       | The full page DTO.                                             |
-| `$document`       | `DocumentDescriptor`       | The current document's metadata.                               |
-| `$navigation`     | `array`                    | The full navigation tree.                                      |
-| `$breadcrumbs`    | `array`                    | Breadcrumb items for the current page.                         |
-| `$previousPage`   | `DocumentDescriptor\|null` | The previous document in reading order.                        |
-| `$nextPage`       | `DocumentDescriptor\|null` | The next document in reading order.                            |
-| `$siteTitle`      | `string`                   | The configured site title.                                     |
-| `$searchEndpoint` | `string\|null`             | The search JSON endpoint URL, or `null` if search is disabled. |
-| `$assetsEnabled`  | `bool`                     | Whether the bundled assets should be injected.                 |
-
-To replace the compiled CSS and JS entirely, publish the assets and set `assets.enabled` to `false`:
-
-```bash
-php artisan vendor:publish --tag=manual-assets
-```
-
-### Protecting documentation with authentication
-
-Set the `middleware` config key to add your authentication middleware to every documentation and image route:
-
-```php
-'middleware' => ['web', 'auth'],
-```
-
-### Using a different source directory
-
-Point `source_path` to any directory — both absolute and relative paths (resolved from `base_path()`) are supported:
-
-```php
-'source_path' => storage_path('docs'),
-```
-
----
-
-## Requirements
-
-- PHP **8.5+**
-- Laravel **12** or **13**
-
----
+Bug reports, ideas and pull requests are welcome. See the [contributing guide](CONTRIBUTING.md), and the [changelog](CHANGELOG.md) for what is new in each version.
 
 ## License
 

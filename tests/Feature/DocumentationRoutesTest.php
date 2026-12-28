@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class DocumentationRoutesTest extends TestCase {
     public function test_default_prefix_maps_nested_markdown_routes_and_index_pages(): void {
@@ -24,6 +24,12 @@ final class DocumentationRoutesTest extends TestCase {
         $this->get('/manual/parceiros/instituicao')
             ->assertOk()
             ->assertSee('Instituição');
+    }
+
+    public function test_folders_named_with_acronyms_keep_them(): void {
+        $this->writeDoc('API/primeiros-passos.md', 'Texto.');
+
+        $this->get('/manual/API/primeiros-passos')->assertOk()->assertSee('<span>API</span>', false)->assertSee('<h1>Primeiros passos</h1>', false);
     }
 
     public function test_slug_and_route_front_matter_are_respected(): void {
@@ -113,32 +119,20 @@ MD);
             ->assertSee('<ul>', false)
             ->assertSee('<table>', false)
             ->assertSee('manual-code-block', false)
-            ->assertSee('/manual/guide/install', false)
-            ->assertSee('/manual/guide/advanced', false);
+            ->assertSee('<a href="http://localhost/manual/guide/install">Instalar</a>', false)
+            ->assertSee('<a href="http://localhost/manual/guide/advanced">Avançado</a>', false);
     }
 
-    public function test_runtime_returns_explicit_error_when_manual_is_invalid(): void {
+    public function test_an_invalid_page_explains_the_problem_and_leaves_the_others_working(): void {
         $this->writeDoc('index.md', "# Home\n");
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
+        $this->writeDoc('broken.md', "---\norder: [foo\n---\n# Broken");
 
-        $this->get('/manual')
+        $this->get('/manual/broken')
             ->assertStatus(500)
-            ->assertSee('Erro ao carregar o manual')
+            ->assertSee('Não foi possível exibir esta página')
             ->assertSee('Invalid YAML front matter')
             ->assertSee('broken.md');
-    }
-
-    public function test_search_endpoint_returns_explicit_json_error_when_manual_is_invalid(): void {
-        $this->writeDoc('index.md', "# Home\n");
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
-
-        $response = $this->getJson('/manual/_manual/search.json')
-            ->assertStatus(500);
-
-        $message = $response->json('message');
-
-        $this->assertIsString($message);
-        $this->assertStringContainsString('Invalid YAML front matter', $message);
-        $this->assertStringContainsString('broken.md', $message);
+        $this->get('/manual')->assertOk();
+        $this->getJson('/manual/_manual/search.json')->assertOk()->assertJsonCount(1, 'documents');
     }
 }
