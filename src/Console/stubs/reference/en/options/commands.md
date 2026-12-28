@@ -73,7 +73,7 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 Everything else is only a warning, because the page still opens:
 
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
-- links and images with spaces in the address, which appear as text, and table rows with more cells than the header;
+- links and images with spaces in the address, which appear as text, table rows with more cells than the header, and headings, lists, tables or bold that appear as text because a space or line is missing;
 - HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
 - images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
@@ -83,7 +83,7 @@ Everything else is only a warning, because the page still opens:
 - an [old address](../organize/addresses.md) that already belongs to another page;
 - [code tabs](../write/markdown.md#code-tabs) with the same name in the same group, and [marked lines](../write/markdown.md) the code doesn't have;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
-- values in `config/manual.php` that don't exist, such as `'header' => 'top'`;
+- values in `config/manual.php` that don't exist, such as `'header' => 'top'` or the name of a middleware or view that isn't in your app;
 - untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
 
 While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write.

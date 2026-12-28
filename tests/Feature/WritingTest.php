@@ -513,7 +513,14 @@ final class WritingTest extends TestCase {
         yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
         yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
         yield 'quotes in a caption' => ['![B](@image/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@image/b.png "The “new” screen").'];
+        yield 'heading without space' => ["Oi\n\n##Férias", 'line 3: "##Férias" appears as text. Add a space after "##".'];
+        yield 'list without space' => ["Itens:\n-caneta", 'line 2: "-caneta" appears as text. Add a space after "-".'];
+        yield 'table without dashes' => ["| A | B |\n| a | b |", 'line 1: the table appears as text. Below its first line, add "| --- | --- |".'];
+        yield 'bold with spaces' => ['Clique em ** Salvar ** já', 'line 1: "** Salvar **" appears as text. Remove the spaces beside "**", on the inside.'];
+        yield 'line break' => ['Rua A<br>Centro', 'line 1: "<br>" does not appear, because HTML is removed. To break the line, end it with "\\".'];
+        yield 'line break in a table' => ["| A |\n| - |\n| a<br>b |", 'line 1: "<br>" does not appear, because HTML is removed. A table cell has only one line.'];
         yield 'spaces in a phone' => ['[x](tel:+1 555 010 2030)', 'line 1: the address has spaces, so the link appears as text. Write (tel:+15550102030).'];
+        yield 'area code in a phone' => ['[x](tel:(11) 5555-1234)', 'line 1: the address has spaces, so the link appears as text. Write (tel:1155551234).'];
         yield 'spaces in a site' => ['[x](https://a.b/Shared Documents/R.xlsx)', 'line 1: the address has spaces, so the link appears as text. Write (<https://a.b/Shared Documents/R.xlsx>).'];
         yield 'lost cell' => ["| A | B |\n| - | - |\n| a \\| b | c |\n| `ps | grep` | c |", 'line 4: the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".'];
         yield 'backslash in a link' => ['[x](guia\\troca)', 'broken link: guia\\troca'];
@@ -618,6 +625,27 @@ final class WritingTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/pt_BR/versao-1-10.md');
     }
 
+    public function test_marks_that_are_right_have_no_warning(): void {
+        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\nv1.2.Final e 3.5");
+        $this->assertSame([], $this->warnings('a.md'));
+    }
+
+    public function test_a_configuration_that_stops_the_pages_has_a_warning(): void {
+        config()->set('manual.middleware', ['web', 'throttle:60,1', 'atuh']);
+        config()->set('manual.view', 'nao.existe');
+        config()->set('manual.cache_store', 'rediss');
+        config()->set('manual.edit_url', 'https://a.b/edit');
+        config()->set('manual.theme.logo', 'img/nada.svg');
+
+        $this->assertSame([
+            'there is no middleware named "atuh", so no page opens.',
+            'there is no view named "nao.existe", so no page opens.',
+            'there is no cache store named "rediss" in config/cache.php, so every page is built again in each visit.',
+            '"edit_url" has no "{path}", so the button of every page opens the same address.',
+            'missing image in "theme.logo", which must be inside "public": img/nada.svg',
+        ], app(ConfigChecker::class)->warnings());
+    }
+
     public function test_what_separates_a_card_from_its_text_does_not_appear(): void {
         $this->writeDoc('b.md', '# B');
         $this->writeDoc('a.md', "[!CARDS]\n- [B](b.md): dois\n- [B](b.md) — traço\n- [B](b.md) -5 graus\n[/CARDS]");
@@ -630,7 +658,7 @@ final class WritingTest extends TestCase {
 
     #[DataProvider('freeTexts')]
     public function test_a_title_may_start_with_anything(string $written, string $title): void {
-        $this->writeDoc('a.md', "---\ndescription: " . $written . "\nimage: @image/a b.svg\nmiddleware: web\n---\n# A");
+        $this->writeDoc('a.md', "---\ndescription: " . $written . "\nimage: @image/a b.svg # capa\nmiddleware: web\n---\n# A");
         $document = app(DocumentScanner::class)->scan()->documentForRoute('a');
 
         $this->assertSame($title, $document?->description);
@@ -644,6 +672,10 @@ final class WritingTest extends TestCase {
     public static function freeTexts(): iterable {
         yield 'quoted word' => ['"Fragile" labels: how', '"Fragile" labels: how'];
         yield 'single quotes' => ["'A' and 'B' # note", "'A' and 'B'"];
+        yield 'apostrophe in quotes' => ["'What's new'", "What's new"];
+        yield 'quotes in quotes' => ['"Click "Save" to finish"', 'Click "Save" to finish'];
+        yield 'two quoted words' => ['"A" and "B"', '"A" and "B"'];
+        yield 'long' => ["'" . str_repeat('ab ', 9000) . "c'", str_repeat('ab ', 9000) . 'c'];
         yield 'all quoted' => ['"A: b # c" # note', 'A: b # c'];
         yield 'all in single quotes' => ["'It''s'", "It's"];
         yield 'bold' => ['**Important** rules', '**Important** rules'];
@@ -673,14 +705,14 @@ final class WritingTest extends TestCase {
         app()->setLocale('pt_BR');
         $this->get('/manual')->assertNotFound()->assertSee('Há páginas fora das pastas de idioma')->assertDontSee('manual:init');
 
-        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png) [y](https://a.b/outra.md) [z](nao%20ha.md)');
+        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png) [y](https://a.b/outra.md) [z](nao%20ha.md) [w](sem.md#parte)');
         $this->writeDoc('pt_BR/a.md', "[!INCLUDE file=\"aviso.md\"]\n\n[y](outra.md)");
         $this->writeDoc('pt_BR/novo/index.md', "---\nredirect_from: velho\n---\n# N");
         $this->writeDoc('pt_BR/novo/p.md', '# P');
         $this->writeDoc('en/velho/index.md', '# V');
 
         ManualLanguages::using('pt_BR', function (): void {
-            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link in _includes/aviso.md: nao ha.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
+            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link in _includes/aviso.md: nao ha.md', 'broken link in _includes/aviso.md: sem.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
             $this->assertStringContainsString('leads to "en/velho/index.md"', $this->warnings('novo/index.md')[0]);
         });
 

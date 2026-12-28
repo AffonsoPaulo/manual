@@ -64,7 +64,7 @@ These are the files you can change:
 
 ## Use your own view
 
-If you'd rather build the page from scratch than edit the package's version, create a view in your app. This example, saved as `resources/views/manual/page.blade.php`, shows the title, the content and a link to the next page:
+If you'd rather build the page from scratch than edit the package's version, create a view in your app. This example, saved as `resources/views/manual/page.blade.php`, shows the title, the content, the cards of a section without text and a link to the next page:
 
 ```blade
 @extends('manual::layout')
@@ -79,6 +79,8 @@ If you'd rather build the page from scratch than edit the package's version, cre
         {!! $page->articleHtml() !!}
     </article>
 
+    @includeWhen($page->children !== [] && trim($page->articleHtml()) === '', 'manual::partials.children', ['children' => $page->children])
+
     @if ($nextPage)
         <a href="{{ $nextPage['url'] }}">Next page: {{ $nextPage['title'] }}</a>
     @endif
@@ -92,7 +94,7 @@ Then set it in the configuration file:
 'view' => 'manual.page',
 ```
 
-Since it extends `manual::layout`, the menu and search are still there. To use your app's own layout, change the first line.
+Since it extends `manual::layout`, the menu and search are still there. A home page with `layout: home` doesn't use this view: to change it, edit `home.blade.php`. To use your app's own layout, change the first line.
 
 Your view receives these variables:
 

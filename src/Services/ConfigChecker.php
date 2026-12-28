@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\View\Factory as ViewFactory;
 use ServeraCloud\Manual\Support\ManualAssets;
 use ServeraCloud\Manual\Support\ManualDisplay;
 use ServeraCloud\Manual\Support\Suggestion;
@@ -17,6 +18,8 @@ final class ConfigChecker {
         private readonly ConfigRepository $config,
         private readonly ImageLocator $images,
         private readonly ManualPathResolver $paths,
+        private readonly PageFieldChecker $fields,
+        private readonly ViewFactory $views,
     ) {
     }
 
@@ -27,6 +30,7 @@ final class ConfigChecker {
         return [
             ...$this->names(),
             ...$this->values(),
+            ...$this->whatPagesNeed(),
             ...$this->tokens(),
             ...$this->social(),
             ...$this->pictures(),
@@ -70,6 +74,41 @@ final class ConfigChecker {
             if (! in_array($action, FrontMatterParser::PAGE_ACTIONS, strict: true)) {
                 $warnings[] = sprintf('%s does not exist in "page_actions". Use %s.', $this->written($action), implode(', ', FrontMatterParser::PAGE_ACTIONS));
             }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Without these, no page opens or a part of the manual stops working.
+     *
+     * @return list<string>
+     */
+    private function whatPagesNeed(): array {
+        $warnings = [];
+
+        foreach ((array) $this->config->get('manual.middleware', []) as $middleware) {
+            if (is_string($middleware) && ! $this->fields->middlewareExists(explode(':', $middleware, 2)[0])) {
+                $warnings[] = sprintf('there is no middleware named "%s", so no page opens.', $middleware);
+            }
+        }
+
+        $view = $this->config->get('manual.view');
+
+        if (is_string($view) && ! $this->views->exists($view)) {
+            $warnings[] = sprintf('there is no view named "%s", so no page opens.', $view);
+        }
+
+        $store = $this->config->get('manual.cache_store');
+
+        if (is_string($store) && $store !== '' && $this->config->get('cache.stores.' . $store) === null) {
+            $warnings[] = sprintf('there is no cache store named "%s" in config/cache.php, so every page is built again in each visit.', $store);
+        }
+
+        $edit = $this->config->get('manual.edit_url');
+
+        if (is_string($edit) && $edit !== '' && ! str_contains($edit, '{path}')) {
+            $warnings[] = '"edit_url" has no "{path}", so the button of every page opens the same address.';
         }
 
         return $warnings;
@@ -130,6 +169,8 @@ final class ConfigChecker {
         foreach ($written as $name => $path) {
             if (is_string($path) && preg_match('~^@images?/+(.+)$~', $path, $matches) && ! $this->images->hasExactName($this->paths->imagesFolder() . '/' . $matches[1])) {
                 $warnings[] = sprintf('missing image in "%s": %s', $name, $path);
+            } elseif (is_string($path) && preg_match('~^(?!@|[a-z][a-z\d+.-]*:|//).+\.(?:svg|png|jpe?g|gif|webp|avif|ico)$~i', $path) === 1 && ! is_file(public_path($path))) {
+                $warnings[] = sprintf('missing image in "%s", which must be inside "public": %s', $name, $path);
             }
         }
 

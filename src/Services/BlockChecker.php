@@ -16,6 +16,7 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\Table\Table;
+use League\CommonMark\Extension\Table\TableCell;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Newline;
@@ -59,12 +60,14 @@ final class BlockChecker {
         $lines = explode("\n", $document->markdown);
 
         foreach ($this->markdown->parse($document->markdown)->iterator() as $node) {
-            if ($node instanceof Table) {
-                foreach ($this->lostCells($node, $lines) as $line => $problem) {
-                    $warnings[] = sprintf('%s: %s', $document->placeOf($line), $problem);
-                }
+            $byLine = match (true) {
+                $node instanceof Table => $this->lostCells($node, $lines),
+                $node instanceof Paragraph => $this->unreadMarks($node, $lines),
+                default => [],
+            };
 
-                continue;
+            foreach ($byLine as $line => $problem) {
+                $warnings[] = sprintf('%s: %s', $document->placeOf($line), $problem);
             }
 
             $problems = match (true) {
@@ -72,8 +75,8 @@ final class BlockChecker {
                 $node instanceof ManualBlock => [$this->problem($node), ...$this->unknownOptions($node), ...$this->invalidValues($node, $manifest)],
                 $node instanceof FencedCode => [$this->repeatedTab($node, $names), $this->invalidMark($node), $this->unknownCodeOption($node)],
                 // With "\[!", appearing as text is what the author wants.
-                $node instanceof Paragraph => [$this->isEscaped($node, $lines) ? null : $this->unreadBlock($node), $this->brokenAddress($node)],
-                $node instanceof HtmlInline, $node instanceof HtmlBlock => [$this->removedHtml($node->getLiteral())],
+                $node instanceof Paragraph => [$this->isEscaped($node, $lines) ? null : $this->unreadBlock($node), $this->brokenAddress($node), $this->unreadBold($node)],
+                $node instanceof HtmlInline, $node instanceof HtmlBlock => [$this->removedHtml($node)],
                 $node instanceof Text => [$this->unknownHelper($node->getLiteral())],
                 $node instanceof Heading => [$this->misplacedSettings($node)],
                 $node instanceof Image => [$this->fileOfTheComputer($node->getUrl())],
@@ -92,10 +95,51 @@ final class BlockChecker {
     /**
      * "Type <name>", where the name is not a tag for who wrote it.
      */
-    private function removedHtml(string $html): ?string {
-        return ($this->config->get('manual.markdown.options.html_input') ?? 'strip') === 'strip' && preg_match('/^\s*(<[a-z][^>]*>)/i', $html, $matches) === 1
-            ? sprintf('"%s" does not appear, because HTML is removed. To show it, put it between backticks.', $matches[1])
-            : null;
+    private function removedHtml(HtmlInline|HtmlBlock $node): ?string {
+        if (($this->config->get('manual.markdown.options.html_input') ?? 'strip') !== 'strip' || preg_match('/^\s*(<([a-z][^\s\/>]*)[^>]*>)/i', $node->getLiteral(), $matches) !== 1) {
+            return null;
+        }
+
+        return sprintf('"%s" does not appear, because HTML is removed. ', $matches[1]) . match (true) {
+            strtolower($matches[2]) !== 'br' => 'To show it, put it between backticks.',
+            $node->parent() instanceof TableCell => 'A table cell has only one line.',
+            default => 'To break the line, end it with "\\".',
+        };
+    }
+
+    /**
+     * What Markdown shows as it was typed, because a space or a line is missing.
+     *
+     * @param  list<string>  $lines  Of the page.
+     * @return array<int, string>  By line.
+     */
+    private function unreadMarks(Paragraph $paragraph, array $lines): array {
+        $start = (int) $paragraph->getStartLine();
+        $written = array_map(fn(string $line): string => ltrim($line, " \t>"), $start === 0 ? [] : array_slice($lines, $start - 1, (int) $paragraph->getEndLine() - $start + 1));
+        $problems = [];
+
+        foreach ($written as $index => $line) {
+            // "#suporte" may be a channel and "-5" a number.
+            if (preg_match('/^(#(?=\p{Lu})|#{2,6}(?=\p{L})|-(?=\p{L}{2})|\d{1,2}\.(?=\p{Lu}\p{Ll}))/u', $line, $matches) === 1) {
+                $problems[$start + $index] = sprintf('"%s" appears as text. Add a space after "%s".', mb_strimwidth($line, 0, 40, '…'), $matches[1]);
+            }
+        }
+
+        if (count($written) > 1 && preg_grep('/^\|.*\|\s*$/', $written) === $written) {
+            $problems[$start] = sprintf('the table appears as text. Below its first line, add "|%s".', str_repeat(' --- |', max(1, substr_count($written[0], '|') - 1)));
+        }
+
+        return $problems;
+    }
+
+    private function unreadBold(Paragraph $paragraph): ?string {
+        foreach ($paragraph->children() as $child) {
+            if ($child instanceof Text && preg_match('/(?<!\S)\*\* [^*]*\*\*|\*\*[^\s*][^*]* \*\*(?!\S)/', $child->getLiteral(), $matches) === 1) {
+                return sprintf('"%s" appears as text. Remove the spaces beside "**", on the inside.', mb_strimwidth($matches[0], 0, 40, '…'));
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -153,8 +197,8 @@ final class BlockChecker {
         // Names of files may have parentheses, as in "Screenshot (12).png".
         $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?|(?:https?://|mailto:|tel:)[^()\n"“”<>]*[^()\n"“”<> ])';
 
-        if (preg_match('~\]\((tel:[+\d][\d .-]* [\d .-]*)\)~i', $text, $matches) === 1) {
-            return sprintf('the address has spaces, so the link appears as text. Write (%s).', str_replace(' ', '', $matches[1]));
+        if (preg_match('~\]\(tel:([+\d(][\d ()./-]* [\d ()./-]*)\)~i', $text, $matches) === 1) {
+            return sprintf('the address has spaces, so the link appears as text. Write (tel:%s).', preg_replace('/[^\d+]/', '', $matches[1]));
         }
 
         return preg_match('~\]\(' . $file . '(?: +["“”](.*?)["“”])?\)~iu', $text, $matches) === 1 && (str_contains($matches[1], ' ') || isset($matches[2]))
@@ -190,7 +234,7 @@ final class BlockChecker {
 
         // After the header and the line with the dashes.
         foreach (array_slice($lines, $start + 1, (int) $table->getEndLine() - $start - 1, preserve_keys: true) as $index => $line) {
-            $cells = preg_split('/(?<!\\\\)\|/', (string) preg_replace('/^[\s>]*\|?|\|?\s*$/', '', $line)) ?: [];
+            $cells = preg_split('/(?<!\\\\)\|/', (string) preg_replace('/^[\s>]*\|?|\|?\s*$/', '', str_replace("\u{A0}", ' ', $line))) ?: [];
 
             if (trim(implode('', array_slice($cells, $columns))) !== '') {
                 $problems[$index + 1] = 'the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".';

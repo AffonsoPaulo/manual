@@ -73,7 +73,7 @@ Os problemas que tiram uma página do ar fazem o comando falhar, com código de 
 Os demais geram apenas avisos, porque a página continua abrindo:
 
 - links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
-- links e imagens com espaços no endereço, que aparecem como texto, e linhas de tabela com mais células que o cabeçalho;
+- links e imagens com espaços no endereço, que aparecem como texto, linhas de tabela com mais células que o cabeçalho e títulos, listas, tabelas ou negritos que aparecem como texto por falta de um espaço ou de uma linha;
 - HTML e funções que sumiriam ou apareceriam como texto, e configurações fora do início do arquivo;
 - imagens e [arquivos para baixar](../write/links.md#arquivos-para-baixar) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
@@ -83,7 +83,7 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 - um [endereço antigo](../organize/addresses.md) que já é de outra página;
 - [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo e [linhas destacadas](../write/markdown.md) que o código não tem;
 - [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
-- valores que não existem no `config/manual.php`, como `'header' => 'top'`;
+- valores que não existem no `config/manual.php`, como `'header' => 'top'` ou o nome de um middleware ou de uma view que a aplicação não tem;
 - páginas sem tradução (que não contam como aviso no `--strict`) e pastas de idioma com o nome errado, em manuais com vários idiomas.
 
 Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve.

@@ -162,6 +162,12 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'invisible mark before the name' => ["order: 1\n\u{200B}middleware: auth"];
         yield 'wide space before the name' => ["order: 1\n\u{00A0}middleware: auth"];
         yield 'in a group of fields' => ['options: {middleware: auth}'];
+        yield 'in place of the title' => ['title: {middleware: auth}'];
+        yield 'after a name of YAML' => ['title: &x {middleware: auth}'];
+        yield 'after a quoted word' => ['title: "a", {middleware: auth}'];
+        yield 'quoted, as the title' => ['title: "middleware": auth'];
+        yield 'in place of the description' => ["description: [{\"middleware\" : auth}]"];
+        yield 'invisible mark in place of the title' => ["title: { \u{200B}middleware: auth}"];
         yield 'wide space in a group of fields' => ["options:\n  \u{00A0}middleware: auth"];
         yield 'invisible mark in a group of fields' => ["options:\n  \u{200B}middleware: auth"];
         yield 'invisible mark without the closing line' => ["!---\n\u{200B}middleware: auth\n\n# Notas"];

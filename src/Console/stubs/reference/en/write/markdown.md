@@ -10,7 +10,7 @@ Pages are written in Markdown, the same format as README files on GitHub. If you
 
 ## Basic formatting
 
-Leave a blank line between paragraphs. For everything else, a few simple marks are enough:
+Leave a blank line between paragraphs. To break a line without starting a new one, end it with `\`. For everything else, a few simple marks are enough:
 
 ```md
 Click **Issue invoice** and check the *total*. The file is saved as `invoice.pdf`.
@@ -36,7 +36,7 @@ A good rule of thumb is to use bold for things people see on the screen, such as
 
 ## Headings
 
-Every page starts with a single `#`, which is its title. Use `##` for the main parts and `###` for anything inside them:
+Every page starts with a single `#`, which is its title. Use `##` for the main parts and `###` for anything inside them. Leave a space after the `#`, as well as after the `-` and the `1.` of a list:
 
 ```md
 # Issue an invoice
@@ -225,7 +225,7 @@ Tables work well for comparing things that share the same properties. Separate t
 | Basic |    10 |  yes   |
 | Team  |    40 |  yes   |
 
-The colons in the second row set the alignment: `----:` aligns a column to the right and `:----:` centers it. To write a `|` inside a cell, even in code, use `\|`. If a table is too wide for the page, only the table scrolls. You can also [let it take up more room](../style/layout.md#content-wider-than-the-page).
+The second row, with the dashes, is required, and so is a blank line after the table. The colons in it set the alignment: `----:` aligns a column to the right and `:----:` centers it. To write a `|` inside a cell, even in code, use `\|`. If a table is too wide for the page, only the table scrolls. You can also [let it take up more room](../style/layout.md#content-wider-than-the-page).
 
 ## Task lists
 

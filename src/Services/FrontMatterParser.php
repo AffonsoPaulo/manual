@@ -256,28 +256,52 @@ final class FrontMatterParser {
             '/^((?:title|description)[ \t]*:[ \t]+)(\S[^\n]*)$(?!\n[ \t]+\S)/m',
             function (array $matches): string {
                 // Already between quotes, with the end in another line, or a text of several lines after "|" or ">".
-                if (preg_match('/^(?:"(?:[^"\\\\]|\\\\.)*(?:"[ \t]*(?:#.*)?)?|\'(?:[^\']|\'\')*(?:\'[ \t]*(?:#.*)?)?|[|>][-+\d]*[ \t]*(?:#.*)?)$/', $matches[2]) === 1) {
+                if (preg_match('/^(?:"(?:[^"\\\\]|\\\\.)*+(?:"[ \t]*(?:#.*)?)?|\'(?:[^\']|\'\')*+(?:\'[ \t]*(?:#.*)?)?|[|>][-+\d]*[ \t]*(?:#.*)?)$/', $matches[2]) === 1) {
+                    return $matches[0];
+                }
+
+                // As text, it would leave open a page that was meant to be restricted. YAML reads it, and it becomes an error.
+                if (preg_match('/^[^\p{L}\p{N}].*middleware["\'\p{Z}\p{C}]*:/iu', mb_scrub($matches[2])) === 1) {
                     return $matches[0];
                 }
 
                 // With a space on both sides, it is a comment.
                 $text = rtrim((string) preg_replace('/(?:^|[ \t])#(?:[ \t].*)?$/', '', preg_replace('/((?:^|[ \t])#)[ \t].*$/U', '$1', $matches[2]) ?? ''));
 
+                $written = $text;
+                $text = $this->withoutOuterQuotes($text);
+
                 // What YAML reads in another way: a ":", a "#", and a symbol or a quoted word at the start.
-                return preg_match('/:(?:[ \t]|$)|(?:^|[ \t])#\S|^(?:["\'\[\]{}|>&*!%@`,]|[-?:](?:[ \t]|$))/', $text) === 1
+                return $text !== $written || preg_match('/:(?:[ \t]|$)|(?:^|[ \t])#\S|^(?:["\'\[\]{}|>&*!%@`,]|[-?:](?:[ \t]|$))/', $text) === 1
                     ? $matches[1] . json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
                     : $matches[0];
             },
             $yaml,
         ) ?? $yaml;
 
-        $yaml = preg_replace('/^((?:image|icon)[ \t]*:[ \t]+)(@[^\s"\\\\](?:[^\n"\\\\]*[^\s"\\\\])?)[ \t]*$/m', '$1"$2"', $yaml) ?? $yaml;
+        $yaml = preg_replace('/^((?:image|icon)[ \t]*:[ \t]+)(@[^\n"\\\\]*?)[ \t]*(?:[ \t]#[ \t].*)?$/m', '$1"$2"', $yaml) ?? $yaml;
 
         return preg_replace_callback(
             '/^(color[ \t]*:)([ \t]+(?:#[\da-f]{3,8}\b|\[(?=[ \t]*#|[^"\'\r\n]*,[ \t]*#))[^\r\n]*)/mi',
             fn(array $matches): string => $matches[1] . ' ' . json_encode($matches[2], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
             $yaml,
         ) ?? $yaml;
+    }
+
+    /**
+     * 'What's new' and "Click "Save" to finish" are between quotes, but 'A' and 'B' is not.
+     */
+    private function withoutOuterQuotes(string $text): string {
+        $quote = $text[0] ?? '';
+
+        if (! in_array($quote, ['"', "'"], strict: true) || strlen($text) < 3 || ! str_ends_with($text, $quote)) {
+            return $text;
+        }
+
+        // The second one, except for an apostrophe. After a space, it opens another pair inside the first.
+        return preg_match('/^.(?:[^' . $quote . ']|(?<=[\p{L}\p{N}])' . $quote . '(?=[\p{L}\p{N}]))*+(?:(?<=[\s(])' . $quote . '|' . $quote . '$)/u', $text) === 1
+            ? substr($text, 1, -1)
+            : $text;
     }
 
     /**
@@ -363,7 +387,7 @@ final class FrontMatterParser {
         foreach (['hidden', 'draft'] as $key) {
             if (array_key_exists($key, $attributes) && ! is_bool($attributes[$key])) {
                 throw new InvalidFrontMatterException(sprintf(
-                    'The "%s" front matter for "%s" must be a boolean.',
+                    'The "%s" front matter for "%s" must be true or false.',
                     $key,
                     $documentPath,
                 ));

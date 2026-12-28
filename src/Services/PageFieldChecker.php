@@ -95,7 +95,7 @@ final class PageFieldChecker {
         return $folder($owner) === $folder($document) ? $owner->relativePath : $folder($owner) . '/' . $owner->relativePath;
     }
 
-    private function middlewareExists(string $name): bool {
+    public function middlewareExists(string $name): bool {
         // The names registered in bootstrap/app.php only reach the router together with the HTTP kernel.
         if ($this->container->bound(HttpKernel::class)) {
             $this->container->make(HttpKernel::class);

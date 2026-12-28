@@ -10,7 +10,7 @@ As páginas são escritas em Markdown, o mesmo formato dos arquivos README do Gi
 
 ## Formatação básica
 
-Deixe uma linha em branco entre os parágrafos. Para o resto, use marcações simples:
+Deixe uma linha em branco entre os parágrafos. Para quebrar a linha sem começar outro, termine-a com `\`. Para o resto, use marcações simples:
 
 ```md
 Clique em **Emitir nota** e confira o valor *total*. O arquivo gerado se chama `nota.pdf`.
@@ -36,7 +36,7 @@ Uma boa convenção é usar negrito para o que aparece na tela, como nomes de bo
 
 ## Títulos
 
-Toda página começa com um único `#`, que é o título dela. Use `##` para as partes principais e `###` para as subdivisões:
+Toda página começa com um único `#`, que é o título dela. Use `##` para as partes principais e `###` para as subdivisões. Deixe um espaço depois do `#`, e também do `-` e do `1.` das listas:
 
 ```md
 # Emitir uma nota
@@ -225,7 +225,7 @@ Use tabelas para comparar itens com as mesmas características. Separe as coluna
 | Básico |    10 |  sim  |
 | Equipe |    40 |  sim  |
 
-Os dois-pontos na segunda linha definem o alinhamento da coluna: `----:` alinha à direita e `:---:` centraliza. Para escrever `|` dentro de uma célula, mesmo em código, use `\|`. Se a tabela não couber na página, só ela ganha barra de rolagem. Também dá para [deixar que ela ocupe mais espaço](../style/layout.md#conteúdo-mais-largo-que-a-página).
+A segunda linha, com os traços, é obrigatória, assim como uma linha em branco depois da tabela. Os dois-pontos nela definem o alinhamento da coluna: `----:` alinha à direita e `:---:` centraliza. Para escrever `|` dentro de uma célula, mesmo em código, use `\|`. Se a tabela não couber na página, só ela ganha barra de rolagem. Também dá para [deixar que ela ocupe mais espaço](../style/layout.md#conteúdo-mais-largo-que-a-página).
 
 ## Listas de tarefas
 

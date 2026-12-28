@@ -64,7 +64,7 @@ Estes são os arquivos disponíveis:
 
 ## Usar uma view própria
 
-Se você prefere montar a página do zero em vez de editar a do pacote, crie uma view na aplicação. Este exemplo, em `resources/views/manual/page.blade.php`, mostra o título, o conteúdo e um link para a próxima página:
+Se você prefere montar a página do zero em vez de editar a do pacote, crie uma view na aplicação. Este exemplo, em `resources/views/manual/page.blade.php`, mostra o título, o conteúdo, os cartões de uma seção sem texto e um link para a próxima página:
 
 ```blade
 @extends('manual::layout')
@@ -79,6 +79,8 @@ Se você prefere montar a página do zero em vez de editar a do pacote, crie uma
         {!! $page->articleHtml() !!}
     </article>
 
+    @includeWhen($page->children !== [] && trim($page->articleHtml()) === '', 'manual::partials.children', ['children' => $page->children])
+
     @if ($nextPage)
         <a href="{{ $nextPage['url'] }}">Próxima página: {{ $nextPage['title'] }}</a>
     @endif
@@ -92,7 +94,7 @@ Depois, informe a view na configuração:
 'view' => 'manual.page',
 ```
 
-Como ela estende `manual::layout`, o menu e a busca continuam disponíveis. Se preferir usar o layout da sua aplicação, troque a primeira linha.
+Como ela estende `manual::layout`, o menu e a busca continuam disponíveis. A página inicial com `layout: home` não usa essa view: para alterá-la, edite `home.blade.php`. Se preferir usar o layout da sua aplicação, troque a primeira linha.
 
 A view recebe estas variáveis:
 
