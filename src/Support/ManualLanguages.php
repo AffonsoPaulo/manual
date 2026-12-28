@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 use Closure;
 use Locale;

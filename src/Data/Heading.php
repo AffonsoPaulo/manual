@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
 use JsonSerializable;
 

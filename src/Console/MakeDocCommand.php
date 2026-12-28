@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Console;
+namespace AffonsoPaulo\Manual\Console;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ResolvedDocumentPath;
+use AffonsoPaulo\Manual\Exceptions\DocumentAlreadyExistsException;
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Exceptions\UnwritableDocumentException;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Content\DocumentWriter;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\NumberedName;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Illuminate\Support\Str;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ResolvedDocumentPath;
-use ServeraCloud\Manual\Exceptions\DocumentAlreadyExistsException;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\DocumentWriter;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Support\NumberedName;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Yaml\Yaml;
 

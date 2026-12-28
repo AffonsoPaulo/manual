@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Unit;
+namespace AffonsoPaulo\Manual\Tests\Unit;
 
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Services\FrontMatterParser;
 
 final class PageFieldsTest extends TestCase {
     /**

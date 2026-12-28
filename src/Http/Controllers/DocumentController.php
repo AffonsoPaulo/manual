@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Exceptions\DocumentNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Services\PageAccess;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Services\PageAccess;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 final class DocumentController extends Controller {

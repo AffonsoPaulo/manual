@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
 use Closure;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -18,7 +18,7 @@ final class ManualCache {
     /**
      * Bump whenever the shape of a cached payload changes.
      */
-    private const string FORMAT = '35';
+    private const string FORMAT = '36';
 
     /** @var list<string>|null Keys to be remembered together, while there are more to come. */
     private ?array $pending = null;

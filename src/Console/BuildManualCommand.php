@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Console;
+namespace AffonsoPaulo\Manual\Console;
 
+use AffonsoPaulo\Manual\Services\Checks\ConfigChecker;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Files\FileRules;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
 use Illuminate\Console\Command;
-use ServeraCloud\Manual\Services\ConfigChecker;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\FileRules;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Services\MediaLocator;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;

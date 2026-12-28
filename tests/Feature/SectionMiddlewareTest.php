@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\ManualServiceProvider;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Closure;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
@@ -13,9 +16,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\ManualServiceProvider;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 final class SectionMiddlewareTest extends TestCase {

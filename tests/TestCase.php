@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests;
+namespace AffonsoPaulo\Manual\Tests;
 
+use AffonsoPaulo\Manual\ManualServiceProvider;
+use AffonsoPaulo\Manual\Services\ManualRepository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Sleep;
 use Orchestra\Testbench\TestCase as Orchestra;
-use ServeraCloud\Manual\ManualServiceProvider;
-use ServeraCloud\Manual\Services\ManualRepository;
 
 abstract class TestCase extends Orchestra {
     protected string $docsPath;

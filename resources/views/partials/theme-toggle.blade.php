@@ -1,6 +1,6 @@
-@use('ServeraCloud\Manual\Support\ManualAssets')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualAssets')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if ($assetsEnabled && ManualAssets::themeToggle())
 <button type="button" class="manual-icon-button manual-theme-toggle" data-theme-toggle aria-label="{{ ManualText::get('theme') }}" title="{{ ManualText::get('theme') }}" hidden>
     {!! ManualIcon::svg('sun', 'manual-icon manual-icon-light') !!}

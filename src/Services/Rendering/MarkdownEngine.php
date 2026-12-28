@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Rendering;
 
+use AffonsoPaulo\Manual\Markdown\ManualSyntax;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use League\CommonMark\Environment\Environment;
@@ -13,7 +14,6 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\Block\Document;
 use League\CommonMark\Parser\MarkdownParser;
-use ServeraCloud\Manual\Markdown\ManualSyntax;
 
 /**
  * The single Markdown setup, shared by the page renderer and the metadata extractor.

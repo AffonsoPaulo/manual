@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 {{-- "full" at the end of the page, "list" beside the text and "icons" in the bar of small screens. --}}
 @if ($page->actions !== [])
 <div class="manual-page-actions manual-page-actions-{{ $style }}" role="group" aria-label="{{ ManualText::get('page_actions') }}">

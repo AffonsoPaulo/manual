@@ -2,27 +2,35 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Data\BreadcrumbItem;
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\DocumentError;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Data\NavigationNode;
+use AffonsoPaulo\Manual\Data\RenderedManualPage;
+use AffonsoPaulo\Manual\Exceptions\DocumentNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Services\Checks\PageChecker;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\Files\SharedFolders;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
+use AffonsoPaulo\Manual\Services\Rendering\PageCards;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\SectionColor;
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
 use Normalizer;
-use ServeraCloud\Manual\Data\BreadcrumbItem;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\DocumentError;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Data\NavigationNode;
-use ServeraCloud\Manual\Data\RenderedManualPage;
-use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\ManualUrl;
 use Throwable;
-use ServeraCloud\Manual\Support\SectionColor;
 
 final class ManualRepository {
     public function __construct(

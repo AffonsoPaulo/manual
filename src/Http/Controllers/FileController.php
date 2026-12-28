@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Services\Files\FileRules;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\PageAccess;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
 use Illuminate\Http\Request;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\FileLocator;
-use ServeraCloud\Manual\Services\FileRules;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Services\MediaLocator;
-use ServeraCloud\Manual\Services\PageAccess;
-use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

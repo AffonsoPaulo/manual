@@ -1,6 +1,6 @@
 @use('Illuminate\Support\Carbon')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @php($published = $document->frontMatter['published'] ?? null)
 @php($updated = $document->frontMatter['updated'] ?? null)
 @php($updated = $updated === $published ? null : $updated)

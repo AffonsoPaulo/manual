@@ -1,7 +1,7 @@
-@use('ServeraCloud\Manual\Support\EditorLink')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
-@use('ServeraCloud\Manual\Support\PageProblem')
+@use('AffonsoPaulo\Manual\Support\EditorLink')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\PageProblem')
 {{-- Only filled while app.debug is on. --}}
 @if ($problems !== [])
 <details class="manual-problems">

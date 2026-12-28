@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Unit;
+namespace AffonsoPaulo\Manual\Tests\Unit;
 
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use ReflectionMethod;
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class ManualCacheTest extends TestCase
 {

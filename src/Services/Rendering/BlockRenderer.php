@@ -2,8 +2,16 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Rendering;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Markdown\ManualBlock;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Support\FileCard;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\RawHtml;
+use AffonsoPaulo\Manual\Support\Video;
 use Closure;
 use DOMDocument;
 use DOMElement;
@@ -11,13 +19,6 @@ use DOMNode;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\View;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Markdown\ManualBlock;
-use ServeraCloud\Manual\Support\FileCard;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\RawHtml;
-use ServeraCloud\Manual\Support\Video;
 
 /**
  * Turns the blocks of a page into the views of "manual::blocks". A new view there is a new block.
@@ -67,7 +68,7 @@ final class BlockRenderer {
         $view = $name === null ? null : $this->views->make($name);
         $path = $view instanceof View ? $view->getPath() : null;
 
-        return $path !== null && ! str_starts_with((string) realpath($path), dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'resources');
+        return $path !== null && ! str_starts_with((string) realpath($path), dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources');
     }
 
     /**

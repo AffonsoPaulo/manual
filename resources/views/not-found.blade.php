@@ -1,7 +1,7 @@
 @extends('manual::layout')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualLanguages')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualLanguages')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 
 @section('title', ManualText::get('not_found_title') . ' · ' . $siteTitle)
 

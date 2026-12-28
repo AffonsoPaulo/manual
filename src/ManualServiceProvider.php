@@ -2,39 +2,39 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual;
+namespace AffonsoPaulo\Manual;
 
+use AffonsoPaulo\Manual\Console\BuildManualCommand;
+use AffonsoPaulo\Manual\Console\ClearManualCommand;
+use AffonsoPaulo\Manual\Console\InitDocCommand;
+use AffonsoPaulo\Manual\Console\MakeDocCommand;
+use AffonsoPaulo\Manual\Http\Controllers\AssetController;
+use AffonsoPaulo\Manual\Http\Controllers\DocumentController;
+use AffonsoPaulo\Manual\Http\Controllers\FileController;
+use AffonsoPaulo\Manual\Http\Controllers\SearchIndexController;
+use AffonsoPaulo\Manual\Http\Controllers\WebManifestController;
+use AffonsoPaulo\Manual\Http\Middleware\SetManualLanguage;
+use AffonsoPaulo\Manual\Services\Content\ContentMetadataExtractor;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\Content\MarkdownHelperResolver;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\Files\SharedFolders;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Services\PageAccess;
+use AffonsoPaulo\Manual\Services\PortableUrls;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownEngine;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
+use AffonsoPaulo\Manual\Services\SearchIndexer;
+use AffonsoPaulo\Manual\Support\ManualAssets;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use ServeraCloud\Manual\Console\BuildManualCommand;
-use ServeraCloud\Manual\Console\ClearManualCommand;
-use ServeraCloud\Manual\Console\InitDocCommand;
-use ServeraCloud\Manual\Console\MakeDocCommand;
-use ServeraCloud\Manual\Http\Controllers\AssetController;
-use ServeraCloud\Manual\Http\Controllers\DocumentController;
-use ServeraCloud\Manual\Http\Controllers\FileController;
-use ServeraCloud\Manual\Http\Controllers\SearchIndexController;
-use ServeraCloud\Manual\Http\Controllers\WebManifestController;
-use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
-use ServeraCloud\Manual\Services\ContentMetadataExtractor;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\FrontMatterParser;
-use ServeraCloud\Manual\Services\MediaLocator;
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Services\MarkdownEngine;
-use ServeraCloud\Manual\Services\MarkdownHelperResolver;
-use ServeraCloud\Manual\Services\MarkdownRenderer;
-use ServeraCloud\Manual\Services\PageAccess;
-use ServeraCloud\Manual\Services\PortableUrls;
-use ServeraCloud\Manual\Services\SearchIndexer;
-use ServeraCloud\Manual\Services\SharedFolders;
-use ServeraCloud\Manual\Support\ManualAssets;
-use ServeraCloud\Manual\Support\ManualUrl;
 
 final class ManualServiceProvider extends ServiceProvider {
     public function register(): void {

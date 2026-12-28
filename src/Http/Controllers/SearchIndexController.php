@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use ServeraCloud\Manual\Services\ManualRepository;
 
 final class SearchIndexController extends Controller {
     public function __invoke(Request $request, ManualRepository $manual): JsonResponse {

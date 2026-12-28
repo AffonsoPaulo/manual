@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Console;
+namespace AffonsoPaulo\Manual\Console;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
 use Illuminate\Console\Command;
-use ServeraCloud\Manual\Services\ManualRepository;
 
 final class ClearManualCommand extends Command {
     protected $signature = 'manual:clear';

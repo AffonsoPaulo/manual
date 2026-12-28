@@ -1,5 +1,5 @@
 @extends('manual::layout')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 
 @section('title', ManualText::get('error_title') . ' · ' . $siteTitle)
 

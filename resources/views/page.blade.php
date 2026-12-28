@@ -1,5 +1,5 @@
 @extends('manual::layout')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 
 @section('title', $document->isHomePage() ? $siteTitle : $document->title . ' · ' . $siteTitle)
 @section('description', $document->description ?? '')
@@ -39,7 +39,7 @@
     <aside class="manual-page-side">
         @include('manual::partials.toc', ['compact' => false])
         @include('manual::partials.page-actions', ['style' => 'list'])
-        <a class="manual-to-top" href="#manual-content" data-to-top>{!! ServeraCloud\Manual\Support\ManualIcon::svg('arrow-up') !!}{{ ManualText::get('to_top') }}</a>
+        <a class="manual-to-top" href="#manual-content" data-to-top>{!! AffonsoPaulo\Manual\Support\ManualIcon::svg('arrow-up') !!}{{ ManualText::get('to_top') }}</a>
     </aside>
     @endunless
 </div>

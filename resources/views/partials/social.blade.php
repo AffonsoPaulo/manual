@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualDisplay')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualDisplay')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if (ManualDisplay::social() !== [])
 <div class="manual-social" role="group" aria-label="{{ ManualText::get('social') }}">
     @foreach (ManualDisplay::social() as $item)

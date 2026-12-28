@@ -1,4 +1,4 @@
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 {{-- The sections above the page. The home page is in the menu, and the page itself is the title right below. --}}
 @php($sections = array_filter(array_slice($breadcrumbs, 0, -1), fn ($breadcrumb): bool => $breadcrumb->url !== route('manual.document')))
 @if ($sections !== [])

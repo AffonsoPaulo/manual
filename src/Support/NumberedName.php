@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 /**
  * A number and a dot before the name of a file or folder set its position: "1.first-steps".

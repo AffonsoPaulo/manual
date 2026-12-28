@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <ul class="manual-nav-list">
     @foreach ($items as $item)
     @php($hasIcon = ManualIcon::exists($item['icon'] ?? null))

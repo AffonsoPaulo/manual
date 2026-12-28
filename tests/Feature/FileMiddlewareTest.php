@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\Files\FileRules;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\FileRules;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class FileMiddlewareTest extends TestCase {
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

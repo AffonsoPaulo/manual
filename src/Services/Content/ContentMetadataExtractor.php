@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Data\Heading;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownEngine;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading as HeadingNode;
-use ServeraCloud\Manual\Data\Heading;
 
 /**
  * Reads headings and searchable text from the same syntax tree used to render the page.

@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 {{-- With the split header, only small screens show this bar. --}}
 <header class="manual-topbar">
     <div class="manual-topbar-start">

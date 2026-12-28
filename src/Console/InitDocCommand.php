@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Console;
+namespace AffonsoPaulo\Manual\Console;
 
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Services\Content\DocumentWriter;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
 use Illuminate\Console\Command;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Services\DocumentWriter;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualText;
 
 final class InitDocCommand extends Command {
     protected $signature = 'manual:init

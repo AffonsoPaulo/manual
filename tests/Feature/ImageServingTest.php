@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\MediaLocator;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class ImageServingTest extends TestCase {
     private static string $minimalPng;

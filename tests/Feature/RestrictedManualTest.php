@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Closure;
 use Illuminate\Http\Request;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class RestrictedManualTest extends TestCase {
     protected function defineEnvironment($app): void {

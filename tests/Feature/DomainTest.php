@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\Checks\ConfigChecker;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\ConfigChecker;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class DomainTest extends TestCase {
     protected function defineEnvironment($app): void {

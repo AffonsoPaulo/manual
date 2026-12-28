@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if ($file === null)
 {{-- An address that is not of a file. While app.debug is on, a message at the top of the page explains it. --}}
 <p>{{ $options['title'] ?? ManualText::get('file') }}</p>

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 /**
  * "theme.favicon": one image, or one for each place where the icon of a site appears.

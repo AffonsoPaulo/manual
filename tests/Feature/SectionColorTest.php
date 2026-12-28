@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Support\SectionColor;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Support\SectionColor;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class SectionColorTest extends TestCase {
     /**

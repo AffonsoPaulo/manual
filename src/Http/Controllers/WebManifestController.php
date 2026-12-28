@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Support\Favicon;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use ServeraCloud\Manual\Support\Favicon;
-use ServeraCloud\Manual\Support\ManualUrl;
 
 /**
  * What a phone asks for when the manual is added to its home screen.

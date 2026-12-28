@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Middleware;
+namespace AffonsoPaulo\Manual\Http\Middleware;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use Closure;
 use Illuminate\Http\Request;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

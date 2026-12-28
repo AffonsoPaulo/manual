@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\NumberedName;
 use Closure;
 use Normalizer;
-use ServeraCloud\Manual\Services\ManualPathResolver;
-use ServeraCloud\Manual\Support\NumberedName;
 
 final readonly class ManualManifest {
     /**

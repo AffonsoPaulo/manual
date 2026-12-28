@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Unit;
+namespace AffonsoPaulo\Manual\Tests\Unit;
 
-use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
-use ServeraCloud\Manual\Exceptions\DuplicateRouteNameException;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Exceptions\DuplicateRouteException;
+use AffonsoPaulo\Manual\Exceptions\DuplicateRouteNameException;
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Exceptions\UnreadableDocumentException;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class DocumentScannerTest extends TestCase {
     /**

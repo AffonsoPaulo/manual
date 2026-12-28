@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Rendering;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Data\NavigationNode;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\NumberedName;
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Data\NavigationNode;
-use ServeraCloud\Manual\Support\NumberedName;
 
 /**
  * Pages and sections as cards: a title, a description, an address and what identifies them at a glance.

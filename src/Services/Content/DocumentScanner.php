@@ -2,27 +2,32 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\DocumentError;
+use AffonsoPaulo\Manual\Data\Heading;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Exceptions\DuplicateRouteException;
+use AffonsoPaulo\Manual\Exceptions\DuplicateRouteNameException;
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Exceptions\InvalidIncludeException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Exceptions\ReservedRouteException;
+use AffonsoPaulo\Manual\Exceptions\UnreadableDocumentException;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\Files\SharedFolders;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\PortableUrls;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\Suggestion;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Sleep;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\DocumentError;
-use ServeraCloud\Manual\Data\Heading;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
-use ServeraCloud\Manual\Exceptions\DuplicateRouteNameException;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Exceptions\InvalidIncludeException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Exceptions\ReservedRouteException;
-use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\NumberedName;
-use ServeraCloud\Manual\Support\Suggestion;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 

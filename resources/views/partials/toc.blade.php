@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @php($headings = $page->tableOfContents())
 @if ($compact)
 {{-- The bar at the top of the page on small screens. --}}

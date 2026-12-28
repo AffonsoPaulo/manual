@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 /**
  * Bundled styles and scripts. They are served by the package itself, so publishing them is

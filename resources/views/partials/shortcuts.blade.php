@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <dialog class="manual-dialog manual-shortcuts" aria-labelledby="manual-shortcuts-title" data-shortcuts>
     <div class="manual-dialog-head">
         <h2 id="manual-shortcuts-title">{{ ManualText::get('shortcuts') }}</h2>

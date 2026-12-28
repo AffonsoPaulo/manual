@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 /**
  * Interface texts of the manual, in the language of the application or of "manual.locale". Texts missing from a

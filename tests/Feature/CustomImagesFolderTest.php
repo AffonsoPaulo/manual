@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class CustomImagesFolderTest extends TestCase {
     protected function defineEnvironment($app): void {

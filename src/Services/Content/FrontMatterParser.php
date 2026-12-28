@@ -2,17 +2,18 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Data\ParsedFrontMatter;
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Node\NodeIterator;
 use League\CommonMark\Parser\MarkdownParser;
 use Normalizer;
-use ServeraCloud\Manual\Data\ParsedFrontMatter;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 

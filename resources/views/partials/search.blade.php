@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <dialog class="manual-dialog manual-search-dialog" aria-label="{{ ManualText::get('search_label') }}" data-search-dialog>
     <div class="manual-search-field">
         {!! ManualIcon::svg('search') !!}

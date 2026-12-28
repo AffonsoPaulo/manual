@@ -2,8 +2,17 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Exceptions\DocumentPublicPathNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\DocumentRouteNameNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\InvalidMarkdownHelperException;
+use AffonsoPaulo\Manual\Exceptions\NamedRouteNotFoundException;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\PortableUrls;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownEngine;
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Routing\Router;
@@ -12,12 +21,6 @@ use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use League\CommonMark\Extension\Table\Table;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Exceptions\DocumentPublicPathNotFoundException;
-use ServeraCloud\Manual\Exceptions\DocumentRouteNameNotFoundException;
-use ServeraCloud\Manual\Exceptions\InvalidMarkdownHelperException;
-use ServeraCloud\Manual\Exceptions\NamedRouteNotFoundException;
-use ServeraCloud\Manual\Support\ManualUrl;
 use Stringable;
 use Throwable;
 use UnitEnum;

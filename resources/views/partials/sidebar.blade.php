@@ -1,6 +1,6 @@
-@use('ServeraCloud\Manual\Support\ManualDisplay')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualDisplay')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <aside class="manual-sidebar" id="manual-sidebar">
     @if ($assetsEnabled)
     <button type="button" class="manual-icon-button manual-sidebar-close" aria-label="{{ ManualText::get('nav_close') }}" data-sidebar-close>{!! ManualIcon::svg('x') !!}</button>

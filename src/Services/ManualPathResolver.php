@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Data\ResolvedDocumentPath;
+use AffonsoPaulo\Manual\Exceptions\InvalidDocumentPathException;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\NumberedName;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Normalizer;
-use ServeraCloud\Manual\Data\ResolvedDocumentPath;
-use ServeraCloud\Manual\Exceptions\InvalidDocumentPathException;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\NumberedName;
 
 final class ManualPathResolver {
     public function __construct(

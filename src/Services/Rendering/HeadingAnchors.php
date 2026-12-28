@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Rendering;
 
+use AffonsoPaulo\Manual\Services\Content\MarkdownText;
 use Illuminate\Support\Str;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;

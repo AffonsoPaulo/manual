@@ -2,14 +2,17 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Files;
 
+use AffonsoPaulo\Manual\Exceptions\InvalidFrontMatterException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Exceptions\UnreadableDocumentException;
+use AffonsoPaulo\Manual\Services\Checks\PageFieldChecker;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\Video;
 use Normalizer;
-use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
-use ServeraCloud\Manual\Exceptions\ManualException;
-use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\Video;
 use Symfony\Component\Finder\Finder;
 
 /**

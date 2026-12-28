@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualText;
 use Closure;
 use JsonSerializable;
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\ManualText;
 
 final readonly class DocumentDescriptor implements JsonSerializable {
     /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use ServeraCloud\Manual\Services\ManualPathResolver;
 
 /**
  * Addresses of the pages, images and files. The path is encoded here because many Laravel versions

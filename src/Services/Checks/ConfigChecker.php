@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Checks;
 
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\EditorLink;
+use AffonsoPaulo\Manual\Support\Favicon;
+use AffonsoPaulo\Manual\Support\ManualAssets;
+use AffonsoPaulo\Manual\Support\ManualDisplay;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\Suggestion;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
-use ServeraCloud\Manual\Support\EditorLink;
-use ServeraCloud\Manual\Support\Favicon;
-use ServeraCloud\Manual\Support\ManualAssets;
-use ServeraCloud\Manual\Support\ManualDisplay;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Support\Suggestion;
 
 /**
  * Settings of config/manual.php that do nothing with the value they have. The manual opens with the default ones.
@@ -44,7 +47,7 @@ final class ConfigChecker {
      * @return list<string>
      */
     private function names(): array {
-        $known = array_keys((array) require dirname(__DIR__, 2) . '/config/manual.php');
+        $known = array_keys((array) require dirname(__DIR__, 3) . '/config/manual.php');
         $warnings = [];
 
         foreach (array_diff(array_keys((array) $this->config->get('manual', [])), $known) as $name) {

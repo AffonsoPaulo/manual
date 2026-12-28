@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Exceptions\DuplicateRouteException;
+use AffonsoPaulo\Manual\Services\Content\MarkdownHelperResolver;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Container\Container;
@@ -14,12 +20,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Normalizer;
 use RuntimeException;
-use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Services\MarkdownHelperResolver;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class ResilienceTest extends TestCase {
     public function test_two_saves_of_the_same_size_in_one_second_are_both_visible(): void {

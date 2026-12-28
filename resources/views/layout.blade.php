@@ -1,6 +1,6 @@
-@use('ServeraCloud\Manual\Support\ManualDisplay')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualDisplay')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <!DOCTYPE html>
 <html lang="{{ ManualText::htmlLang() }}" @foreach (ManualDisplay::attributes() as $name => $value) {{ $name }}="{{ $value }}" @endforeach>
 

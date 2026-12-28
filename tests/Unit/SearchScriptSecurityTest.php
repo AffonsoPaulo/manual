@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Unit;
+namespace AffonsoPaulo\Manual\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 

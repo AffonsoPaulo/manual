@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
-use ServeraCloud\Manual\Exceptions\ManualException;
+use AffonsoPaulo\Manual\Exceptions\ManualException;
 
 /**
  * A document left out of the manual because it could not be loaded.

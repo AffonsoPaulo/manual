@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\FrontMatterParser;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class MakeDocCommandTest extends TestCase {
     public function test_it_creates_a_new_document_from_a_simple_name(): void {

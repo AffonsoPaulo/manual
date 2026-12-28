@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Files;
 
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
 use Closure;
 use Normalizer;
-use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Finder\Finder;
 
 /**

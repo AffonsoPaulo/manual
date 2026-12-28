@@ -2,15 +2,20 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Checks;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\PortableUrls;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownRenderer;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\Suggestion;
+use AffonsoPaulo\Manual\Support\Video;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Support\Suggestion;
-use ServeraCloud\Manual\Support\Video;
 
 /**
  * Everything in a page that will not appear as the author expects. "manual:build" shows it for the whole manual, and

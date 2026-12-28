@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
 /**
  * Icons drawn inside the page, in the color of the text. The names are those of https://lucide.dev/icons.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Markdown;
+namespace AffonsoPaulo\Manual\Markdown;
 
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
 use League\CommonMark\Parser\Block\BlockStart;

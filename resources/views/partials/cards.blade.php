@@ -1,7 +1,7 @@
 @use('Illuminate\Support\Str')
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
-@use('ServeraCloud\Manual\Support\SectionColor')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\SectionColor')
 @if ($cards !== [])
 <ul class="manual-block manual-cards" data-columns="{{ min(max($columns ?? 3, 1), 4, count($cards)) }}">
     @foreach ($cards as $card)

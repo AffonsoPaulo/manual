@@ -38,18 +38,18 @@
     },
     "autoload": {
         "psr-4": {
-            "ServeraCloud\\Manual\\": "src/"
+            "AffonsoPaulo\\Manual\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "ServeraCloud\\Manual\\Tests\\": "tests/"
+            "AffonsoPaulo\\Manual\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "ServeraCloud\\Manual\\ManualServiceProvider"
+                "AffonsoPaulo\\Manual\\ManualServiceProvider"
             ]
         }
     },

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class DocumentationRoutesTest extends TestCase {
     public function test_default_prefix_maps_nested_markdown_routes_and_index_pages(): void {

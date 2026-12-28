@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Files;
 
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
 use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 

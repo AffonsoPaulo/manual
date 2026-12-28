@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\ManualServiceProvider;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Support\Facades\URL;
-use ServeraCloud\Manual\ManualServiceProvider;
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class UnusualSettingsTest extends TestCase {
     public function test_the_prefix_can_have_parameters(): void {

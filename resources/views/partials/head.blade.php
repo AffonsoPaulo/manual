@@ -1,7 +1,7 @@
 @use('Illuminate\Support\Facades\Vite')
-@use('ServeraCloud\Manual\Support\Favicon')
-@use('ServeraCloud\Manual\Support\ManualAssets')
-@use('ServeraCloud\Manual\Support\ManualDisplay')
+@use('AffonsoPaulo\Manual\Support\Favicon')
+@use('AffonsoPaulo\Manual\Support\ManualAssets')
+@use('AffonsoPaulo\Manual\Support\ManualDisplay')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">

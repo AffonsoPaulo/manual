@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Exceptions\DocumentStubNotFoundException;
+use AffonsoPaulo\Manual\Exceptions\UnwritableDocumentException;
 use Illuminate\Filesystem\Filesystem;
-use ServeraCloud\Manual\Exceptions\DocumentStubNotFoundException;
-use ServeraCloud\Manual\Exceptions\UnwritableDocumentException;
 use Symfony\Component\Finder\SplFileInfo;
 use Throwable;
 
@@ -80,6 +80,6 @@ final class DocumentWriter {
     }
 
     private function bundledStub(string $relativePath): string {
-        return dirname(__DIR__) . '/Console/stubs/' . $relativePath;
+        return dirname(__DIR__, 2) . '/Console/stubs/' . $relativePath;
     }
 }

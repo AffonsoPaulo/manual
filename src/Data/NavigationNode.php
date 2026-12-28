@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\SectionColor;
 use Illuminate\Support\Str;
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\NumberedName;
-use ServeraCloud\Manual\Support\SectionColor;
 
 final class NavigationNode {
     public ?DocumentDescriptor $indexDocument = null;

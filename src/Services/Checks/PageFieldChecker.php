@@ -2,20 +2,21 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Checks;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualIcon;
+use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\SectionColor;
+use AffonsoPaulo\Manual\Support\Suggestion;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\ManualIcon;
-use ServeraCloud\Manual\Support\NumberedName;
-use ServeraCloud\Manual\Support\SectionColor;
-use ServeraCloud\Manual\Support\Suggestion;
 
 /**
  * Fields that never break a page, but do nothing with the value they have.

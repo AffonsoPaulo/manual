@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualUrl')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualUrl')
 <a href="{{ route('manual.document') }}" class="manual-brand" @if (config('manual.site_short_title')) title="{{ $siteTitle }}" aria-label="{{ config('manual.site_short_title') }} · {{ $siteTitle }}" @endif>
     @if (config('manual.theme.logo'))
     <img src="{{ ManualUrl::file(config('manual.theme.logo')) }}" alt="" class="manual-brand-logo">

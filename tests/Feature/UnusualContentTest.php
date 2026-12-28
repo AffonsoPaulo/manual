@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class UnusualContentTest extends TestCase {
     #[DataProvider('indentedBlocks')]

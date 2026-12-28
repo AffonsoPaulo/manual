@@ -2,8 +2,18 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Rendering;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Services\Files\FileLocator;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\ManualIcon;
+use AffonsoPaulo\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\ManualUrl;
+use AffonsoPaulo\Manual\Support\RawHtml;
+use AffonsoPaulo\Manual\Support\Video;
 use Closure;
 use DOMDocument;
 use DOMElement;
@@ -17,13 +27,6 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use ReflectionClass;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Support\ManualIcon;
-use ServeraCloud\Manual\Support\ManualText;
-use ServeraCloud\Manual\Support\ManualUrl;
-use ServeraCloud\Manual\Support\RawHtml;
-use ServeraCloud\Manual\Support\Video;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Throwable;
 use WeakMap;

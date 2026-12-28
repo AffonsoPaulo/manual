@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\Checks\ConfigChecker;
+use AffonsoPaulo\Manual\Services\Content\DocumentScanner;
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Support\EditorLink;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\PageProblem;
+use AffonsoPaulo\Manual\Support\Suggestion;
+use AffonsoPaulo\Manual\Support\Video;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\ConfigChecker;
-use ServeraCloud\Manual\Services\DocumentScanner;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Support\EditorLink;
-use ServeraCloud\Manual\Support\PageProblem;
-use ServeraCloud\Manual\Support\Suggestion;
-use ServeraCloud\Manual\Support\Video;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Tests\TestCase;
 
 /**
  * What helps whoever writes the manual: messages, drafts, old addresses, included files and the blocks for text.

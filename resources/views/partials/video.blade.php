@@ -1,4 +1,4 @@
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 <div class="manual-video">
     @if ($video->isFile)
     <video src="{{ $video->url }}" title="{{ $title }}" controls preload="metadata">@if (! empty($subtitles))<track kind="captions" src="{{ $subtitles }}" srclang="{{ ManualText::htmlLang() }}" label="{{ ManualText::get('video_subtitles') }}">@endif</video>

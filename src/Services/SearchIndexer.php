@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Services\Content\MarkdownText;
 use Closure;
-use ServeraCloud\Manual\Data\ManualManifest;
 
 final class SearchIndexer {
     /**

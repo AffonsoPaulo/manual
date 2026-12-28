@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Exceptions\InvalidIncludeException;
+use AffonsoPaulo\Manual\Markdown\ManualBlock;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownEngine;
 use Closure;
-use ServeraCloud\Manual\Exceptions\InvalidIncludeException;
-use ServeraCloud\Manual\Markdown\ManualBlock;
 
 /**
  * Puts the text of a file of the "_includes" folder where a page has "[!INCLUDE file="notice.md"]", before anything else

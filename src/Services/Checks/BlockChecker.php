@@ -2,8 +2,25 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Checks;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Data\ManualManifest;
+use AffonsoPaulo\Manual\Markdown\ManualBlock;
+use AffonsoPaulo\Manual\Markdown\ManualSyntax;
+use AffonsoPaulo\Manual\Markdown\StrayBlockEnd;
+use AffonsoPaulo\Manual\Services\Content\FrontMatterParser;
+use AffonsoPaulo\Manual\Services\Files\MediaLocator;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Services\Rendering\BlockRenderer;
+use AffonsoPaulo\Manual\Services\Rendering\MarkdownEngine;
+use AffonsoPaulo\Manual\Services\Rendering\PageCards;
+use AffonsoPaulo\Manual\Support\FileCard;
+use AffonsoPaulo\Manual\Support\ManualIcon;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\Suggestion;
+use AffonsoPaulo\Manual\Support\Video;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
@@ -25,17 +42,6 @@ use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Inline\Text;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerHelper;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Data\ManualManifest;
-use ServeraCloud\Manual\Markdown\ManualBlock;
-use ServeraCloud\Manual\Markdown\ManualSyntax;
-use ServeraCloud\Manual\Markdown\StrayBlockEnd;
-use ServeraCloud\Manual\Support\FileCard;
-use ServeraCloud\Manual\Support\ManualIcon;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Support\NumberedName;
-use ServeraCloud\Manual\Support\Suggestion;
-use ServeraCloud\Manual\Support\Video;
 
 /**
  * Blocks that will not appear as the author expects, with the line of each one.

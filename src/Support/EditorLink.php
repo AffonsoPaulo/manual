@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
 use Illuminate\Support\Str;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
-use ServeraCloud\Manual\Services\ManualPathResolver;
 
 /**
  * Where a file of the manual is opened to be corrected: the editor of the computer while the application runs in it,

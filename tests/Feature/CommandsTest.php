@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class CommandsTest extends TestCase {
     public function test_build_command_warms_page_and_search_cache(): void {

@@ -1,6 +1,6 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualLanguages')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualLanguages')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if (ManualLanguages::switcher())
 <details class="manual-menu manual-languages" data-manual-menu data-language-switcher>
     <summary class="manual-icon-button" aria-label="{{ ManualText::get('language') }}" title="{{ ManualText::get('language') }}">

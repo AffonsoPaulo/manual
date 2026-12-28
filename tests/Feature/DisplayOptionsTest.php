@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class DisplayOptionsTest extends TestCase {
     public function test_layout_options_reach_the_styles(): void {

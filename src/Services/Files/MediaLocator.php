@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Files;
 
+use AffonsoPaulo\Manual\Services\ManualPathResolver;
+use AffonsoPaulo\Manual\Support\Video;
 use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use ServeraCloud\Manual\Support\Video;
 
 /**
  * Finds the images and videos that may be served, from the "_media" folder. Their route and "manual:build" share

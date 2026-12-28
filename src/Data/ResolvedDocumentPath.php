@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Data;
+namespace AffonsoPaulo\Manual\Data;
 
-use ServeraCloud\Manual\Support\FileLabel;
-use ServeraCloud\Manual\Support\ManualText;
+use AffonsoPaulo\Manual\Support\FileLabel;
+use AffonsoPaulo\Manual\Support\ManualText;
 
 final readonly class ResolvedDocumentPath {
     /**

@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 {{-- Filled in by ui.js with the last page this reader opened. --}}
 <div class="manual-block" data-manual-continue hidden>
     <a class="manual-card manual-card-wide" href="#">

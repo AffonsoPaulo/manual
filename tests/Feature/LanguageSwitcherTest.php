@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
-use ServeraCloud\Manual\Services\ManualCache;
-use ServeraCloud\Manual\Support\ManualLanguages;
-use ServeraCloud\Manual\Tests\TestCase;
+use AffonsoPaulo\Manual\Services\ManualCache;
+use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Tests\TestCase;
 
 final class LanguageSwitcherTest extends TestCase {
     protected function setUp(): void {

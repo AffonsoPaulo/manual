@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if ($previousPage || $nextPage)
 <nav class="manual-pagination" aria-label="{{ ManualText::get('pagination') }}">
     @if ($previousPage)

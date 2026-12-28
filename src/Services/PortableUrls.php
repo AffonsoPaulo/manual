@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Support\ManualUrl;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\UrlGenerator;
-use ServeraCloud\Manual\Support\ManualUrl;
 
 /**
  * Keeps cached content independent of the host that produced it.

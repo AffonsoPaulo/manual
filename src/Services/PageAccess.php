@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services;
 
+use AffonsoPaulo\Manual\Data\ManualManifest;
 use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Session\Session;
@@ -14,7 +15,6 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
-use ServeraCloud\Manual\Data\ManualManifest;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 use WeakMap;

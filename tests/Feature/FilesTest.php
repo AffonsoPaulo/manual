@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Support\FileCard;
+use AffonsoPaulo\Manual\Support\Video;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use Illuminate\Auth\GenericUser;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Support\FileCard;
-use ServeraCloud\Manual\Support\Video;
-use ServeraCloud\Manual\Tests\TestCase;
 
 /**
  * Files that readers download, from the "_files" folder.

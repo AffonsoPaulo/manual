@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Http\Controllers;
+namespace AffonsoPaulo\Manual\Http\Controllers;
 
+use AffonsoPaulo\Manual\Support\ManualAssets;
 use Illuminate\Http\Request;
-use ServeraCloud\Manual\Support\ManualAssets;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**

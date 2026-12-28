@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Tests\Feature;
+namespace AffonsoPaulo\Manual\Tests\Feature;
 
+use AffonsoPaulo\Manual\Services\ManualRepository;
+use AffonsoPaulo\Manual\Tests\TestCase;
 use League\CommonMark\Extension\Attributes\AttributesExtension;
 use League\CommonMark\Extension\Footnote\FootnoteExtension;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ServeraCloud\Manual\Services\ManualRepository;
-use ServeraCloud\Manual\Tests\TestCase;
 
 final class MarkdownExtensionsTest extends TestCase {
     public function test_markdown_can_be_extended(): void {
@@ -64,7 +64,7 @@ final class MarkdownExtensionsTest extends TestCase {
 
         // The services are created again, as in a new request.
         foreach (array_keys($this->app->getBindings()) as $service) {
-            if (str_starts_with($service, 'ServeraCloud\\')) {
+            if (str_starts_with($service, 'AffonsoPaulo\\')) {
                 $this->app->forgetInstance($service);
             }
         }

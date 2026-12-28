@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Support;
+namespace AffonsoPaulo\Manual\Support;
 
+use AffonsoPaulo\Manual\Data\DocumentDescriptor;
 use Illuminate\Support\HtmlString;
-use ServeraCloud\Manual\Data\DocumentDescriptor;
 
 /**
  * A warning in parts, for the list at the top of the page: what is wrong, how to fix it, and where it is.

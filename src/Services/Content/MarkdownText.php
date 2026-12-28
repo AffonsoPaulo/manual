@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ServeraCloud\Manual\Services;
+namespace AffonsoPaulo\Manual\Services\Content;
 
+use AffonsoPaulo\Manual\Markdown\ManualBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
@@ -12,7 +13,6 @@ use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerInterface;
-use ServeraCloud\Manual\Markdown\ManualBlock;
 
 /**
  * Readable text of a node of the syntax tree, in a single line.

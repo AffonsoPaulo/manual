@@ -1,5 +1,5 @@
-@use('ServeraCloud\Manual\Support\ManualIcon')
-@use('ServeraCloud\Manual\Support\ManualText')
+@use('AffonsoPaulo\Manual\Support\ManualIcon')
+@use('AffonsoPaulo\Manual\Support\ManualText')
 @if ($assetsEnabled)
 <details class="manual-menu manual-settings" data-manual-menu data-reading-settings hidden>
     <summary class="manual-icon-button" aria-label="{{ ManualText::get('settings') }}" title="{{ ManualText::get('settings') }}">{!! ManualIcon::svg('settings') !!}</summary>
