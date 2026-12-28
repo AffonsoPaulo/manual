@@ -23,7 +23,7 @@ final class SectionMiddlewareTest extends TestCase {
         Route::get('/login', fn(): string => 'login')->name('login');
         Gate::define('notas', fn(GenericUser $user): bool => $user->getAuthIdentifier() === 1);
 
-        $this->writeDoc('index.md', "# Home\n\n[!CARDS from=sections]\n\n[!CARDS]\n- [Emitir](notas/emitir.md)\n- [](guia/abrir.md)\n[/CARDS]\n\n[Como emitir](notas/emitir.md)");
+        $this->writeDoc('index.md', "# Home\n\n[!CARDS from=sections]\n\n[!CARDS]\n- [Emitir](notas/emitir.md)\n- [](guia/abrir.md)\n[/CARDS]\n\nVeja [](notas/fiscal/cfop.md)\n\n[Como emitir](notas/emitir.md)");
         $this->writeDoc('guia/index.md', '# Guia');
         $this->writeDoc('guia/abrir.md', '# Abrir');
         $this->writeDoc('guia/interno.md', "---\nmiddleware: auth\ndescription: descrição interna\n---\n# Interno\n\ntexto interno");
@@ -50,6 +50,7 @@ final class SectionMiddlewareTest extends TestCase {
             ->assertDontSee('sigilosa')
             // A link written in the text stays, and works for those who can open it.
             ->assertSee('Como emitir')
+            ->assertSee('Página restrita')
             ->assertDontSee('data-broken-link', false);
 
         $this->assertSame(['', 'guia', 'guia/abrir'], array_column($this->getJson('/manual/_manual/search.json')->json('documents'), 'path'));
@@ -110,7 +111,7 @@ final class SectionMiddlewareTest extends TestCase {
 
     #[DataProvider('mistakes')]
     public function test_a_mistake_never_opens_the_section(string $frontMatter): void {
-        $this->writeDoc('notas/index.md', "---\n{$frontMatter}\n---\n# Notas");
+        $this->writeDoc('notas/index.md', str_starts_with($frontMatter, '!') ? substr($frontMatter, 1) : "---\n{$frontMatter}\n---\n# Notas");
         $this->signIn(1);
 
         $this->assertNotSame(200, $this->get('/manual/notas/emitir')->assertDontSee('sigiloso')->getStatusCode());
@@ -127,7 +128,18 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'capital letter' => ['Middleware: auth'];
         yield 'unknown name' => ['middleware: autenticado'];
         yield 'text instead of a list' => ["middleware: 'auth, can:notas'"];
+        yield 'without the closing line' => ["!---\nmiddleware: auth\n\n# Notas"];
+        yield 'without the closing line, after other fields' => ["!---\norder: 1\nicon: receipt\n\nmiddleware: auth\n\n# Notas"];
+        yield 'after the title' => ["!# Notas\n\n---\nmiddleware: auth\n---\n"];
+        yield 'in a second block' => ["!---\norder: 1\n---\n---\nmiddleware: auth\n---\n# Notas"];
+        yield 'other closing line' => ["!---\nmiddleware: auth\n...\n# Notas"];
         yield 'unknown permission' => ['middleware: can:nada'];
+    }
+
+    public function test_a_page_can_explain_the_setting(): void {
+        $this->writeDoc('guia/regras.md', "# Regras\n\n```md\n---\nmiddleware: auth\n---\n```\n\n---\n\nO campo middleware: auth restringe.");
+
+        $this->get('/manual/guia/regras')->assertOk()->assertSee('restringe');
     }
 
     public function test_an_unknown_middleware_is_reported(): void {

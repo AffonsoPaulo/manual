@@ -305,8 +305,8 @@ final class ManualRepository {
             (string) $this->config->get('manual.images.path', '_images'),
             $this->images->signature(),
             (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
-            // Cards leave out what the reader cannot open.
-            str_contains($document->markdown, '[!') ? implode("\n", array_keys($manifest->denied)) : '',
+            // Cards and links do not tell what the reader cannot open.
+            implode("\n", array_keys($manifest->denied)),
             ...ManualText::inContent(),
         );
 

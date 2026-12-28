@@ -63,6 +63,7 @@ return [
 
     'continue' => 'Continue de onde parou',
 
+    'restricted_page' => 'Página restrita',
     'code_text' => 'Texto',
 
     'callout_note' => 'Nota',

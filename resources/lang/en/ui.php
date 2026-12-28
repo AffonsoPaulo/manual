@@ -63,6 +63,7 @@ return [
 
     'continue' => 'Pick up where you left off',
 
+    'restricted_page' => 'Restricted page',
     'code_text' => 'Text',
 
     'callout_note' => 'Note',

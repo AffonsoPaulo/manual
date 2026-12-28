@@ -504,7 +504,7 @@ final class MarkdownRenderer {
             if ($target !== null) {
                 $node->setAttribute('href', $urlGenerator($target->routePath) . $this->toExistingSection($target, $suffix));
                 $node->setAttribute(BlockRenderer::PAGE_ATTRIBUTE, $target->relativePath);
-                $this->nameAfterPage($dom, $node, $target);
+                $this->nameAfterPage($dom, $node, isset($manifest->denied[$target->relativePath]) ? ManualText::get('restricted_page') : $target->title);
             } elseif (str_ends_with(strtolower($path), '.md')) {
                 $node->setAttribute('data-broken-link', '');
             }
@@ -518,11 +518,11 @@ final class MarkdownRenderer {
     }
 
     /**
-     * "[](page.md)" has the title of the page.
+     * "[](page.md)" has the title of the page, unless the reader cannot open it.
      */
-    private function nameAfterPage(DOMDocument $dom, DOMElement $link, DocumentDescriptor $target): void {
+    private function nameAfterPage(DOMDocument $dom, DOMElement $link, string $name): void {
         if ($link->childNodes->length === 0) {
-            $link->appendChild($dom->createTextNode($target->title));
+            $link->appendChild($dom->createTextNode($name));
         }
     }
 

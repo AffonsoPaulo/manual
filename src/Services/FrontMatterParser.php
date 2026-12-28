@@ -19,6 +19,8 @@ final class FrontMatterParser {
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
         // BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å".
         if (! preg_match('/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
+            $this->guardMisplacedMiddleware($contents, $documentPath);
+
             return new ParsedFrontMatter([], $contents);
         }
 
@@ -63,10 +65,29 @@ final class FrontMatterParser {
         $attributes = array_filter($attributes, fn(mixed $value): bool => $value !== null);
         $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath);
 
+        if (! array_key_exists('middleware', $normalized)) {
+            $this->guardMisplacedMiddleware(substr($contents, strlen($matches[0])), $documentPath);
+        }
+
         return new ParsedFrontMatter(
             attributes: $normalized,
             body: substr($contents, strlen($matches[0])),
         );
+    }
+
+    /**
+     * Settings without the closing line, or with text before them, are read as part of the page. That must not
+     * happen in silence to the ones that restrict it.
+     */
+    private function guardMisplacedMiddleware(string $body, string $documentPath): void {
+        $beforeCode = preg_split('/^\s*(?:`{3}|~{3})/m', $body, 2)[0] ?? $body;
+
+        if (preg_match('/^\s*---[ \t]*\R(?:[ \t]*(?:[\w-]+[ \t]*:|-[ \t]|#).*\R|[ \t]*\R)*?[ \t]*["\']?middleware["\']?[ \t]*:/im', $beforeCode)) {
+            throw new InvalidFrontMatterException(sprintf(
+                'The settings with "middleware" in "%s" must be the first thing in the file, between two "---" lines.',
+                $documentPath,
+            ));
+        }
     }
 
     /**
