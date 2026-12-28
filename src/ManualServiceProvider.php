@@ -28,6 +28,7 @@ use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Services\PortableUrls;
 use ServeraCloud\Manual\Services\SearchIndexer;
 use ServeraCloud\Manual\Support\ManualAssets;
+use ServeraCloud\Manual\Support\ManualUrl;
 
 final class ManualServiceProvider extends ServiceProvider {
     public function register(): void {
@@ -92,7 +93,7 @@ final class ManualServiceProvider extends ServiceProvider {
     }
 
     private function registerRoutes(): void {
-        $prefix = trim((string) config('manual.route_prefix', 'manual'), '/');
+        $prefix = ManualUrl::prefix();
         $searchEnabled = (bool) config('manual.search.enabled', true);
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
         $imagesEnabled = (bool) config('manual.images.enabled', true);

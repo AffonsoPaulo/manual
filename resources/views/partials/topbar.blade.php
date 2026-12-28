@@ -3,7 +3,7 @@
 {{-- With the split header, only small screens show this bar. --}}
 <header class="manual-topbar">
     <div class="manual-topbar-start">
-        @if ($navigation !== [] || config('manual.links'))
+        @if ($assetsEnabled && ($navigation !== [] || config('manual.links')))
         <button type="button" class="manual-icon-button" aria-label="{{ ManualText::get('nav_open') }}" title="{{ ManualText::get('nav_open') }}" aria-expanded="false" aria-controls="manual-sidebar" data-sidebar-toggle>{!! ManualIcon::svg('panel-left') !!}</button>
         @endif
         @include('manual::partials.brand')

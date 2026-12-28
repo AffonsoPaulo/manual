@@ -43,7 +43,7 @@ final class SetManualLanguage {
      * Without a prefix the manual receives every unknown address, and those get the 404 page of the application.
      */
     private function belongsToManual(string $path): bool {
-        if ($path === '' || trim((string) config('manual.route_prefix', 'manual'), '/') !== '') {
+        if ($path === '' || ManualUrl::prefix() !== '') {
             return true;
         }
 

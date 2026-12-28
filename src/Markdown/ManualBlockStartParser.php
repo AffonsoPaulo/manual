@@ -17,6 +17,17 @@ final class ManualBlockStartParser implements BlockStartParserInterface {
 
     public const string CLOSING = '/^\[\/([a-z][\w-]*)\]\s*$/iD';
 
+    /** @var array<string, true> Names that the page closes somewhere. */
+    private array $closings = [];
+
+    /**
+     * The other blocks take a single line. Kept open until the end of the page, each one would be inside the one before.
+     */
+    public function readClosings(string $markdown): void {
+        preg_match_all('~\[/([a-z][\w-]*)\]~i', $markdown, $matches);
+        $this->closings = array_fill_keys(array_map(strtolower(...), $matches[1]), true);
+    }
+
     public function tryStart(Cursor $cursor, MarkdownParserStateInterface $parserState): ?BlockStart {
         if ($cursor->isIndented()) {
             return BlockStart::none();
@@ -49,6 +60,6 @@ final class ManualBlockStartParser implements BlockStartParserInterface {
         return BlockStart::of(new ManualBlockParser(new ManualBlock(
             $name,
             array_column(array_map(fn(array $option): array => [strtolower((string) $option[1]), (string) ($option[2] ?? $option[3])], $options), 1, 0),
-        )))->at($cursor);
+        ), isset($this->closings[$name])))->at($cursor);
     }
 }

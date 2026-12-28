@@ -12,14 +12,16 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 final class DocumentController extends Controller {
     public function __construct(private readonly PageAccess $access) {
     }
 
-    public function __invoke(Request $request, ManualRepository $manual, ?string $path = null): Response {
-        $path = trim($path ?? '', '/');
+    public function __invoke(Request $request, ManualRepository $manual): Response {
+        // By name: the prefix may have parameters of its own.
+        $path = trim((string) $request->route('path'), '/');
 
         // A page without a translation is shown in a language that has it.
         foreach (ManualLanguages::byPreference() as $language) {
@@ -45,7 +47,7 @@ final class DocumentController extends Controller {
             return $this->error($request, $manual, $exception);
         }
 
-        $view = $page->document->isHomePage() && ($page->document->frontMatter['layout'] ?? null) === 'home' ? 'manual::home' : (string) config('manual.view', 'manual::page');
+        $view = $page->document->isHomePage() && ($page->document->frontMatter['layout'] ?? null) === 'home' ? 'manual::home' : ((string) config('manual.view') ?: 'manual::page');
 
         return $this->access->run($request, $page->middleware, fn(): Response => response()->view($view, [
             'page' => $page,
@@ -66,7 +68,7 @@ final class DocumentController extends Controller {
     private function notFound(Request $request, ManualRepository $manual, bool $isHome): Response {
         // Without a prefix this route catches every unknown URL of the application,
         // so the 404 page of the application is shown.
-        if ($request->expectsJson() || (! $isHome && trim((string) config('manual.route_prefix', 'manual'), '/') === '')) {
+        if ($request->expectsJson() || (! $isHome && ManualUrl::prefix() === '')) {
             abort(404);
         }
 

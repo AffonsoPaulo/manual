@@ -6,6 +6,7 @@ namespace ServeraCloud\Manual\Markdown;
 
 use League\CommonMark\Environment\EnvironmentBuilderInterface;
 use League\CommonMark\Event\DocumentParsedEvent;
+use League\CommonMark\Event\DocumentPreParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\ExtensionInterface;
@@ -19,7 +20,10 @@ final class ManualSyntax implements ExtensionInterface {
     public function register(EnvironmentBuilderInterface $environment): void {
         $renderer = new ManualBlockRenderer();
 
-        $environment->addBlockStartParser(new ManualBlockStartParser(), 200);
+        $blocks = new ManualBlockStartParser();
+
+        $environment->addEventListener(DocumentPreParsedEvent::class, fn(DocumentPreParsedEvent $event) => $blocks->readClosings($event->getMarkdown()->getContent()));
+        $environment->addBlockStartParser($blocks, 200);
         $environment->addRenderer(ManualBlock::class, $renderer);
         $environment->addRenderer(StrayBlockEnd::class, $renderer);
         $environment->addEventListener(DocumentParsedEvent::class, $this->process(...), 1000);

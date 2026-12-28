@@ -15,6 +15,7 @@ use League\CommonMark\Parser\Cursor;
 final class ManualBlockParser extends AbstractBlockContinueParser {
     public function __construct(
         private readonly ManualBlock $block,
+        private readonly bool $hasEnd = true,
     ) {
     }
 
@@ -30,7 +31,11 @@ final class ManualBlockParser extends AbstractBlockContinueParser {
         return true;
     }
 
-    public function tryContinue(Cursor $cursor, BlockContinueParserInterface $activeBlockParser): BlockContinue {
+    public function tryContinue(Cursor $cursor, BlockContinueParserInterface $activeBlockParser): ?BlockContinue {
+        if (! $this->hasEnd) {
+            return BlockContinue::none();
+        }
+
         $start = clone $cursor;
         $cursor->advanceToNextNonSpaceOrTab();
 

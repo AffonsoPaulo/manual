@@ -21,6 +21,13 @@ final class ManualUrl {
         '%3D' => '=', '%2B' => '+', '%21' => '!', '%2A' => '*', '%26' => '&',
     ];
 
+    /**
+     * Where the manual is. Only an empty text means the root, because there it answers for every unknown address.
+     */
+    public static function prefix(): string {
+        return trim((string) (config('manual.route_prefix') ?? 'manual'), '/');
+    }
+
     public static function document(string $routePath, ?UrlGenerator $urls = null): string {
         return $routePath === ''
             ? ($urls ?? url())->route('manual.document')

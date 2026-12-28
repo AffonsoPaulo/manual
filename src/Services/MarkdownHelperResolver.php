@@ -9,6 +9,7 @@ use DateTimeInterface;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use League\CommonMark\Extension\Table\Table;
 use ServeraCloud\Manual\Data\ManualManifest;
@@ -70,7 +71,7 @@ final class MarkdownHelperResolver {
     }
 
     /**
-     * Lines of code blocks and of tables, wherever they are: also in lists and quotes.
+     * Lines of code blocks, with those of comments, and of tables, wherever they are: also in lists and quotes.
      *
      * @return array{array<int, true>, array<int, true>}  Indexed by line number, starting at 1.
      */
@@ -79,7 +80,9 @@ final class MarkdownHelperResolver {
         $tables = [];
 
         foreach ($this->markdown->parse($markdown)->iterator() as $node) {
-            if (! $node instanceof FencedCode && ! $node instanceof IndentedCode && ! $node instanceof Table) {
+            $isComment = $node instanceof HtmlBlock && $node->getType() === HtmlBlock::TYPE_2_COMMENT;
+
+            if (! $node instanceof FencedCode && ! $node instanceof IndentedCode && ! $node instanceof Table && ! $isComment) {
                 continue;
             }
 

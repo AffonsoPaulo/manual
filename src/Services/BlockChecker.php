@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Markdown\ManualBlock;
 use ServeraCloud\Manual\Markdown\StrayBlockEnd;
@@ -30,6 +31,7 @@ final class BlockChecker {
             $problem = match (true) {
                 $node instanceof StrayBlockEnd => sprintf('[/%s] closes a block that was not opened.', strtoupper($node->name)),
                 $node instanceof ManualBlock => $this->problem($node),
+                $node instanceof FencedCode => $this->repeatedTab($node),
                 default => null,
             };
 
@@ -40,6 +42,27 @@ final class BlockChecker {
         }
 
         return $warnings;
+    }
+
+    /**
+     * The choice of the reader is kept by the name of the tab.
+     */
+    private function repeatedTab(FencedCode $code): ?string {
+        $name = $code->data->get('attributes/data-tab', null);
+
+        for ($other = $code->previous(); $name !== null && $other instanceof FencedCode; $other = $other->previous()) {
+            $tab = $other->data->get('attributes/data-tab', null);
+
+            if ($tab === $name) {
+                return sprintf('two tabs of the same group are named "%s". Give each one its own name.', $name);
+            }
+
+            if ($tab === null) {
+                break;
+            }
+        }
+
+        return null;
     }
 
     private function problem(ManualBlock $block): ?string {

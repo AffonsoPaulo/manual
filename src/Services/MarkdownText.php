@@ -41,7 +41,8 @@ final class MarkdownText {
 
     private static function collect(Node $node, bool $withImages, bool $withMarks = false): string {
         if ($node instanceof HtmlBlock || $node instanceof HtmlInline) {
-            return ''; // Tags are not text.
+            // Tags are not text, but one of them separates words.
+            return $node instanceof HtmlInline && preg_match('/^<br\b/i', $node->getLiteral()) ? ' ' : '';
         }
 
         if ($node instanceof Image && ! $withImages) {

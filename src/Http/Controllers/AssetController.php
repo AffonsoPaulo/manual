@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Http\Controllers;
 
+use Illuminate\Http\Request;
 use ServeraCloud\Manual\Support\ManualAssets;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -17,7 +18,8 @@ final class AssetController {
         'woff2' => 'font/woff2',
     ];
 
-    public function __invoke(string $file): BinaryFileResponse {
+    public function __invoke(Request $request): BinaryFileResponse {
+        $file = (string) $request->route('file');
         $path = ManualAssets::path($file);
 
         abort_unless(is_file($path), 404);

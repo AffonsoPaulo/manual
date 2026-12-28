@@ -18,7 +18,9 @@
 
         @if (ManualDisplay::header() === 'split')
         <div class="manual-strip">
+            @if ($assetsEnabled)
             <button type="button" class="manual-icon-button manual-sidebar-show" aria-label="{{ ManualText::get('nav_show') }}" title="{{ ManualText::get('nav_show') }}" aria-controls="manual-sidebar" aria-expanded="false" data-sidebar-show>{!! ManualIcon::svg('panel-left') !!}</button>
+            @endif
             <div class="manual-strip-start">
                 @includeWhen($searchEndpoint, 'manual::partials.search-button')
                 @includeWhen(ManualDisplay::socialPosition() === 'search', 'manual::partials.social')
@@ -39,8 +41,8 @@
         </main>
     </div>
 
-    <div class="manual-sidebar-overlay" data-sidebar-overlay></div>
     @if ($assetsEnabled)
+    <div class="manual-sidebar-overlay" data-sidebar-overlay></div>
     @includeWhen($searchEndpoint, 'manual::partials.search')
     @include('manual::partials.shortcuts')
     <template data-manual-icons>

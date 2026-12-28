@@ -10,7 +10,8 @@ use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ImageController {
-    public function __invoke(Request $request, ImageLocator $images, string $path): Response {
+    public function __invoke(Request $request, ImageLocator $images): Response {
+        $path = (string) $request->route('path');
         $image = $images->find($path) ?? abort(404);
 
         $headers = [

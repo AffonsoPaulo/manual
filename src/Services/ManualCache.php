@@ -18,7 +18,10 @@ final class ManualCache {
     /**
      * Bump whenever the shape of a cached payload changes.
      */
-    private const string FORMAT = '12';
+    private const string FORMAT = '13';
+
+    /** @var list<string>|null Keys to be remembered together, while there are more to come. */
+    private ?array $pending = null;
 
     public function __construct(
         private readonly CacheFactory $cacheFactory,
@@ -53,12 +56,41 @@ final class ManualCache {
 
         try {
             $this->store()->put($key, $value, $ttl);
-            $this->exclusively(fn() => $this->track($key, $ttl));
+            $this->pending === null ? $this->track([$key]) : $this->pending[] = $key;
         } catch (Throwable $exception) {
             $this->logFailure($exception, $key);
         }
 
         return $value;
+    }
+
+    /**
+     * Remembers at once the keys that the callback saves. A manual with thousands of pages would rewrite the list as many times.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function together(Closure $callback): mixed {
+        if ($this->pending !== null) {
+            return $callback();
+        }
+
+        $this->pending = [];
+
+        try {
+            return $callback();
+        } finally {
+            $keys = $this->pending;
+            $this->pending = null;
+
+            try {
+                $this->track($keys);
+            } catch (Throwable $exception) {
+                $this->logFailure($exception);
+            }
+        }
     }
 
     public function enabled(): bool {
@@ -110,17 +142,25 @@ final class ManualCache {
     }
 
     /**
-     * Remembers the key for "manual:clear", dropping the ones that already expired.
+     * Remembers the keys for "manual:clear", dropping the ones that already expired.
+     *
+     * @param  list<string>  $keys
      */
-    private function track(string $key, ?int $ttl): void {
-        $now = time();
-        $registry = array_filter(
-            $this->registry(),
-            fn(int|bool $expiresAt): bool => is_bool($expiresAt) || $expiresAt > $now,
-        );
-        $registry[$key] = $ttl === null ? true : $now + $ttl;
+    private function track(array $keys): void {
+        if ($keys === []) {
+            return;
+        }
 
-        $this->store()->forever($this->registryKey(), $registry);
+        $this->exclusively(function () use ($keys): void {
+            $now = time();
+            $ttl = $this->ttl();
+            $registry = array_filter(
+                $this->registry(),
+                fn(int|bool $expiresAt): bool => is_bool($expiresAt) || $expiresAt > $now,
+            );
+
+            $this->store()->forever($this->registryKey(), [...$registry, ...array_fill_keys($keys, $ttl === null ? true : $now + $ttl)]);
+        });
     }
 
     /**

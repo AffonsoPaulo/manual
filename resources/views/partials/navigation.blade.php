@@ -14,7 +14,9 @@
         <div class="manual-nav-row">
             @if ($item['url'])
             <a href="{{ $item['url'] }}" class="manual-nav-item" @if ($item['active']) aria-current="page" @endif>@if ($hasIcon)<span class="manual-nav-icon">{!! ManualIcon::svg($item['icon']) !!}</span>@endif{{ $item['label'] }}</a>
+            @if ($assetsEnabled)
             <button type="button" class="manual-nav-toggle" data-nav-toggle aria-expanded="{{ $expanded ? 'true' : 'false' }}" aria-label="{{ ManualText::get('nav_toggle', ['section' => $item['label']]) }}">{!! ManualIcon::svg('chevron-down') !!}</button>
+            @endif
             @else
             <button type="button" class="manual-nav-item manual-nav-toggle-wide" data-nav-toggle aria-expanded="{{ $expanded ? 'true' : 'false' }}">
                 <span>{{ $item['label'] }}</span>

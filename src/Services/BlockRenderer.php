@@ -154,6 +154,13 @@ final class BlockRenderer {
         $cards = [];
 
         foreach ($element->getElementsByTagName('li') as $item) {
+            // A list inside an item has cards of its own.
+            foreach (iterator_to_array($item->childNodes) as $child) {
+                if ($child instanceof DOMElement && in_array($child->tagName, ['ul', 'ol'], strict: true)) {
+                    $item->parentNode?->insertBefore($child, $item->nextSibling);
+                }
+            }
+
             $link = $item->getElementsByTagName('a')->item(0);
 
             if ($link === null) {

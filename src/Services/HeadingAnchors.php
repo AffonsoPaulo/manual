@@ -21,6 +21,7 @@ final class HeadingAnchors {
     public function __invoke(DocumentParsedEvent $event): void {
         $headings = [];
         $used = array_fill_keys(self::RESERVED, true);
+        $next = [];
 
         foreach ($event->getDocument()->iterator() as $node) {
             if (! $node instanceof Heading) {
@@ -47,8 +48,9 @@ final class HeadingAnchors {
             $base = $this->slug($text);
             $anchor = $base;
 
-            for ($suffix = 2; isset($used[$anchor]); $suffix++) {
+            for ($suffix = $next[$base] ?? 2; isset($used[$anchor]); $suffix++) {
                 $anchor = $base . '-' . $suffix;
+                $next[$base] = $suffix + 1;
             }
 
             $used[$anchor] = true;

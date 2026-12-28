@@ -65,7 +65,7 @@ final class DocumentScanner {
         $signature = $this->signature($sourcePath, $markdownFiles, $otherFiles);
         $payload = $this->cache->remember(
             $this->cache->key('manifest', $signature),
-            fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles, array_merge(...$otherFiles)),
+            fn(): array => $this->cache->together(fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles, array_merge(...$otherFiles))),
         );
 
         return ManualManifest::fromDocuments(
@@ -432,8 +432,13 @@ final class DocumentScanner {
             }
         }
 
-        return mb_check_encoding($contents, 'UTF-8')
-            ? $contents
+        if (mb_check_encoding($contents, 'UTF-8')) {
+            return $contents;
+        }
+
+        // Accents that are right in UTF-8 mean that only a few bytes are damaged.
+        return preg_match('/\xC3[\x80-\xBF]/', $contents) === 1
+            ? mb_scrub($contents, 'UTF-8')
             : mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
     }
 

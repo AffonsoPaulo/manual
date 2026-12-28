@@ -23,7 +23,7 @@ final class FrontMatterParser {
 
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
         // BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å".
-        if (! preg_match('/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
+        if (! preg_match('/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*(?:[ \t]|\xC2\xA0)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
             $this->guardMisplacedMiddleware($contents, $documentPath);
 
             return new ParsedFrontMatter([], $contents);

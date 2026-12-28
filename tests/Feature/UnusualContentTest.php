@@ -83,6 +83,44 @@ final class UnusualContentTest extends TestCase {
         $this->assertSame(1, substr_count($html, 'hljs-string'));
     }
 
+    public function test_many_blocks_of_one_line_do_not_end_the_markdown(): void {
+        $html = $this->page(str_repeat("[!CONTINUE]\n\n", 150) . "## Título\n\n- a\n  - b");
+
+        $this->assertStringContainsString('>Título</h2>', $html);
+        $this->assertSame(2, substr_count($html, '<ul>'));
+    }
+
+    public function test_what_is_in_a_comment_is_not_resolved(): void {
+        $this->assertStringContainsString('Texto', $this->page("<!-- {{ route('nao-existe') }} -->\n\n<!--\n{{ doc('nada') }}\n-->\n\nTexto"));
+    }
+
+    public function test_a_list_inside_the_item_of_a_card_has_its_own_cards(): void {
+        $html = $this->page("[!CARDS]\n- [Um](https://a.b) Texto um.\n  - [Dois](https://c.d) Texto dois.\n- [Três](https://e.f)\n[/CARDS]");
+
+        $this->assertMatchesRegularExpression('~<strong>Um</strong>\s*<span>Texto um\.</span>.*<strong>Dois</strong>\s*<span>Texto dois\.</span>.*<strong>Três</strong>~s', $html);
+        $this->assertSame(1, substr_count($html, 'Texto dois'));
+    }
+
+    public function test_a_line_break_separates_words(): void {
+        $this->writeDoc('p.md', "# Um<br>dois\n\ntres<br>quatro");
+
+        $this->get('/manual/_manual/search.json')->assertSee('Um dois')->assertSee('tres quatro');
+    }
+
+    public function test_marks_before_the_settings_and_damaged_bytes(): void {
+        $this->writeDoc('a.md', "\u{FEFF}\u{FEFF}\u{00A0}---\nhidden: true\n---\n# A");
+        $this->writeDoc('b.md', "# Ação \xE7 é");
+
+        $this->get('/manual/_manual/search.json')->assertJsonCount(1, 'documents');
+        $this->get('/manual/b')->assertOk()->assertSee('Ação');
+    }
+
+    public function test_tabs_with_the_same_name_are_reported(): void {
+        $this->page("``` tab=\"A\"\nx\n```\n``` tab=\"A\"\ny\n```\n\n---\n\n``` tab=\"A\"\nx\n```");
+
+        $this->assertCount(1, app(ManualRepository::class)->build()['warnings']['p.md']);
+    }
+
     private function page(string $markdown): string {
         $this->writeDoc('p.md', $markdown);
         preg_match('~class="[^"]*manual-article.*?(?=<footer|\z)~s', (string) $this->get('/manual/p')->assertOk()->getContent(), $matches);

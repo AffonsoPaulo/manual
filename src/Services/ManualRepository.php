@@ -138,6 +138,13 @@ final class ManualRepository {
      * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
+        return $this->cache->together($this->validate(...));
+    }
+
+    /**
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     */
+    private function validate(): array {
         $this->scanner->waitForSavedFiles();
         $manifest = $this->scanner->scanPortable();
         $limited = array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $document): bool => $manifest->middlewareOf($document->relativePath) !== []);
