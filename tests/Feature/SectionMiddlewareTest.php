@@ -139,6 +139,11 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'after a code block that never ends' => ["!```\nx\n\n---\nmiddleware: auth\n---"];
         yield 'after many lines' => ['!---' . str_repeat("\na: b\n\n- c", 5000) . "\nmiddleware: auth\n"];
         yield 'old line endings' => ["!---\rmiddleware: auth\r\r# Notas"];
+        yield 'value with spaces' => ["!---\nmiddleware: can:see notes\n\n# Notas"];
+        yield 'with spaces in a second block' => ["!---\norder: 1\n---\n\n---\nMiddleware: can:see notes\n---\n# Notas"];
+        yield 'comment after a tab' => ["!---\nmiddleware: auth\t# only for users\n\n# Notas"];
+        yield 'after a mark that is not code' => ["!```a`b\n\n---\nmiddleware: auth\n---\n\n```\nx\n```"];
+        yield 'after a mark with a wide indent' => ["!Texto\n\n      ```\n\n---\nmiddleware: auth\n---\n\n```\nx\n```"];
         yield 'other closing line' => ["!---\nmiddleware: auth\n...\n# Notas"];
         yield 'unknown permission' => ['middleware: can:nada'];
     }

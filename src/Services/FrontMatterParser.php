@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Node\NodeIterator;
+use League\CommonMark\Parser\MarkdownParser;
 use ServeraCloud\Manual\Data\ParsedFrontMatter;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -80,52 +85,61 @@ final class FrontMatterParser {
      * happen in silence to the ones that restrict the page. Examples inside code blocks are fine.
      */
     private function guardMisplacedMiddleware(string $contents, string $documentPath): void {
-        $fence = null;
-        $inCode = false;
-
-        foreach (explode("\n", str_replace("\r", "\n", $contents)) as $line) {
-            $line = trim($line);
-            $mark = substr($line, 0, max(strspn($line, '`'), strspn($line, '~')));
-
-            if ($fence !== null) {
-                // The end of the block is a line with nothing but its mark.
-                if ($line === $mark && str_starts_with($mark, $fence)) {
-                    $fence = null;
-                    $inCode = false;
-                }
-            } elseif (strlen($mark) >= 3) {
-                $fence = $mark;
-            }
-
-            $inCode = $inCode || $this->looksLikeMiddleware($line);
-
-            if ($inCode && $fence === null) {
-                break;
-            }
+        if (stripos($contents, 'middleware') === false) {
+            return;
         }
 
-        // Still true at the end when the block was never closed, so it may not be code.
-        if ($inCode) {
-            throw new InvalidFrontMatterException(sprintf(
-                'The "middleware" in "%s" is not where it has effect. It must be in the settings at the start of the file, between two "---" lines. In an example, put it inside a code block.',
-                $documentPath,
-            ));
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $contents));
+        $inSettings = false;
+        $code = null;
+
+        foreach ($lines as $index => $line) {
+            $line = trim($line);
+            $isSetting = preg_match('/^(["\']?)middleware\1\s*:/i', $line) === 1;
+
+            // As a word that starts a sentence: "Middleware: a layer of the application".
+            $isText = ! $inSettings && preg_match('/^Middleware: \w+ \w/u', $line) === 1;
+
+            if ($isSetting && ! $isText && ! isset(($code ??= $this->linesOfCode($lines))[$index + 1])) {
+                throw new InvalidFrontMatterException(sprintf(
+                    'The "middleware" in "%s" is not where it has effect. It must be in the settings at the start of the file, between two "---" lines. In an example, put it inside a code block.',
+                    $documentPath,
+                ));
+            }
+
+            // Between a "---" and the first line that cannot be a setting.
+            $inSettings = $line === '---' || ($inSettings && preg_match('/^(?:$|#|-\s|[^\s:]+\s*:)/', $line) === 1);
         }
     }
 
     /**
-     * The name and a value without spaces, a list or nothing. In "Middleware: a layer of the application" it is only a word.
+     * Lines inside the blocks of code that have an end, as the Markdown parser sees them.
+     *
+     * @param  list<string>  $lines
+     * @return array<int, true>  By the number of the line, from 1.
      */
-    private function looksLikeMiddleware(string $line): bool {
-        $parts = explode(':', $line, 2);
+    private function linesOfCode(array $lines): array {
+        $environment = new Environment();
+        $environment->addExtension(new CommonMarkCoreExtension());
+        $code = [];
 
-        if (strtolower(trim($parts[0], " \t\"'")) !== 'middleware' || ! isset($parts[1])) {
-            return false;
+        foreach ((new MarkdownParser($environment))->parse(implode("\n", $lines))->iterator(NodeIterator::FLAG_BLOCKS_ONLY) as $node) {
+            $start = $node instanceof FencedCode ? $node->getStartLine() : null;
+            $end = $node instanceof FencedCode ? $node->getEndLine() : null;
+
+            if ($start === null || $end === null || $end <= $start) {
+                continue;
+            }
+
+            // Without the closing mark, the rest of the page would count as code.
+            $last = ltrim($lines[$end - 1] ?? '', " \t>");
+
+            if (preg_match('/^(?:`{3,}|~{3,})\s*$/', $last) === 1) {
+                $code += array_fill_keys(range($start, $end), true);
+            }
         }
 
-        $value = trim(explode(' #', $parts[1], 2)[0]);
-
-        return $value === '' || strpbrk($value[0], '["\'') !== false || ! str_contains((string) preg_replace('/\s*,\s*/', ',', $value), ' ');
+        return $code;
     }
 
     /**
