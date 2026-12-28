@@ -31,7 +31,8 @@ final class FileLocator {
 
         $file = $this->folders->locate($this->paths->filesFolder(), $path)['file'] ?? null;
 
-        return $file === null || ! is_readable($file) ? null : ['path' => $file, 'type' => (new finfo(FILEINFO_MIME_TYPE))->file($file) ?: 'application/octet-stream'];
+        // The index.md of a folder has its rules. See FileRules.
+        return $file === null || strtolower(basename($file)) === 'index.md' || ! is_readable($file) ? null : ['path' => $file, 'type' => (new finfo(FILEINFO_MIME_TYPE))->file($file) ?: 'application/octet-stream'];
     }
 
     public function enabled(): bool {

@@ -97,10 +97,19 @@ Nas páginas, o endereço continua `@file/guia-rapido.pdf`, e cada leitor recebe
 
 ## Quem pode baixar
 
-As mesmas pessoas que podem abrir o manual inteiro. As regras de uma seção ou de uma página [não valem para os arquivos](../connect/access.md): quem tem o endereço de um arquivo consegue abri-lo, mesmo sem acesso à página em que ele está.
+Todos os que podem abrir o manual. Para restringir uma pasta ou um arquivo, crie um `index.md` com a regra:
+
+```yaml
+---
+files:
+  contrato.pdf: auth
+---
+```
+
+Veja como em [Restringir arquivos, imagens e vídeos](../connect/access.md#restringir-arquivos-imagens-e-vídeos).
 
 [!WARNING]
-Todos os tipos de arquivo são aceitos. Deixe na pasta `_files` só o que qualquer leitor do manual pode ter.
+A regra de uma seção ou de uma página não protege os arquivos que aparecem nela. Sem uma regra própria, quem tem o endereço de um arquivo consegue abri-lo.
 [/WARNING]
 
 Para desligar os arquivos ou mudar o nome da pasta, veja a [configuração](../options/configuration.md#arquivos).

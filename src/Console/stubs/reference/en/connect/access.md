@@ -50,6 +50,50 @@ middleware: auth
 
 Rules add up. In a section that requires signing in, a page with `can:close-month` asks for both the login and the permission.
 
+## Restrict files, images and videos
+
+A file has its own address, so the rule for the page it's on doesn't protect it. To restrict a folder inside `_files` or `_media`, create an `index.md` in it:
+
+```
+docs/manual/
+└── _files/
+    ├── quick-guide.pdf      everyone
+    └── finance/
+        ├── index.md         the rule for the folder
+        ├── contract.pdf
+        └── prices.xlsx
+```
+
+All that `index.md` needs is the `middleware`:
+
+```yaml
+---
+middleware: auth
+---
+```
+
+The rule covers everything in the folder, including subfolders, and the versions in other languages.
+
+To restrict only some of the files in a folder, list their names under `files`:
+
+```yaml
+---
+middleware: auth
+files:
+  contract.pdf: can:read-contracts
+---
+```
+
+Rules add up: here, `prices.xlsx` asks for a login, and `contract.pdf` asks for a login and the permission. `middleware` is optional. To protect a file that sits directly in `_files`, use `files` in `_files/index.md`.
+
+`manual:build` warns you when a file is used only on restricted pages but is open to everyone, and shows the line to add:
+
+```
+"_files/contract.pdf" is only used in restricted pages, but everyone who opens the manual can open it. Restrict it in "_files/index.md", below "files": contract.pdf: auth.
+```
+
+If it's meant to be open, write `contract.pdf: []` under `files` and the warning goes away.
+
 ## Require a permission
 
 If only some of your users should be able to read something, define a gate in the `boot` method of `app/Providers/AppServiceProvider.php`:
@@ -101,7 +145,7 @@ When in doubt, access is denied. If a name is wrong or the file has an error, th
 ## What's protected
 
 - **Pages and search.** People only find what they're allowed to open.
-- **Images, videos and [files to download](../write/files.md)**, by the rules for the whole manual, set in the config or in the root `index.md`. Rules for a section don't apply to them, because every page shares the `_media` and `_files` folders: anyone who finds a file's URL can open it. If those files are confidential too, restrict the whole manual.
+- **Images, videos and [files to download](../write/files.md)**, by the rules for the whole manual and [for their folder and file](#restrict-files-images-and-videos). Rules for a section or a page don't cover them.
 
 [!CAUTION]
 The [`hidden`](../write/page-settings.md#hide-a-page) field doesn't protect anything. It only removes a page from the menu and search. Anyone with the URL can still open it.

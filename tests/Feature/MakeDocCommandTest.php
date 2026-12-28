@@ -21,6 +21,31 @@ final class MakeDocCommandTest extends TestCase {
         $this->get('/manual/foo')->assertOk()->assertSee('<h1>Foo</h1>', false);
     }
 
+    public function test_the_options_have_short_names(): void {
+        $this->artisan('manual:make guia -t "Meu guia" -d=Resumo -o 3 -k guia.um -s um -D -H')->assertSuccessful();
+
+        $this->assertSame("---\ndescription: Resumo\norder: 3\nslug: um\nkey: guia.um\ndraft: true\nhidden: true\n---\n\n# Meu guia\n\nEscreva aqui o conteúdo da página.\n", $this->readDoc('guia.md'));
+        $this->artisan('manual:make guia -s um')->assertFailed();
+        $this->artisan('manual:make guia -s um -f')->assertSuccessful();
+    }
+
+    public function test_it_creates_the_page_in_every_language(): void {
+        config()->set('manual.languages', ['pt_BR', 'en', 'es']);
+        $this->writeDoc('es/1.notas/2.emitir.md', "# Emitir\n");
+
+        $this->artisan('manual:make', ['name' => 'notas/emitir', '--language' => 'all', '--key' => 'emitir'])
+            ->expectsOutputToContain('already exists')
+            ->assertSuccessful();
+
+        $this->assertSame("# Emitir\n", $this->readDoc('es/1.notas/2.emitir.md'));
+        $this->assertStringContainsString('key: emitir', $this->readDoc('pt_BR/1.notas/2.emitir.md'));
+        $this->assertStringContainsString('key: emitir', $this->readDoc('en/1.notas/2.emitir.md'));
+
+        $this->artisan('manual:make', ['name' => 'notas/emitir', '--language' => '*'])->assertFailed();
+        $this->artisan('manual:make', ['name' => 'outra', '-l' => '*'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/es/outra.md');
+    }
+
     public function test_it_creates_a_nested_document_and_accepts_the_md_extension(): void {
         $this->artisan('manual:make', ['name' => 'guides/install.md'])
             ->assertSuccessful();

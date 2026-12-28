@@ -12,7 +12,7 @@ Turn a folder of Markdown files into a documentation site inside your Laravel ap
 - **Save and see.** Come back to the browser and the page is up to date, with a warning about any broken link or misspelled block. The cache looks after itself.
 - **Everything readers expect.** Search, light and dark themes, a table of contents, highlighted code with tabs, zoomable images, mobile and print.
 - **More than text.** Home pages, cards, buttons, callouts, tabs, videos and collapsible answers, written in a Markdown-like syntax. You can create your own blocks too.
-- **Access rules.** Use the middleware you already have on the whole manual, on a section or on a single page.
+- **Access rules.** Use the middleware you already have on the whole manual, on a section, on a single page or on a file.
 - **Multiple languages.** The interface follows your app, and pages can be translated at your own pace.
 - **Made to be customized.** Change colors, fonts, layout and icons in the configuration file, or replace any view.
 

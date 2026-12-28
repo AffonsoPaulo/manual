@@ -7,6 +7,8 @@ namespace ServeraCloud\Manual\Http\Controllers;
 use Illuminate\Http\Request;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FileLocator;
+use ServeraCloud\Manual\Services\FileRules;
+use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\MediaLocator;
 use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
@@ -21,12 +23,22 @@ final class FileController {
         private readonly FileLocator $files,
         private readonly DocumentScanner $scanner,
         private readonly PageAccess $access,
+        private readonly FileRules $rules,
+        private readonly ManualPathResolver $paths,
     ) {
     }
 
     public function __invoke(Request $request): Response {
-        // The rule of the first index.md is the one of the whole manual, and these files are of the whole manual.
-        return $this->access->run($request, $this->scanner->middlewareOfTheManual(), fn(): Response => $this->file($request));
+        $image = $request->route('path');
+        // The rule of the first index.md is the one of the whole manual, and then come the ones of the folder and of the file.
+        $manual = $this->scanner->middlewareOfTheManual();
+        $own = $this->rules->of(
+            $image === null ? $this->paths->filesFolder() : $this->paths->mediaFolder(),
+            (string) ($image ?? $request->route('file')),
+        );
+        $middleware = $manual === false || $own === false ? false : array_values(array_unique([...$manual, ...$own]));
+
+        return $this->access->run($request, $middleware, fn(): Response => $this->file($request));
     }
 
     private function file(Request $request): Response {

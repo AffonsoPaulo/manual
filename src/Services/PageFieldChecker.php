@@ -105,8 +105,12 @@ final class PageFieldChecker {
             $warnings[] = '"publish" does nothing. ' . (in_array($fields['publish'], [false, 'no', 'off'], strict: true) ? 'To keep the page from the readers, use "draft: true".' : 'Every page is published, unless it has "draft: true".');
         }
 
+        if ($foreign !== [] && isset($fields['files'])) {
+            $warnings[] = '"files" only works in the index.md of a folder inside the ones of the images and of the files to download.';
+        }
+
         // Close to "published", which is a date.
-        unset($fields['publish']);
+        unset($fields['publish'], $fields['files']);
 
         foreach (array_keys($fields) as $name) {
             // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".

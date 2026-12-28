@@ -13,8 +13,8 @@ use ServeraCloud\Manual\Support\ManualText;
 
 final class InitDocCommand extends Command {
     protected $signature = 'manual:init
-        {--reference : Create the complete package reference instead of the short starter}
-        {--force : Overwrite scaffold files that already exist}';
+        {--r|reference : Create the complete package reference instead of the short starter}
+        {--f|force : Overwrite scaffold files that already exist}';
 
     protected $description = 'Create the first pages of the manual, ready to be edited.';
 

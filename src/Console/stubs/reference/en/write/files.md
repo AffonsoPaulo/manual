@@ -97,10 +97,19 @@ On your pages, the address is still `@file/quick-guide.pdf`, and each reader get
 
 ## Who can download
 
-The same people who can open the manual as a whole. Rules for a section or a page [don't apply to files](../connect/access.md): anyone with a file's address can open it, even without access to the page it's on.
+Everyone who can open the manual. To restrict a folder or a file, create an `index.md` with the rule:
+
+```yaml
+---
+files:
+  contract.pdf: auth
+---
+```
+
+[Restrict files, images and videos](../connect/access.md#restrict-files-images-and-videos) shows you how.
 
 [!WARNING]
-Any type of file is accepted. Only put things in `_files` that every reader of the manual is allowed to have.
+The rule for a section or a page doesn't protect the files on it. Without a rule of its own, anyone with a file's address can open it.
 [/WARNING]
 
 To turn files off or rename the folder, see the [configuration](../options/configuration.md#files).

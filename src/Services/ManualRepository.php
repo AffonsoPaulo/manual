@@ -163,14 +163,14 @@ final class ManualRepository {
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>, used: array<string, array{media: list<string>, files: list<string>, middleware: list<string>|false}>}
      */
     public function build(): array {
         return $this->cache->together(fn(): array => $this->folders->readOnce($this->validate(...)));
     }
 
     /**
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>, used: array<string, array{media: list<string>, files: list<string>, middleware: list<string>|false}>}
      */
     private function validate(): array {
         $this->scanner->waitForSavedFiles();
@@ -180,6 +180,7 @@ final class ManualRepository {
         $public = $manifest->without(array_fill_keys(array_column($limited, 'relativePath'), true));
         $warnings = [];
         $restricted = [];
+        $used = [];
         $errors = $manifest->errors;
         $mediaEnabled = (bool) $this->config->get('manual.media.enabled', true);
 
@@ -192,6 +193,7 @@ final class ManualRepository {
                 }
 
                 $warnings[$document->relativePath] = [...$this->checker->warnings($document, $manifest), ...$this->checker->unfinished($document)];
+                $used[$document->relativePath] = [...$this->renderer->usedFiles($document), 'middleware' => $manifest->middlewareOf($document->relativePath)];
             } catch (Throwable $exception) {
                 // Such as the view of a block of the application. The other pages still have to be checked.
                 report($exception);
@@ -217,6 +219,7 @@ final class ManualRepository {
             'orphan_media' => $mediaEnabled ? $this->media->orphanDarkVersions() : [],
             'errors' => $errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
+            'used' => $used,
         ];
     }
 

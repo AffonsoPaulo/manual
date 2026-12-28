@@ -6,21 +6,24 @@ namespace ServeraCloud\Manual\Console;
 
 use Illuminate\Console\Command;
 use ServeraCloud\Manual\Services\ConfigChecker;
+use ServeraCloud\Manual\Services\DocumentScanner;
+use ServeraCloud\Manual\Services\FileRules;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Yaml\Yaml;
 
 final class BuildManualCommand extends Command {
     protected $signature = 'manual:build
-        {--strict : Fail when there is any warning, such as a broken link}';
+        {--s|strict : Fail when there is any warning, such as a broken link}';
 
     protected $description = 'Validate every document and warm the cache of the manual.';
 
     private bool $hasWarnings = false;
 
-    public function handle(ManualRepository $manual, ManualPathResolver $paths, ConfigChecker $config): int {
+    public function handle(ManualRepository $manual, ManualPathResolver $paths, ConfigChecker $config, FileRules $rules, DocumentScanner $scanner): int {
         $languages = ManualLanguages::all();
         $status = self::SUCCESS;
         $this->hasWarnings = false; // Tests call the command more than once.
@@ -54,6 +57,15 @@ final class BuildManualCommand extends Command {
         }
 
         $this->reportTranslations($routes);
+
+        foreach ($rules->problems() as $kind => $messages) {
+            foreach ($messages as $message) {
+                $kind === 'errors' ? $this->error(OutputFormatter::escape($message)) : $this->warn($message);
+                $status = $kind === 'errors' ? self::FAILURE : $status;
+            }
+        }
+
+        $this->reportFiles($results, $rules, $paths, $scanner->middlewareOfTheManual() ?: []);
 
         $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->mediaFolder(), $paths->filesFolder()]));
 
@@ -107,6 +119,57 @@ final class BuildManualCommand extends Command {
                 // "en/guide.md" and "pt_BR/guide.md", when only one of them has a "slug".
                 $isSameFile = in_array(substr($file, strpos($file, '/') + 1), $files, strict: true);
                 $this->line(sprintf($isSameFile ? 'Not the translation of the same file in "%s", because only the same "slug" or "url" makes the address equal: %s' : 'Not translated to "%s": %s', $language, $file));
+            }
+        }
+    }
+
+    /**
+     * A file has its own address, so the rule of a page does not protect what the page shows.
+     *
+     * @param  list<array{string|null, array<string, mixed>}>  $results
+     * @param  list<string>  $manual  The middleware of the whole manual.
+     */
+    private function reportFiles(array $results, FileRules $rules, ManualPathResolver $paths, array $manual): void {
+        $pages = [];
+
+        foreach ($results as [$language, $result]) {
+            foreach ($result['used'] as $page => $used) {
+                foreach (['media', 'files'] as $kind) {
+                    foreach ($used[$kind] as $file) {
+                        $pages[$kind][$file][ltrim($language . '/' . $page, '/')] = $used['middleware'] === false ? false : array_values(array_diff($used['middleware'], $manual));
+                    }
+                }
+            }
+        }
+
+        foreach ($pages as $kind => $files) {
+            $folder = $kind === 'media' ? $paths->mediaFolder() : $paths->filesFolder();
+
+            foreach ($files as $file => $middlewareOfPages) {
+                $file = (string) $file;
+
+                if (! $rules->has($folder, $file)) {
+                    // One page that everyone opens is enough: there, the file is for everyone.
+                    if (! in_array([], $middlewareOfPages, strict: true)) {
+                        $known = array_unique(array_filter($middlewareOfPages), SORT_REGULAR);
+                        $this->warn(sprintf(
+                            '"%s" is only used in restricted pages, but everyone who opens the manual can open it. Restrict it in "%s/index.md"%s.',
+                            $file,
+                            dirname($file),
+                            count($known) === 1 ? sprintf(', below "files": %s', trim(Yaml::dump([basename($file) => count($only = reset($known)) === 1 ? $only[0] : $only], 1))) : '',
+                        ));
+                    }
+
+                    continue;
+                }
+
+                $own = $rules->of($folder, $file);
+
+                foreach ($kind === 'media' && $own !== false ? $middlewareOfPages : [] as $page => $middleware) {
+                    if ($middleware !== false && array_diff($own, $manual, $middleware) !== []) {
+                        $this->warn(sprintf('%s: some readers of this page cannot open "%s", which has the middleware "%s".', $page, $file, implode(', ', $own)));
+                    }
+                }
             }
         }
     }

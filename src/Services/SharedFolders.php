@@ -44,7 +44,7 @@ final class SharedFolders {
     /**
      * @param  string  $folder  Such as "_media".
      * @param  string  $path  Relative to the source folder, such as "_media/logo.svg".
-     * @return array{root: string, file: string}|null
+     * @return array{root: string, file: string, name: string}|null  The name is where the file really is, relative to the root.
      */
     public function locate(string $folder, string $path): ?array {
         if (str_contains($path, "\0") || array_intersect(['', '.', '..'], explode('/', str_replace('\\', '/', $path))) !== []) {
@@ -55,7 +55,9 @@ final class SharedFolders {
             $file = $this->fileInside($root, $folder, $path);
 
             if ($file !== null) {
-                return ['root' => $root, 'file' => $file];
+                $name = substr($file, strlen((string) realpath($root . DIRECTORY_SEPARATOR . $folder)));
+
+                return ['root' => $root, 'file' => $file, 'name' => $folder . str_replace(DIRECTORY_SEPARATOR, '/', $name)];
             }
         }
 
@@ -139,10 +141,10 @@ final class SharedFolders {
     }
 
     /**
-     * @return list<string>  Every file, relative to the source folder.
+     * @return list<string>  Every file, relative to the source folder, without the ones that only have rules.
      */
     public function all(string $folder): array {
-        return array_values(array_unique(array_merge(...array_values($this->names($folder)))));
+        return array_values(preg_grep('~/index\.md$~i', array_unique(array_merge(...array_values($this->names($folder)))), PREG_GREP_INVERT) ?: []);
     }
 
     /**

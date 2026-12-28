@@ -30,7 +30,7 @@ To generate this documentation instead of the starter pages, use `--reference`.
 php artisan manual:make "invoices/Issue an invoice"
 ```
 
-Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it. You can also write the folder as a sentence: `"Accounts payable/…"` finds `3.accounts-payable`, or creates `accounts-payable` if there isn't one yet. In a [multilingual manual](../organize/languages.md), the command creates the page in one language only: your app's, or the one you give in `--language`. A translation gets the same number as the original.
+Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it. You can also write the folder as a sentence: `"Accounts payable/…"` finds `3.accounts-payable`, or creates `accounts-payable` if there isn't one yet. In a [multilingual manual](../organize/languages.md), the command creates the page in your app's language. Use `--language` to [pick another one or create it in all of them](../organize/languages.md#3-translate-your-first-page). A translation gets the same number as the original.
 
 You can add [page settings](../write/page-settings.md) in the same command:
 
@@ -38,20 +38,26 @@ You can add [page settings](../write/page-settings.md) in the same command:
 php artisan manual:make "invoices/Issue an invoice" --order=1 --key=invoices.issue --description="From the order to the invoice in your customer's inbox."
 ```
 
+Shortcuts make the same command shorter. After a shortcut, the value comes after a space instead of `=`:
+
+```bash
+php artisan manual:make "invoices/Issue an invoice" -o 1 -k invoices.issue -d "From the order to the invoice in your customer's inbox."
+```
+
 These are the available options:
 
-| Option | What it does | Example |
-|---|---|---|
-| `--title=` | Uses a title other than the name you typed | `--title="Issue"` |
-| `--description=` | Sets the [description](../write/page-settings.md#description) | `--description="From order to invoice."` |
-| `--order=` | Sets the [position in the menu](../write/page-settings.md#position-in-the-menu) | `--order=1` |
-| `--slug=` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug=new` |
-| `--url=` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url). Can't be combined with `--slug` | `--url=help/invoices` |
-| `--key=` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key=invoices.issue` |
-| `--draft` | Creates the page as a [draft](../write/page-settings.md#drafts) | `--draft` |
-| `--hidden` | [Hides the page](../write/page-settings.md#hide-a-page) | `--hidden` |
-| `--language=` | Picks one of your [`languages`](../organize/languages.md). Without it, your app's language is used | `--language=es` |
-| `--force` | Overwrites the page if it already exists | `--force` |
+| Option | Shortcut | What it does | Example |
+|---|---|---|---|
+| `--title=` | `-t` | Uses a title other than the name you typed | `--title="Issue"` |
+| `--description=` | `-d` | Sets the [description](../write/page-settings.md#description) | `--description="From order to invoice."` |
+| `--order=` | `-o` | Sets the [position in the menu](../write/page-settings.md#position-in-the-menu) | `--order=1` |
+| `--slug=` | `-s` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug=new` |
+| `--url=` | `-u` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url). Can't be combined with `--slug` | `--url=help/invoices` |
+| `--key=` | `-k` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key=invoices.issue` |
+| `--draft` | `-D` | Creates the page as a [draft](../write/page-settings.md#drafts) | `--draft` |
+| `--hidden` | `-H` | [Hides the page](../write/page-settings.md#hide-a-page) | `--hidden` |
+| `--language=` | `-l` | Picks one of your [`languages`](../organize/languages.md). `all` creates the page in every one. Without this option, your app's language is used | `--language=all` |
+| `--force` | `-f` | Overwrites the page if it already exists | `--force` |
 
 If your pages always have the same structure, [change the template](../style/screens.md#change-the-template-for-new-pages).
 
@@ -76,6 +82,7 @@ Everything else is only a warning, because the page still opens. Each one names 
 - blocks, icons and settings with the wrong name or value;
 - unfinished markup, such as a block that was never closed;
 - pages that still have the starting text from `manual:make`;
+- files used only on restricted pages but [open to everyone](../connect/access.md#restrict-files-images-and-videos);
 - untranslated pages, which `--strict` lets through.
 
 While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write, except the one about the text of a new page.

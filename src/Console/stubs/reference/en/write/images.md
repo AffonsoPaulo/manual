@@ -204,7 +204,7 @@ For YouTube and Vimeo, use the address of the video in that language on each pag
 
 To allow fewer formats, change the [list of extensions](../options/configuration.md#images-and-videos).
 
-Images and videos follow the [access rules](../connect/access.md#whats-protected) for the whole manual.
+Everyone who can open the manual can see its images and videos. To restrict some of them, [add a rule](../connect/access.md#restrict-files-images-and-videos).
 
 ## Find missing images and videos
 

@@ -47,6 +47,12 @@ If you'd rather start from an empty page, repeat the path and give the translate
 php artisan manual:make getting-started --language=es --title="Primeros pasos"
 ```
 
+To create a new page in every language at once, use `all`. Languages that already have the page keep theirs:
+
+```bash
+php artisan manual:make invoices/issue --language=all
+```
+
 Open `/manual/getting-started`. There's now a language menu at the top, next to the theme button. Choose *Español*: the content changes and the URL stays the same.
 
 ### 4. Translate the interface

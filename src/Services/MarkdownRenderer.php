@@ -869,6 +869,30 @@ final class MarkdownRenderer {
     }
 
     /**
+     * What the page uses from the folders of the images and of the files.
+     *
+     * @return array{media: list<string>, files: list<string>}  Relative to the source folder.
+     */
+    public function usedFiles(DocumentDescriptor $document): array {
+        $dom = $this->dom($this->markdown->toHtml($document->markdown));
+        $media = array_filter([$this->cards->imagePath($document)]);
+        $files = [];
+
+        foreach ($this->imageReferences($dom, $document) as [, , , , $path]) {
+            $media[] = $path;
+        }
+
+        foreach ($this->fileReferences($dom, $document) as [, , $path]) {
+            $files[] = $path;
+        }
+
+        return [
+            'media' => array_values(array_filter(array_unique($media), fn(string $path): bool => $this->media->find($path) !== null)),
+            'files' => array_values(array_filter(array_unique($files), fn(string $path): bool => $this->files->find($path) !== null)),
+        ];
+    }
+
+    /**
      * Files offered for download that do not exist, as written by the author.
      *
      * @return list<string>

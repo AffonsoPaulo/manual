@@ -21,6 +21,7 @@ use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\NumberedName;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Yaml\Yaml;
 
 final class MakeDocCommand extends Command implements PromptsForMissingInput {
@@ -28,23 +29,32 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
     protected $signature = 'manual:make
         {name : Path inside manual.source_path, or the title of the page, e.g. "guides/First steps"}
-        {--title= : The page title}
-        {--slug= : Replace the last segment of the URL}
-        {--url= : Replace the whole URL path}
-        {--order= : Position in the navigation}
-        {--description= : One-line summary shown on the page and in the search}
-        {--key= : Stable identifier for the doc() helper}
-        {--language= : Language of the page, one of manual.languages}
-        {--draft : Show the page only while APP_DEBUG is on}
-        {--hidden : Leave the page out of the navigation and the search}
-        {--force : Overwrite the document if it already exists}';
+        {--t|title= : The page title}
+        {--s|slug= : Replace the last segment of the URL}
+        {--u|url= : Replace the whole URL path}
+        {--o|order= : Position in the navigation}
+        {--d|description= : One-line summary shown on the page and in the search}
+        {--k|key= : Stable identifier for the doc() helper}
+        {--l|language= : Language of the page, one of manual.languages, or "all"}
+        {--D|draft : Show the page only while APP_DEBUG is on}
+        {--H|hidden : Leave the page out of the navigation and the search}
+        {--f|force : Overwrite the document if it already exists}';
 
     protected $description = 'Create a page of the manual.';
 
-    public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
-        $language = $this->option('language') === null ? ManualLanguages::current() : ManualLanguages::canonical((string) $this->option('language'));
+    /** The last one shown. */
+    private ?string $address = null;
 
-        if ($this->option('language') !== null && ! in_array($language, ManualLanguages::all(), strict: true)) {
+    public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
+        $this->address = null; // Tests call the command more than once.
+        $written = $this->textOption('language');
+        $language = $written === null ? ManualLanguages::current() : ManualLanguages::canonical($written);
+
+        if (in_array($written === null ? null : strtolower($written), ['all', '*'], strict: true) && ManualLanguages::all() !== []) {
+            return $this->createInEveryLanguage($paths, $writer, $scanner);
+        }
+
+        if ($written !== null && ! in_array($language, ManualLanguages::all(), strict: true)) {
             $this->error(sprintf('The language "%s" is not in manual.languages.', $language));
 
             return self::FAILURE;
@@ -53,7 +63,32 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         return ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner));
     }
 
-    private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
+    /**
+     * The first one is the language of the application, and the others copy from it what has to be the same.
+     */
+    private function createInEveryLanguage(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
+        $created = 0;
+
+        foreach (ManualLanguages::byPreference() as $language) {
+            try {
+                $status = ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner, isOneOfMany: true));
+            } catch (DocumentAlreadyExistsException $exception) {
+                $this->line(sprintf('<comment>%s</comment>: %s', $language, OutputFormatter::escape($exception->getMessage())));
+
+                continue;
+            }
+
+            if ($status !== self::SUCCESS) {
+                return $status;
+            }
+
+            $created++;
+        }
+
+        return $created === 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner, bool $isOneOfMany = false): int {
         try {
             $this->checkAddress();
             // "guides/" is the page "guides".
@@ -91,6 +126,11 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
             $this->writeSections($folders, $paths, $writer, $scanner);
         } catch (ManualException $exception) {
+            // In the other languages, the page may still be missing.
+            if ($isOneOfMany && $exception instanceof DocumentAlreadyExistsException) {
+                throw $exception;
+            }
+
             $this->error($exception->getMessage());
 
             return self::FAILURE;
@@ -357,7 +397,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
         $document = $manifest->documentForRelativePath($target->relativePath);
 
-        if ($document !== null) {
+        // The same in every language.
+        if ($document !== null && $this->address !== $document->routePath) {
+            $this->address = $document->routePath;
             $this->line('See it at ' . ManualUrl::document($document->routePath));
         }
 
@@ -375,7 +417,10 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             throw new UnwritableDocumentException(sprintf('The "--%s" option cannot contain null bytes.', $name));
         }
 
-        return trim($value) === '' ? null : trim($value);
+        // "-t=Title" comes with the "=", which only the long names take out.
+        $value = trim((string) preg_replace('/\A=/', '', $value));
+
+        return $value === '' ? null : $value;
     }
 
     private function orderOption(): ?int {

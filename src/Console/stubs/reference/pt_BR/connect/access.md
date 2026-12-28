@@ -50,6 +50,50 @@ middleware: auth
 
 As regras se somam. Em uma seção que exige login, uma página com `can:fechar-mes` pede as duas coisas: o login e a permissão.
 
+## Restringir arquivos, imagens e vídeos
+
+Um arquivo tem o próprio endereço, e a regra da página em que ele aparece não o protege. Para restringir uma pasta de `_files` ou de `_media`, crie um `index.md` dentro dela:
+
+```
+docs/manual/
+└── _files/
+    ├── guia-rapido.pdf      todos
+    └── financeiro/
+        ├── index.md         a regra da pasta
+        ├── contrato.pdf
+        └── tabela.xlsx
+```
+
+Nesse `index.md`, escreva só o `middleware`:
+
+```yaml
+---
+middleware: auth
+---
+```
+
+A regra vale para tudo o que está na pasta, inclusive nas subpastas, e para as versões em outros idiomas.
+
+Para restringir só alguns arquivos da pasta, use `files`, com o nome de cada um:
+
+```yaml
+---
+middleware: auth
+files:
+  contrato.pdf: can:ler-contratos
+---
+```
+
+As regras se somam: aqui, `tabela.xlsx` pede o login, e `contrato.pdf` pede o login e a permissão. O `middleware` é opcional. Para proteger um arquivo que está direto em `_files`, use `files` no `_files/index.md`.
+
+O `manual:build` avisa quando um arquivo só é usado em páginas restritas, mas está aberto para todos, e mostra a linha que falta:
+
+```
+"_files/contrato.pdf" is only used in restricted pages, but everyone who opens the manual can open it. Restrict it in "_files/index.md", below "files": contrato.pdf: auth.
+```
+
+Se ele deve mesmo ficar aberto, escreva `contrato.pdf: []` em `files`, e o aviso some.
+
 ## Exigir uma permissão
 
 Se nem todos os usuários podem ler, crie uma permissão no método `boot` de `app/Providers/AppServiceProvider.php`:
@@ -101,7 +145,7 @@ Na dúvida, o acesso é negado. Se o nome estiver errado ou o arquivo tiver um e
 ## O que é protegido
 
 - **As páginas e a busca.** Cada leitor só encontra o que pode abrir.
-- **As imagens, os vídeos e os [arquivos para baixar](../write/files.md)**, pelas regras do manual inteiro, na configuração ou no `index.md` da raiz. As de uma seção não se aplicam a elas, porque as pastas `_media` e `_files` são comuns a todas as páginas: quem descobrir a URL de um arquivo consegue abri-lo. Se eles também são sigilosos, restrinja o manual inteiro.
+- **As imagens, os vídeos e os [arquivos para baixar](../write/files.md)**, pelas regras do manual inteiro e pelas [da pasta e do arquivo](#restringir-arquivos-imagens-e-vídeos). As de uma seção ou página não valem para eles.
 
 [!CAUTION]
 O campo [`hidden`](../write/page-settings.md#ocultar-uma-página) não protege nada. Ele só tira a página do menu e da busca: quem tiver a URL ainda consegue abri-la.

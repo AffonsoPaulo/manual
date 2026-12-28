@@ -204,7 +204,7 @@ Para um vídeo do YouTube ou do Vimeo, use em cada página o endereço do vídeo
 
 Para restringir os formatos, altere a [lista de extensões](../options/configuration.md#imagens-e-vídeos).
 
-As imagens e os vídeos seguem as [regras de acesso](../connect/access.md#o-que-é-protegido) do manual inteiro.
+Todos os que podem abrir o manual veem as imagens e os vídeos. Para restringir alguns, [crie uma regra](../connect/access.md#restringir-arquivos-imagens-e-vídeos).
 
 ## Encontrar imagens e vídeos que faltam
 

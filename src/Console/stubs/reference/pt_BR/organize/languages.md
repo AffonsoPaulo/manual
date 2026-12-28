@@ -47,6 +47,12 @@ Se preferir começar com uma página vazia, repita o caminho e informe o título
 php artisan manual:make primeiros-passos --language=es --title="Primeros pasos"
 ```
 
+Para criar uma página nova em todos os idiomas de uma vez, use `all`. Se ela já existir em algum deles, ali nada muda:
+
+```bash
+php artisan manual:make notas/emitir --language=all
+```
+
 Abra `/manual/primeiros-passos`. No topo, ao lado do botão de tema, agora há um seletor de idioma. Escolha *Español*: o conteúdo muda e a URL continua a mesma.
 
 ### 4. Traduza a interface
