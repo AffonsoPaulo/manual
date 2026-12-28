@@ -1,14 +1,32 @@
 {
     "name": "affonsopaulo/manual",
-    "description": "Laravel package for serving Markdown documentation as a documentation site.",
+    "description": "Turn a folder of Markdown files into a documentation site inside your Laravel app. No build step, no Node.js, no database.",
     "type": "library",
     "license": "MIT",
     "keywords": [
         "laravel",
         "markdown",
         "documentation",
-        "manual"
+        "manual",
+        "docs",
+        "documentation-site",
+        "knowledge-base",
+        "help-center"
     ],
+    "homepage": "https://manual.serveracloud.com",
+    "authors": [
+        {
+            "name": "Paulo Affonso",
+            "homepage": "https://github.com/AffonsoPaulo",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/AffonsoPaulo/manual/issues",
+        "docs": "https://github.com/AffonsoPaulo/manual#documentation",
+        "source": "https://github.com/AffonsoPaulo/manual",
+        "security": "https://github.com/AffonsoPaulo/manual/security/advisories/new"
+    },
     "require": {
         "php": "^8.3",
         "ext-dom": "*",

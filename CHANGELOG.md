@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (2026-12-28)
+
+The package page on Packagist has an up-to-date description and links to the website, the documentation and the place to report problems. Nothing changes in your manual.
+
 ## 2.0.0 (2026-12-28)
 
 Manual has a new look, ready-made blocks, videos, several languages and access rules for each page. It's also easier to write: Manual tells you what is wrong and how to fix it.
