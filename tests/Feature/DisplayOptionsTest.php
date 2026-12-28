@@ -122,7 +122,20 @@ final class DisplayOptionsTest extends TestCase {
             <!-- exemplo no bloco -->
             ```
 
-            <!-- segredo cinco
+            \`<!-- segredo seis -->\`
+
+            > ```
+            > código
+
+            <!-- segredo sete -->
+
+                ```
+            <!-- segredo oito -->
+
+            ``` a`b
+            <!-- segredo nove -->
+
+            - <!-- segredo dez
             MD);
 
         preg_match('~<template data-page-markdown>(.*?)</template>~s', (string) $this->get('/manual')->getContent(), $matches);

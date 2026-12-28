@@ -63,18 +63,19 @@ final readonly class RenderedManualPage {
         return (string) preg_replace($pattern, '$1', $this->html, 1);
     }
 
-    /** Comments, and before them the code that must stay as it is: blocks between fences and text between backticks. */
-    private const string COMMENTS = <<<'REGEX'
-        ~^[ \t>]*(`{3,}|\~{3,})[^\n]*\n(?:.*?^[ \t>]*\1[`\~]*[ \t]*$|.*\z)(*SKIP)(*F)
-        |(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\2(?!`)(*SKIP)(*F)
-        |<!--.*?(?:-->|\z)~msx
-        REGEX;
-
     /**
-     * The source of the page, with its title, to be copied. Comments are notes of the author, and the page does not show them.
+     * The source of the page, with its title, to be copied. Comments are notes of the author and stay out, unless the
+     * page shows them, as in a code example. The finished page is what tells one from the other, not a second reading
+     * of the Markdown that could disagree with it.
      */
     public function markdown(): string {
-        $source = trim((string) preg_replace(self::COMMENTS, '', $this->document->markdown));
+        $words = fn(string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text);
+        $shown = $words(html_entity_decode(strip_tags($this->html), ENT_QUOTES | ENT_HTML5));
+        $source = trim((string) preg_replace_callback(
+            '~<!--.*?-->|^[^\n\p{L}\p{N}]*<!--.*\z~msu', // A comment that opens a line and never ends goes to the end of the page.
+            fn(array $matches): string => str_contains($shown, $words($matches[0])) ? $matches[0] : '',
+            $this->document->markdown,
+        ));
 
         return (str_starts_with($source, '# ') ? '' : '# ' . $this->document->title . "\n\n") . $source . "\n";
     }
