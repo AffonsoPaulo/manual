@@ -84,9 +84,10 @@ Everything else is only a warning, because the page still opens:
 - [code tabs](../write/markdown.md#code-tabs) with the same name in the same group, and [marked lines](../write/markdown.md) the code doesn't have;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
 - values in `config/manual.php` that don't exist, such as `'header' => 'top'` or the name of a middleware or view that isn't in your app;
+- pages that still have the text `manual:make` puts in a new page, unless they are drafts;
 - untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
 
-While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write.
+While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write, except the one about the text of a new page.
 
 To make the command fail on warnings too, use `--strict`:
 

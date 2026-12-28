@@ -621,7 +621,7 @@ final class WritingTest extends TestCase {
         $this->artisan('manual:make', ['name' => 'Saúde'])->expectsOutputToContain('"saude/index.md" already is the page of this address')->assertFailed();
         $this->assertFileDoesNotExist($this->docsPath . '/saude.md');
         $this->artisan('manual:make', ['name' => 'Secretária/Plano', '--draft' => true])->expectsOutputToContain('also as a draft')->assertSuccessful();
-        $this->artisan('manual:build', ['--strict' => true])->assertSuccessful();
+        $this->artisan('manual:build')->assertSuccessful();
         config()->set('app.debug', false);
         $this->get('/manual/secretaria')->assertNotFound();
         $this->get('/manual')->assertDontSee('Secretária');
@@ -802,8 +802,42 @@ final class WritingTest extends TestCase {
         $this->assertStringNotContainsString('How', $contents);
         $this->artisan('manual:build')->doesntExpectOutputToContain('Not t')->assertSuccessful();
 
+        config()->set('app.debug', false);
+        $this->writeDoc('en/finance/close.md', "---\nslug: closing\ndraft: true\ncolor: #0f766e\n---\n# Close");
+        $this->artisan('manual:make', ['name' => 'finance/close', '--language' => 'pt_BR', '--force' => true])->assertSuccessful();
+        $this->assertStringContainsString("slug: closing\ndraft: true\ncolor: '#0f766e'\n", (string) file_get_contents($this->docsPath . '/pt_BR/finance/close.md'));
+        config()->set('app.debug', true);
+        $this->writeDoc('en/finance/close.md', "---\nslug: closing\n---\n# Close");
+
         $this->writeDoc('pt_BR/finance/close.md', '# Fechar');
         $this->artisan('manual:build')->expectsOutputToContain('Not the translation of the same file in "en"')->assertSuccessful();
+    }
+
+    public function test_an_old_address_in_one_language_is_enough(): void {
+        config()->set('manual.languages', ['en', 'pt_BR']);
+        // The section moved in one file, and then the page in another one.
+        $this->writeDoc('en/refunds/index.md', '# Refunds');
+        $this->writeDoc('pt_BR/refunds/index.md', "---\nredirect_from: returns\n---\n# Reembolsos");
+        $this->writeDoc('en/refunds/receive.md', "---\nredirect_from: refunds/accept\n---\n# Receive\n\n[Old](accept.md) [older](/manual/returns/accept)");
+        $this->writeDoc('pt_BR/refunds/receive.md', '# Receber');
+
+        foreach (['en', 'pt_BR'] as $language) {
+            foreach (['returns/accept', 'refunds/accept'] as $address) {
+                app()->forgetScopedInstances();
+                $this->get('/manual/' . $address . '?manual_language=' . $language)->assertRedirect();
+                $this->get('/manual/' . $address)->assertRedirect('/manual/refunds/receive');
+            }
+        }
+
+        $this->artisan('manual:build')->expectsOutputToContain('broken link: accept.md. Did you mean "receive.md"?')->doesntExpectOutputToContain('does nothing')->doesntExpectOutputToContain('returns/accept')->assertSuccessful();
+    }
+
+    public function test_the_text_of_a_new_page_is_a_warning_until_it_is_written(): void {
+        $this->artisan('manual:make', ['name' => 'a'])->assertSuccessful();
+        $this->artisan('manual:make', ['name' => 'b', '--draft' => true])->assertSuccessful();
+
+        $this->artisan('manual:build', ['--strict' => true])->expectsOutputToContain('a.md: the readers see')->doesntExpectOutputToContain('b.md: the readers see')->assertFailed();
+        $this->get('/manual/a')->assertOk()->assertDontSee('the readers see');
     }
 
     public function test_a_language_without_pages_is_only_not_translated(): void {

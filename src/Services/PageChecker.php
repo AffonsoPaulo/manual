@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
+use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\Suggestion;
 
@@ -38,6 +39,19 @@ final class PageChecker {
             ...$this->images($document),
             ...$this->files($document),
         ];
+    }
+
+    /**
+     * Only for "manual:build": who has just made the page knows it.
+     *
+     * @return list<string>
+     */
+    public function unfinished(DocumentDescriptor $document): array {
+        $text = ManualText::get('stub.content');
+
+        return $document->draft || preg_match('/^' . preg_quote($text, '/') . '\s*$/mu', $document->markdown) !== 1
+            ? []
+            : [sprintf('the readers see "%s", the text of a new page. Write the content, or use "draft: true" until then.', $text)];
     }
 
     /**
@@ -118,7 +132,7 @@ final class PageChecker {
         $folder = $isFromRoot ? '' : $document->sourceDirectoryPath();
         // The page itself tells where it was.
         $address = ManualPathResolver::routePathOf(ManualPathResolver::normalizeRoutePath($folder . '/' . $written));
-        $moved = $manifest->documentMovedFrom($address) ?? $manifest->others?->documentMovedFrom($address);
+        $moved = $manifest->documentMovedFrom($address);
 
         if ($moved !== null && ! $moved->draft) {
             return ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), ManualManifest::looseName($moved->relativePath));

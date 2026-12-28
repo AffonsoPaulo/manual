@@ -44,11 +44,6 @@
         return found ? found.cloneNode(true) : null;
     }
 
-    function setIcon(element, drawing) {
-        var current = element.querySelector('.manual-icon');
-        if (current && drawing) { current.replaceWith(drawing); }
-    }
-
     /* What the reader chose, kept in the browser. Storage may be blocked or full: then it applies to this page only. */
     var memory = {};
     var store = {
@@ -1153,7 +1148,7 @@
             var position = all('a', results).indexOf(e.target.closest('a'));
             if (position !== -1 && position !== active) { select(position, false, true); }
         });
-        results.addEventListener('click', function (e) { if (e.target.closest('a')) { dialog.close(); } });
+        results.addEventListener('click', function (e) { if (e.target.closest('a') && !e.ctrlKey && !e.metaKey && !e.shiftKey) { dialog.close(); } });
 
         openSearch = function () {
             if (dialog.open) { dialog.close(); return; }

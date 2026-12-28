@@ -190,7 +190,7 @@ final class ManualRepository {
                     $this->portableHtml($document, $public);
                 }
 
-                $warnings[$document->relativePath] = $this->checker->warnings($document, $manifest);
+                $warnings[$document->relativePath] = [...$this->checker->warnings($document, $manifest), ...$this->checker->unfinished($document)];
             } catch (Throwable $exception) {
                 // Such as the view of a block of the application. The other pages still have to be checked.
                 report($exception);

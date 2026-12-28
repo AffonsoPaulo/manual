@@ -196,8 +196,9 @@ final class DocumentScanner {
         }
 
         $rules = $this->shareRules($rules, [...$markdownFiles, ...$otherFiles]);
-        $own = ManualManifest::fromDocuments($sourcePath, $signature, array_values($byRoute), $errors);
-        $others = $this->documentsOnlyIn($otherFiles, $own);
+        $translations = $this->readTranslations($otherFiles);
+        $own = ManualManifest::fromDocuments($sourcePath, $signature, $this->shareOldAddresses(array_values($byRoute), $translations), $errors);
+        $others = $this->documentsOnlyIn($translations, $own);
         $lookup = ManualManifest::fromDocuments($sourcePath, $signature, $own->documents, others: $others);
         $documents = [];
 
@@ -326,12 +327,10 @@ final class DocumentScanner {
     }
 
     /**
-     * Pages of the other languages that a link would not find in this one, without their content.
-     *
-     * @param  list<SplFileInfo>  $files
+     * @param  list<SplFileInfo>  $files  Files of the other languages.
      * @return list<DocumentDescriptor>
      */
-    private function documentsOnlyIn(array $files, ManualManifest $own): array {
+    private function readTranslations(array $files): array {
         $documents = [];
 
         foreach ($files as $file) {
@@ -341,10 +340,43 @@ final class DocumentScanner {
                 continue; // Reported in its own language.
             }
 
-            if ($this->isLeftOut($document->frontMatter)) {
-                continue;
+            if (! $this->isLeftOut($document->frontMatter)) {
+                $documents[] = $document;
             }
+        }
 
+        return $documents;
+    }
+
+    /**
+     * A "redirect_from" in one language is enough for the same page in all of them.
+     *
+     * @param  list<DocumentDescriptor>  $documents
+     * @param  list<DocumentDescriptor>  $translations
+     * @return list<DocumentDescriptor>
+     */
+    private function shareOldAddresses(array $documents, array $translations): array {
+        $addresses = [];
+
+        foreach ($translations as $document) {
+            $addresses[$document->relativePath] = [...$addresses[$document->relativePath] ?? [], ...$document->redirectFrom];
+        }
+
+        return array_map(fn(DocumentDescriptor $document): DocumentDescriptor => ($addresses[$document->relativePath] ?? []) === []
+            ? $document
+            : $document->with(['redirectFrom' => array_values(array_unique([...$document->redirectFrom, ...$addresses[$document->relativePath]]))]), $documents);
+    }
+
+    /**
+     * Pages of the other languages that a link would not find in this one, without their content.
+     *
+     * @param  list<DocumentDescriptor>  $translations
+     * @return list<DocumentDescriptor>
+     */
+    private function documentsOnlyIn(array $translations, ManualManifest $own): array {
+        $documents = [];
+
+        foreach ($translations as $document) {
             // An invalid translation shows its error, not the page of another language.
             if ($own->errorForRoute($document->routePath) !== null) {
                 continue;
@@ -654,6 +686,29 @@ final class DocumentScanner {
         return (bool) $this->config->get('manual.images.enabled', true)
             && str_starts_with($routePath, $this->pathResolver->imagesFolder() . '/')
             && in_array(strtolower(pathinfo($routePath, PATHINFO_EXTENSION)), $extensions, strict: true);
+    }
+
+    /**
+     * The settings of the same file in another language, also when it is a draft.
+     *
+     * @return array<string, mixed>
+     */
+    public function settingsInOtherLanguage(string $relativePath): array {
+        foreach (array_diff(ManualLanguages::all(), [ManualLanguages::current()]) as $language) {
+            $folder = $this->pathResolver->languagePath($language);
+
+            if (! is_file($folder . '/' . $relativePath)) {
+                continue;
+            }
+
+            try {
+                return $this->frontMatterParser->parse($this->contents(new SplFileInfo($folder . '/' . $relativePath, dirname($relativePath), $relativePath), $relativePath), $relativePath)->attributes;
+            } catch (ManualException) {
+                continue;
+            }
+        }
+
+        return [];
     }
 
     /**

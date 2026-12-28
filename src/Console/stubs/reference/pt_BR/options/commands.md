@@ -84,9 +84,10 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 - [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo e [linhas destacadas](../write/markdown.md) que o código não tem;
 - [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
 - valores que não existem no `config/manual.php`, como `'header' => 'top'` ou o nome de um middleware ou de uma view que a aplicação não tem;
+- páginas que ainda têm o texto que o `manual:make` põe em uma página nova, a menos que sejam rascunhos;
 - páginas sem tradução (que não contam como aviso no `--strict`) e pastas de idioma com o nome errado, em manuais com vários idiomas.
 
-Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve.
+Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve, menos o do texto de página nova.
 
 Para que os avisos também façam o comando falhar, use `--strict`:
 

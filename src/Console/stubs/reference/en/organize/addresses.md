@@ -58,7 +58,7 @@ redirect_from: help/invoices
 # Invoices and receipts
 ```
 
-If you renamed a folder, do this once, in its `index.md`: old links to the pages inside it keep working too. In a [multilingual manual](languages.md), rename the folder in every language. `redirect_from` in just one of them is enough.
+If you renamed a folder, do this once, in its `index.md`: old links to the pages inside it keep working too. In a [multilingual manual](languages.md), rename the folder or the page in every language. `redirect_from` in just one of them is enough.
 
 If the page has moved more than once, use a list: `[help/invoices, old-invoices]`. The `/manual` at the start is optional. If another page uses one of them, that page opens instead, and `manual:build` lets you know.
 

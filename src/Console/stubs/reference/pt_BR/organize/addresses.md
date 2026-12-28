@@ -58,7 +58,7 @@ redirect_from: ajuda/notas
 # Notas fiscais
 ```
 
-Se você renomeou uma pasta, faça isso uma vez só, no `index.md` dela: os links antigos para as páginas de dentro também continuam funcionando. Em um manual com [vários idiomas](languages.md), renomeie a pasta em todos eles. O `redirect_from` em um só já basta.
+Se você renomeou uma pasta, faça isso uma vez só, no `index.md` dela: os links antigos para as páginas de dentro também continuam funcionando. Em um manual com [vários idiomas](languages.md), renomeie a pasta ou a página em todos eles. O `redirect_from` em um só já basta.
 
 Se a página já mudou mais de uma vez, use uma lista: `[ajuda/notas, notas-antigas]`. O `/manual` do início é opcional. Se outra página usar uma delas, é essa página que abre, e o `manual:build` avisa.
 

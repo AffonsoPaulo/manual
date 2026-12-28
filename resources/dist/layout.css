@@ -596,7 +596,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 
 /* Numbered headings: the number belongs to the title, and a line leads to the next one. */
 .manual-step { position: relative; margin-left: 13px; padding: 0 0 12px 35px; border-left: 1px solid var(--border); }
-.manual-step:last-of-type { border-color: transparent; }
+.manual-step:not(:has(+ .manual-step)) { border-color: transparent; }
 .manual-article .manual-step > h2 { margin: 0 0 10px; font-size: 1.1875em; }
 .manual-article > :not(.manual-step) + .manual-step { margin-top: 40px; }
 .manual-step-number {

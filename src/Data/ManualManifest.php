@@ -209,12 +209,13 @@ final readonly class ManualManifest {
     }
 
     /**
-     * The page that had this address before. The old address of a section is also the one of what is inside it.
+     * The page that had this address before, in this language or in another one. The old address of a section is also
+     * the one of what is inside it.
      */
     public function documentMovedFrom(string $routePath): ?DocumentDescriptor {
         $moved = [];
 
-        foreach ($this->documents as $document) {
+        foreach ([...$this->documents, ...$this->others->documents ?? []] as $document) {
             foreach ($document->redirectFrom as $address) {
                 $moved[$address][] = $document;
             }
@@ -248,7 +249,7 @@ final readonly class ManualManifest {
                 // The "slug" of a section changes only its own page.
                 foreach (array_unique([$document->routePath, ManualPathResolver::routePathOf($document->relativePath)]) as $section) {
                     $address = ltrim($section . substr($routePath, $end), '/');
-                    $page = $this->documentForRoute($address) ?? $this->movedFrom($address, $moved);
+                    $page = $this->documentForPublicPath($address) ?? $this->movedFrom($address, $moved);
 
                     if ($page !== null) {
                         return $page;

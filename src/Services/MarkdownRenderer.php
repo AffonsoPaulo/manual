@@ -670,7 +670,6 @@ final class MarkdownRenderer {
         return $route !== '' && ! str_starts_with($route, '_')
             && $manifest->documentForPublicPath($route) === null
             && $manifest->documentMovedFrom($route) === null
-            && $manifest->others?->documentMovedFrom($route) === null
             && ! $this->isOfTheApplication($address);
     }
 

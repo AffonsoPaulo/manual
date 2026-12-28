@@ -94,7 +94,8 @@ final class PageFieldChecker {
             $warnings[] = 'to make this the page of its folder, rename it to "index.md".';
         }
 
-        foreach ($document->redirectFrom as $address) {
+        // Without the ones that only a translation has, which are checked there.
+        foreach ($fields['redirect_from'] ?? [] as $address) {
             $owner = $manifest->documentForRoute($address) ?? $manifest->others?->documentForRoute($address) ?? $manifest->documentMovedFrom($address);
 
             // A translation may have the same name and another address.
