@@ -27,7 +27,7 @@ Open its URL. What you see tells you why:
 - **An error screen**: see the previous section.
 - **The page opens normally**: it has `hidden: true`.
 - **A login page or a 403 error**: the page or its section has an [access rule](../connect/access.md). If nobody can open it, run `manual:build`: it points out middleware that doesn't exist. It can't check the permission in `can:`, so compare that with the one in your application.
-- **Page not found**: in production, it may be a [draft](../write/page-settings.md#drafts). In [multilingual manuals](../organize/languages.md), the file is outside the language folders. Otherwise, check that its name ends in `.md`.
+- **Page not found**: in production, it may be a [draft](../write/page-settings.md#drafts). In [multilingual manuals](../organize/languages.md), the file is outside the language folders. Otherwise, check that its name ends in `.md`: Windows may hide a `.txt` at the end, which `manual:build` points out.
 
 If the page opens in another language, it hasn't been translated yet.
 

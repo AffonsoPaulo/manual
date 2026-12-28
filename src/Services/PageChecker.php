@@ -116,6 +116,14 @@ final class PageChecker {
     private function page(string $written, DocumentDescriptor $document, ManualManifest $manifest): ?string {
         $isFromRoot = str_starts_with($written, '/');
         $folder = $isFromRoot ? '' : $document->sourceDirectoryPath();
+        // The page itself tells where it was.
+        $address = ManualPathResolver::routePathOf(ManualPathResolver::normalizeRoutePath($folder . '/' . $written));
+        $moved = $manifest->documentMovedFrom($address) ?? $manifest->others?->documentMovedFrom($address);
+
+        if ($moved !== null) {
+            return ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), ManualManifest::looseName($moved->relativePath));
+        }
+
         $pages = array_map(
             fn(DocumentDescriptor $page): string => ManualManifest::looseName($page->relativePath),
             // A page seldom has a link to itself.

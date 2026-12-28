@@ -162,13 +162,15 @@ final class BlockChecker {
     }
 
     /**
-     * What only works in Obsidian, Docusaurus or MkDocs.
+     * What only works in Obsidian, Docusaurus or MkDocs, and what Word calls a list.
      */
     private function foreignMark(string $line): ?string {
         return match (true) {
             preg_match('/!\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write ![Description](%s).', $matches[0], str_contains($matches[1], ' ') ? '<@image/' . basename($matches[1]) . '>' : '@image/' . basename($matches[1])),
             preg_match('/(?<!\\\\)\[\[(?=[^\s\[\]])[^\[\]\n]+\]\](?![(\[])/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write [Text](page.md).', $matches[0]),
-            preg_match('/^(?::::[ \t]*|!!![ \t]+)([a-z]+)\b/i', $line, $matches) === 1 => sprintf('"%1$s" appears as text. Write [!%2$s] … [/%2$s].', $matches[0], strtoupper(in_array(strtolower($matches[1]), ManualBlock::CALLOUTS, strict: true) ? $matches[1] : 'note')),
+            preg_match('/^(?::::[ \t]*|!!![ \t]+)(\p{L}+)/iu', $line, $matches) === 1 => sprintf('"%1$s" appears as text. Write [!%2$s] … [/%2$s].', $matches[0], strtoupper(in_array(strtolower($matches[1]), ManualBlock::CALLOUTS, strict: true) ? $matches[1] : 'note')),
+            preg_match('/\[[^\[\]]+\] \((?:[^()\s]+\.md(?:#[^()\s]*)?|https?:\/\/[^()\s]+|@(?:file|image)s?\/[^()]+)\)/', $line, $matches) === 1 => sprintf('"%s" appears as text. Remove the space between "]" and "(".', $matches[0]),
+            preg_match('/^[•·▪◦][\s\x{A0}]*\S/u', $line) === 1 => sprintf('"%s" does not start a list. Write "-" and a space.', mb_substr($line, 0, 1)),
             default => null,
         };
     }
@@ -273,8 +275,17 @@ final class BlockChecker {
         $columns = count(iterator_to_array($header->children()));
         $problems = [];
 
-        // After the header and the line with the dashes.
-        foreach (array_slice($lines, $start + 1, (int) $table->getEndLine() - $start - 1, preserve_keys: true) as $index => $line) {
+        $body = $table->firstChild()->next();
+        $rows = $body === null ? 0 : count(iterator_to_array($body->children()));
+
+        // After the header and the line with the dashes. The end of the table may be the line that closes the block around it.
+        foreach (array_slice($lines, $start + 1, $rows, preserve_keys: true) as $index => $line) {
+            if (! str_contains($line, '|') && $columns > 1) {
+                $problems[$index + 1] = sprintf('"%s" is part of the table. Leave a blank line before it.', mb_strimwidth(trim($line), 0, 40, '…'));
+
+                continue;
+            }
+
             $cells = preg_split('/(?<!\\\\)\|/', (string) preg_replace('/^[\s>]*\|?|\|?\s*$/', '', str_replace("\u{A0}", ' ', $line))) ?: [];
 
             if (trim(implode('', array_slice($cells, $columns))) !== '') {
@@ -416,7 +427,7 @@ final class BlockChecker {
 
         // "> [!info] Title", as in Obsidian.
         if ($paragraph->parent() instanceof BlockQuote) {
-            $known = in_array($name, ManualBlock::CALLOUTS, strict: true) ? $name : (in_array($name, ['info', 'abstract', 'example', 'quote', 'question', 'success', 'todo', 'danger', 'bug', 'failure'], strict: true) ? 'note' : null);
+            $known = in_array($name, ManualBlock::CALLOUTS, strict: true) ? $name : (in_array($name, ['info', 'faq', 'summary', 'help', 'hint', 'abstract', 'example', 'quote', 'question', 'success', 'todo', 'danger', 'bug', 'failure'], strict: true) ? 'note' : null);
 
             if ($known !== null) {
                 return sprintf('[!%1$s] appears as text. Write [!%2$s title="Title"] … [/%2$s], without the ">".', strtoupper($name), strtoupper($known));

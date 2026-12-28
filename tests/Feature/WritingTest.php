@@ -523,7 +523,12 @@ final class WritingTest extends TestCase {
         yield 'image in HTML' => ['a <img src="x.png">', 'line 1: "<img src="x.png">" does not appear, because HTML is removed. Write ![Description](@image/name.png).'];
         yield 'other extension' => ['[x](a.mdx)', 'broken link: a.mdx. The name of a page ends in ".md". Rename the file.'];
         yield 'order of Docusaurus' => ["---\nsidebar_position: 2\n---\n# A", '"sidebar_position" does nothing. Did you mean "order"?'];
-        yield 'publish of Obsidian' => ["---\npublish: false\n---\n# A", '"publish" does nothing. Did you mean "draft: true"?'];
+        yield 'publish of Obsidian' => ["---\npublish: false\n---\n# A", '"publish" does nothing. To keep the page from the readers, use "draft: true".'];
+        yield 'published in Obsidian' => ["---\npublish: true\n---\n# A", '"publish" does nothing. Every page is published, unless it has "draft: true".'];
+        yield 'space in a link' => ['Veja [os prazos] (prazos.md)', 'line 1: "[os prazos] (prazos.md)" appears as text. Remove the space between "]" and "(".'];
+        yield 'text below a table' => ["| A | B |\n| - | - |\n| a | b |\nTexto", 'line 4: "Texto" is part of the table. Leave a blank line before it.'];
+        yield 'list of Word' => ["• um", 'line 1: "•" does not start a list. Write "-" and a space.'];
+        yield 'new icon' => ['[!ICON rotate-ccw-kye] [B](b.md)', 'line 1: there is no icon named "rotate-ccw-kye". Did you mean "rotate-ccw-key"?'];
         yield 'heading without space' => ["Oi\n\n##Férias", 'line 3: "##Férias" appears as text. Add a space after "##".'];
         yield 'list without space' => ["Itens:\n-caneta", 'line 2: "-caneta" appears as text. Add a space after "-".'];
         yield 'table without dashes' => ["| A | B |\n| a | b |", 'line 1: the table appears as text. Below its first line, add "| --- | --- |".'];
@@ -646,6 +651,24 @@ final class WritingTest extends TestCase {
         $this->assertSame([], $this->warnings('a.md'));
     }
 
+    public function test_a_link_to_the_old_name_of_a_page_suggests_the_new_one(): void {
+        $this->writeDoc('guia/2.atendimento.md', "---\nredirect_from: guia/chat\n---\n# A");
+        $this->writeDoc('guia/a.md', '[x](chat.md)');
+
+        $this->assertSame(['broken link: chat.md. Did you mean "atendimento.md"?'], $this->warnings('guia/a.md'));
+    }
+
+    public function test_a_file_that_is_almost_a_page_has_a_warning(): void {
+        $this->writeDoc('index.md', '# I');
+        $this->writeDoc('guia/chat.md.txt', '# C');
+        $this->writeDoc('_files/modelo.md.txt', '# C');
+
+        $this->artisan('manual:build', ['--strict' => true])
+            ->expectsOutputToContain('"guia/chat.md.txt" is not a page')
+            ->doesntExpectOutputToContain('modelo.md.txt')
+            ->assertFailed();
+    }
+
     public function test_a_readme_may_be_the_page_of_its_folder(): void {
         $this->writeDoc('x/README.md', '# X');
         $this->writeDoc('y/index.md', '# Y');
@@ -656,7 +679,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_marks_that_are_right_have_no_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\nv1.2.Final e 3.5");
+        $this->writeDoc('a.md', "# A\n\n#suporte e #42\n#FFFFFF e\n#PR-12\n-5 graus\n\\#Título\n\n2 ** 3 e **negrito** e `** x **`\n\n```\n##Oi\n-item\n```\n\n- a\n  -5\n\n| so uma linha |\n\n[!NOTE]\n| A | B |\n| - | - |\n| a | b |\n[/NOTE]\n\nv1.2.Final e 3.5");
         $this->assertSame([], $this->warnings('a.md'));
     }
 

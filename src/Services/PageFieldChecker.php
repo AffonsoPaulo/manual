@@ -24,7 +24,7 @@ final class PageFieldChecker {
     /** Names that other tools use. */
     private const array FOREIGN = [
         'weight' => 'order', 'sidebar_position' => 'order', 'nav_order' => 'order', 'date' => 'published', 'lastmod' => 'updated', 'last_modified_at' => 'updated',
-        'aliases' => 'redirect_from', 'permalink' => 'url', 'publish' => 'draft: true', 'unlisted' => 'hidden',
+        'aliases' => 'redirect_from', 'permalink' => 'url', 'unlisted' => 'hidden',
     ];
 
     public function __construct(private readonly Container $container, private readonly ConfigRepository $config) {
@@ -73,7 +73,12 @@ final class PageFieldChecker {
         }
 
         // A view of the application may read these.
-        $foreign = $this->config->get('manual.view') === 'manual::page' ? self::FOREIGN : [];
+        $foreign = ($this->config->get('manual.view') ?: 'manual::page') === 'manual::page' ? self::FOREIGN : [];
+
+        if ($foreign !== [] && is_bool($fields['publish'] ?? null)) {
+            $warnings[] = '"publish" does nothing. ' . ($fields['publish'] ? 'Every page is published, unless it has "draft: true".' : 'To keep the page from the readers, use "draft: true".');
+            unset($fields['publish']);
+        }
 
         foreach (array_keys($fields) as $name) {
             // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".
@@ -83,7 +88,7 @@ final class PageFieldChecker {
         }
 
         // As GitHub shows it, but only when the folder has no page of its own.
-        if (strtolower($document->basename) === 'readme' && $manifest->documentForRoute(trim(dirname('/' . $document->routePath), '/\\')) === null) {
+        if (strtolower($document->basename) === 'readme' && ! is_file(dirname($document->absolutePath) . '/index.md') && $manifest->documentForRoute(trim(dirname('/' . $document->routePath), '/\\')) === null) {
             $warnings[] = 'to make this the page of its folder, rename it to "index.md".';
         }
 

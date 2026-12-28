@@ -10,6 +10,7 @@ use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Finder\Finder;
 
 final class BuildManualCommand extends Command {
     protected $signature = 'manual:build
@@ -51,6 +52,11 @@ final class BuildManualCommand extends Command {
         }
 
         $this->reportTranslations($routes);
+
+        // Notepad may add ".txt", which Windows hides.
+        foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath('~(?:^|/)_~')->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
+            $this->warn(sprintf('"%s" is not a page, because its name does not end in ".md". Rename it.', str_replace('\\', '/', $file->getRelativePathname())));
+        }
 
         if ($languages !== [] && glob($paths->rootPath() . '/*.md')) {
             $this->warn(sprintf('Pages in "%s" outside the folders of the languages are ignored.', $paths->rootPath()));

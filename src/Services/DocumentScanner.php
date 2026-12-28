@@ -629,7 +629,7 @@ final class DocumentScanner {
 
         if ($document->key !== null && isset($byKey[$document->key])) {
             throw new DuplicateRouteNameException(sprintf(
-                'Duplicate manual key "%s" for "%s" and "%s".',
+                'Duplicate manual key "%s" for "%s" and "%s". Two pages cannot have the same one: take it out of the copy.',
                 $document->key,
                 $byKey[$document->key]->relativePath,
                 $document->relativePath,

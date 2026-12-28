@@ -348,7 +348,11 @@ final class FrontMatterParser {
                     'The "%s" front matter for "%s" must be a date written as year-month-day, such as 2026-12-03.%s',
                     $key,
                     $documentPath,
-                    is_bool($attributes[$key]) ? ' To keep the page from the readers, use "draft: true".' : '',
+                    match ($attributes[$key]) {
+                        false => ' To keep the page from the readers, use "draft: true".',
+                        true => ' Every page is published, unless it has "draft: true".',
+                        default => '',
+                    },
                 ));
             }
         }

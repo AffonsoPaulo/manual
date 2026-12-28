@@ -27,7 +27,7 @@ Abra a URL dela. O resultado indica a causa:
 - **Tela de erro**: veja o item anterior.
 - **A página abre normalmente**: ela está com `hidden: true`.
 - **Login ou erro 403**: a página ou a seção dela tem uma [regra de acesso](../connect/access.md). Se ninguém consegue abrir, rode o `manual:build`: ele aponta os middlewares que não existem. A permissão do `can:` ele não tem como verificar, então compare-a com a da sua aplicação.
-- **Página não encontrada**: em produção, ela pode ser um [rascunho](../write/page-settings.md#rascunho). Em manuais com [vários idiomas](../organize/languages.md), o arquivo está fora das pastas dos idiomas. Se não for isso, confira se o nome termina em `.md`.
+- **Página não encontrada**: em produção, ela pode ser um [rascunho](../write/page-settings.md#rascunho). Em manuais com [vários idiomas](../organize/languages.md), o arquivo está fora das pastas dos idiomas. Se não for isso, confira se o nome termina em `.md`: o Windows pode esconder um `.txt` no final, e o `manual:build` avisa quando isso acontece.
 
 Se a página abrir em outro idioma, é porque ainda não foi traduzida.
 
