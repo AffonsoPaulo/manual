@@ -424,6 +424,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     private function textOption(string $name): ?string {
         $value = $this->option($name);
 
+        // Artisan::call() may bring a number.
+        $value = is_int($value) ? (string) $value : $value;
+
         if (! is_string($value)) {
             return null;
         }

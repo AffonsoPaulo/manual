@@ -1325,7 +1325,7 @@
             /* More than once, because the singular may also end like a plural: "pais" and "paises", "alias" and "aliases". */
             for (var before = ''; before !== word;) {
                 before = word;
-                word = word.replace(/(..[^s])s$/, '$1').replace(/(.{4}|[rzxs])e$/, '$1');
+                word = word.replace(/(..[^s])s$/, '$1').replace(/(.{3}[^m]|[rzxs])e$/, '$1');
             }
 
             return word.replace(/(?:y|ie)$/, 'i').replace(/il$/, 'el').replace(/m$/, 'n');

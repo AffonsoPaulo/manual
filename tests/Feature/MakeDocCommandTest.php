@@ -116,6 +116,12 @@ final class MakeDocCommandTest extends TestCase {
         $this->assertStringContainsString('# Safe "Guide": Intro', $parsed->body);
     }
 
+    public function test_the_order_may_come_from_php_as_a_number(): void {
+        $this->artisan('manual:make', ['name' => 'guides/first', '--order' => 7])->assertSuccessful();
+
+        $this->assertSame(7, app(FrontMatterParser::class)->parse($this->readDoc('guides/first.md'), 'guides/first.md')->attributes['order']);
+    }
+
     public function test_it_refuses_to_overwrite_an_existing_document_without_force(): void {
         $this->writeDoc('guides/existing.md', "# Existing\n");
 
