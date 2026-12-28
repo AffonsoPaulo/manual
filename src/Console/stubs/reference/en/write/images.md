@@ -126,7 +126,7 @@ Images follow the same access rules as pages, so if your manual is restricted, t
 `manual:build` warns you when a page uses an image that doesn't exist:
 
 ```
-write/images.md: missing image: @image/Search.webp. Did you mean "@image/search.webp"?
+write/images.md: missing image in line 14: @image/Search.webp. Did you mean "@image/search.webp"?
 ```
 
 It also warns you when the image in `#dark=` is missing from the manual's folder, or when a `.dark` file has no light version. Images on other sites aren't checked.

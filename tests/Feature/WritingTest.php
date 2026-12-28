@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\PageProblem;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
 use ServeraCloud\Manual\Support\ManualLanguages;
@@ -29,7 +30,8 @@ final class WritingTest extends TestCase {
     }
 
     private function warnings(string $page): array {
-        return app(ManualRepository::class)->build()['warnings'][$page] ?? [];
+        // The line of a link has a test of its own.
+        return preg_replace('/^(broken link|missing image|missing file) in line \d+:/', '$1:', app(ManualRepository::class)->build()['warnings'][$page] ?? []);
     }
 
     private function html(string $markdown): string {
@@ -80,13 +82,13 @@ final class WritingTest extends TestCase {
         $this->artisan('manual:build --strict')->assertSuccessful();
 
         $this->writeDoc('index.md', '# A [b](nada.md)');
-        $this->artisan('manual:build')->expectsOutputToContain('index.md: broken link: nada.md')->assertSuccessful();
+        $this->artisan('manual:build')->expectsOutputToContain('index.md: broken link in line 1: nada.md')->assertSuccessful();
         $this->artisan('manual:build --strict')->expectsOutputToContain('are errors')->assertFailed();
     }
 
     public function test_the_page_shows_its_warnings_only_while_debugging(): void {
         $this->writeDoc('index.md', "# A\n\n[b](nada.md)\n\n[!XYZ]");
-        $html = $this->get('/manual')->assertSee('2 pontos para revisar nesta página')->assertSee('there is no block named [!XYZ].')->getContent();
+        $html = $this->get('/manual')->assertSee('2 pontos para revisar nesta página')->assertSee('There is no block named <code>[!XYZ]</code>', false)->assertSee('index.md:5')->getContent();
         $this->assertMatchesRegularExpression('/<body\s+data-debug="[0-9a-f]{32}"/', $html);
         $this->assertSame($html, $this->get('/manual')->getContent());
 
@@ -95,6 +97,43 @@ final class WritingTest extends TestCase {
 
         config()->set('app.debug', false);
         $this->get('/manual')->assertDontSee('revisar')->assertDontSee('data-debug', false);
+    }
+
+    public function test_the_warnings_of_a_page_say_what_where_and_how(): void {
+        $this->writeDoc('_includes/aviso.md', '[z](fora.md)');
+        $this->writeDoc('guia/a.md', "---\ndescricao: x\n---\n# A\n\n[b](nada.md)\n\n[!DICA]\n\n[](https://x.test) ![Ola. \"<b>](@image/) [c](<a b.md>)\n\n[!INCLUDE file=\"aviso.md\"]");
+        $problems = array_map(
+            fn(PageProblem $problem): array => [(string) $problem->text, (string) $problem->solution, $problem->place],
+            PageProblem::all($this->warningsWithLines('guia/a.md'), 'guia/a.md'),
+        );
+
+        $this->assertContains(['<code>descricao</code> does nothing', 'Did you mean <code>description</code>?', 'guia/a.md'], $problems);
+        $this->assertContains(['Broken link: <code>nada.md</code>', '', 'guia/a.md:6'], $problems);
+        $this->assertContains(['There is no block named <code>[!DICA]</code>', 'Did you mean <code>[!TIP]</code>?', 'guia/a.md:8'], $problems);
+        $this->assertContains(['Broken link: <code>a b.md</code>', '', 'guia/a.md:10'], $problems);
+        $this->assertContains(['Broken link: <code>fora.md</code>', '', '_includes/aviso.md'], $problems);
+        $this->assertStringNotContainsString('<b>', implode('', array_merge(...$problems)));
+    }
+
+    public function test_an_item_of_the_cards_can_have_an_image(): void {
+        $this->writeImage('a.png');
+        $this->writeImage('a.dark.png');
+        $this->writeDoc('b.md', "---\nicon: bell\n---\n# B");
+        $html = $this->html("[!CARDS]\n- ![](@image/a.png) [Loja](https://x.test) Compre\n\n- ![](@image/a.png)\n\n  [](b.md)\n- [Sem](b.md)\n[/CARDS]");
+
+        $this->assertSame(2, substr_count($html, 'manual-card-image'));
+        $this->assertSame(2, substr_count($html, 'class="manual-only-dark"'));
+        $this->assertSame(1, substr_count($html, 'manual-card-icon'));
+        $this->assertStringContainsString('_images/a.dark.png', $html);
+        $this->assertStringNotContainsString('data-manual-zoom', $html);
+        $this->assertStringContainsString('Compre', $html);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function warningsWithLines(string $page): array {
+        return app(ManualRepository::class)->build()['warnings'][$page] ?? [];
     }
 
     private function version(string $html): string {
@@ -841,7 +880,7 @@ final class WritingTest extends TestCase {
             }
         }
 
-        $this->artisan('manual:build')->expectsOutputToContain('broken link: accept.md. Did you mean "receive.md"?')->doesntExpectOutputToContain('does nothing')->doesntExpectOutputToContain('returns/accept')->assertSuccessful();
+        $this->artisan('manual:build')->expectsOutputToContain('broken link in line 6: accept.md. Did you mean "receive.md"?')->doesntExpectOutputToContain('does nothing')->doesntExpectOutputToContain('returns/accept')->assertSuccessful();
     }
 
     public function test_the_text_of_a_new_page_is_a_warning_until_it_is_written(): void {

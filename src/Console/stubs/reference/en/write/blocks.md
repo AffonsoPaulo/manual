@@ -166,6 +166,16 @@ The text becomes part of the page, just as if you'd written it there: headings, 
 
 If the file doesn't exist, the page is taken down until you fix the name. Files in this folder never become pages. In [multilingual manuals](../organize/languages.md), each language can have its own `_includes` folder. Anything that isn't there comes from the `_includes` folder at the root, which all languages share.
 
+## Card images
+
+To show an image instead of the icon, put it in front of the link:
+
+```md
+[!CARDS]
+- ![](@image/store.webp) [Store](https://example.com) See the plans.
+[/CARDS]
+```
+
 ## Automatic cards
 
 With `from=sections`, you get a card for every section in the menu without having to write the list:

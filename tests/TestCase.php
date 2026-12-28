@@ -66,8 +66,8 @@ abstract class TestCase extends Orchestra {
     protected function buildWarnings(string $kind): array {
         return array_filter(array_map(
             fn(array $warnings): array => array_values(array_map(
-                fn(string $warning): string => (string) preg_replace(['/^' . $kind . ': /', '/\. Did you mean ".*"\?$/'], '', $warning),
-                array_filter($warnings, fn(string $warning): bool => str_starts_with($warning, $kind . ': ')),
+                fn(string $warning): string => (string) preg_replace(['/^' . $kind . '(?: in line \d+)?: /', '/\. Did you mean ".*"\?$/'], '', $warning),
+                array_filter($warnings, fn(string $warning): bool => preg_match('/^' . $kind . '(?: in line \d+)?: /', $warning) === 1),
             )),
             app(ManualRepository::class)->build()['warnings'],
         ));

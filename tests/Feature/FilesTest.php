@@ -99,9 +99,9 @@ final class FilesTest extends TestCase {
         $this->writeDoc('a.md', '[a](@file/modelos.xlsx) [b](@file/Modelo.xlsx) [c](@files/nada-parecido.pdf)');
 
         $this->assertSame([
-            'missing file: @file/modelos.xlsx. Did you mean "@file/modelo.xlsx"?',
-            'missing file: @file/Modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
-            'missing file: @files/nada-parecido.pdf',
+            'missing file in line 1: @file/modelos.xlsx. Did you mean "@file/modelo.xlsx"?',
+            'missing file in line 1: @file/Modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
+            'missing file in line 1: @files/nada-parecido.pdf',
         ], app(ManualRepository::class)->build()['warnings']['a.md']);
     }
 
@@ -126,7 +126,7 @@ final class FilesTest extends TestCase {
         $this->writeDoc('b.md', '[!VIDEO url="@file/apresentacao.mp4" title="Tour"]');
 
         $this->get('/manual')->assertSee('src="http://localhost/manual/_files/tour.mp4#t=10"', false);
-        $this->assertSame(['b.md' => ['missing file: @file/apresentacao.mp4']], app(ManualRepository::class)->build()['warnings']);
+        $this->assertSame(['b.md' => ['missing file in line 1: @file/apresentacao.mp4']], app(ManualRepository::class)->build()['warnings']);
     }
 
     public function test_a_page_cannot_take_the_address_of_a_file(): void {

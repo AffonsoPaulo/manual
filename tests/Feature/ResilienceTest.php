@@ -148,7 +148,7 @@ final class ResilienceTest extends TestCase {
         $this->writeDoc('guia.md', '# Guia');
 
         $this->artisan('manual:build')
-            ->expectsOutputToContain('index.md: broken link: não-existe.md')
+            ->expectsOutputToContain('index.md: broken link in line 3: não-existe.md')
             ->assertSuccessful();
     }
 
@@ -295,7 +295,7 @@ final class ResilienceTest extends TestCase {
 
         $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], $this->buildWarnings('missing image'));
         $this->artisan('manual:build')
-            ->expectsOutputToContain('guia/a.md: missing image: @image/nada.png')
+            ->expectsOutputToContain('guia/a.md: missing image in line 1: @image/nada.png')
             ->expectsOutputToContain('Only images inside')
             ->assertSuccessful();
     }

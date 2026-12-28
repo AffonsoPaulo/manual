@@ -159,17 +159,19 @@ final class BlockRenderer {
             'sections' => $this->cards->sections($manifest, $url, $names('only'), $names('except') ?? []),
             'pages' => $this->cards->siblings($manifest, $document, $url, $imageUrl),
             'recent' => $this->cards->recent($manifest, $url, max(1, (int) ($options['limit'] ?? 3))),
-            default => $this->listedCards($element, $manifest, $url),
+            default => $this->listedCards($element, $manifest, $url, $imageUrl),
         };
     }
 
     /**
-     * "- [!ICON github] [Title](page.md) Description". What is not written comes from the page.
+     * "- [!ICON github] [Title](page.md) Description", or an image in place of the icon. What is not written comes
+     * from the page.
      *
      * @param  Closure(string): string  $url
+     * @param  (Closure(string): string)|null  $imageUrl
      * @return list<Card>
      */
-    private function listedCards(DOMElement $element, ManualManifest $manifest, Closure $url): array {
+    private function listedCards(DOMElement $element, ManualManifest $manifest, Closure $url, ?Closure $imageUrl): array {
         $cards = [];
 
         foreach ($element->getElementsByTagName('li') as $item) {
@@ -180,7 +182,10 @@ final class BlockRenderer {
                 }
             }
 
-            $link = $item->getElementsByTagName('a')->item(0);
+            $images = iterator_to_array($item->getElementsByTagName('img'));
+            // An image alone in its paragraph has a link of its own, which opens it.
+            $links = array_filter(iterator_to_array($item->getElementsByTagName('a')), fn(DOMElement $link): bool => ! $link->hasAttribute('data-manual-zoom'));
+            $link = array_shift($links);
 
             if ($link === null) {
                 continue;
@@ -209,10 +214,32 @@ final class BlockRenderer {
                 'description' => $description === '' ? $card['description'] : $description,
                 'url' => $address,
                 'icon' => $icon === '' ? $card['icon'] ?? 'link' : $icon,
+                'image' => $imageUrl === null ? $card['image'] : $this->writtenImage($images) ?? $card['image'],
             ];
         }
 
         return $cards;
+    }
+
+    /**
+     * The version for the dark theme is already beside the light one.
+     *
+     * @param  array<DOMElement>  $images
+     * @return array{light: string, dark: string|null}|null
+     */
+    private function writtenImage(array $images): ?array {
+        $dark = null;
+        $light = null;
+
+        foreach ($images as $image) {
+            if (str_contains($image->getAttribute('class'), 'manual-only-dark')) {
+                $dark ??= $image->getAttribute('src');
+            } else {
+                $light ??= $image->getAttribute('src');
+            }
+        }
+
+        return $light === null ? null : ['light' => $light, 'dark' => $dark];
     }
 
     /**

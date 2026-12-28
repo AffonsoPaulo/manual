@@ -166,6 +166,16 @@ O texto entra na página como se tivesse sido escrito ali, com títulos, blocos 
 
 Se o arquivo não existir, a página fica fora do ar até você corrigir o nome. Os arquivos dessa pasta não viram páginas. Em manuais com [vários idiomas](../organize/languages.md), cada idioma pode ter a sua pasta `_includes`. O que não estiver nela é procurado na pasta `_includes` da raiz, que vale para todos.
 
+## Imagem no cartão
+
+Para mostrar uma imagem no lugar do ícone, escreva-a antes do link:
+
+```md
+[!CARDS]
+- ![](@image/loja.webp) [Loja](https://example.com) Veja os planos.
+[/CARDS]
+```
+
 ## Cartões automáticos
 
 Com `from=sections`, o bloco cria um cartão para cada seção do menu, sem que você precise escrever a lista:

@@ -116,8 +116,8 @@ php artisan manual:build
 ```
 
 ```
-invoices/issue-an-invoice.md: broken link: cancel-invoice.md. Did you mean "cancel-an-invoice.md"?
-invoices/issue-an-invoice.md: missing file: @file/template.xlsx
+invoices/issue-an-invoice.md: broken link in line 12: cancel-invoice.md. Did you mean "cancel-an-invoice.md"?
+invoices/issue-an-invoice.md: missing file in line 18: @file/template.xlsx
 ```
 
 A broken link doesn't stop a page from opening. An error in `route()`, `doc()` or `doc_public()`, such as the name of a route that doesn't exist, is more serious: the page is taken down until you fix it, and `manual:build` fails. See [Page errors](page-settings.md#page-errors).

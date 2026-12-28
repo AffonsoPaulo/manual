@@ -116,8 +116,8 @@ php artisan manual:build
 ```
 
 ```
-notas/emitir-uma-nota.md: broken link: cancelar-nota.md. Did you mean "cancelar-uma-nota.md"?
-notas/emitir-uma-nota.md: missing file: @file/modelo.xlsx
+notas/emitir-uma-nota.md: broken link in line 12: cancelar-nota.md. Did you mean "cancelar-uma-nota.md"?
+notas/emitir-uma-nota.md: missing file in line 18: @file/modelo.xlsx
 ```
 
 Um link quebrado não impede a página de abrir. Já um erro em `route()`, `doc()` ou `doc_public()`, como o nome de uma rota que não existe, é mais sério: a página sai do ar até ser corrigida, e o `manual:build` falha. Veja [Erros na página](page-settings.md#erros-na-página).
