@@ -16,7 +16,7 @@ final class HeadingAnchors {
     /**
      * Element ids used by the page layout, which headings must not shadow.
      */
-    private const array RESERVED = ['manual-content', 'manual-sidebar', 'manual-search-results', 'manual-toc'];
+    private const array RESERVED = ['manual-content', 'manual-sidebar', 'manual-search-results', 'manual-shortcuts-title', 'manual-toc', 'manual-toc-label'];
 
     public function __invoke(DocumentParsedEvent $event): void {
         $headings = [];

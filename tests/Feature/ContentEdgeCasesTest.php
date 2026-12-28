@@ -150,7 +150,7 @@ final class ContentEdgeCasesTest extends TestCase {
     public function test_search_text_keeps_code_numbers_and_identifiers(): void {
         $text = $this->document("# T\n\n2024 foi bom. Use source_path.\n\n```php\nminha_funcao();\n```\n\n| A | B |\n|---|---|\n| um | dois |")->plainText;
 
-        $this->assertSame('T 2024 foi bom. Use source_path. minha_funcao(); A B um dois', $text);
+        $this->assertSame("\x1ET 2024 foi bom. Use source_path. minha_funcao(); A B um dois", $text);
     }
 
     public function test_code_blocks_show_entities_and_control_characters_literally(): void {

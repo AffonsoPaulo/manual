@@ -17,6 +17,8 @@ final class ContentMetadataExtractor {
     }
 
     /**
+     * The text has a mark in front of each heading, removed by SearchIndexer.
+     *
      * @return array{headings: list<Heading>, plainText: string}
      */
     public function extract(string $markdown): array {
@@ -28,14 +30,14 @@ final class ContentMetadataExtractor {
                 continue;
             }
 
-            $text = MarkdownText::of($node, withImages: false);
+            $text = MarkdownText::headingOf($node);
 
             if ($text !== '') {
                 $headings[] = new Heading($node->getLevel(), $text, (string) $node->data->get('attributes/id'));
             }
         }
 
-        $plainText = (string) preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', MarkdownText::of($document));
+        $plainText = (string) preg_replace(MarkdownRenderer::CALLOUT_PATTERN, ' ', MarkdownText::withMarks($document));
 
         return ['headings' => $headings, 'plainText' => MarkdownText::collapse($plainText)];
     }

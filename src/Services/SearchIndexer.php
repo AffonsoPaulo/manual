@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Services;
 
 use Closure;
-use ServeraCloud\Manual\Data\Heading;
 use ServeraCloud\Manual\Data\ManualManifest;
 
 final class SearchIndexer {
@@ -17,14 +16,21 @@ final class SearchIndexer {
         $documents = [];
 
         foreach ($manifest->visibleDocuments as $document) {
+            // What comes before each heading, and so where each part of the text starts.
+            $parts = explode(MarkdownText::HEADING_MARK, $document->plainText);
+            $start = 0;
+            $sections = [];
+
+            foreach ($document->headings as $index => $heading) {
+                $start += mb_strlen($parts[$index] ?? '');
+                $sections[] = ['title' => $heading->text, 'anchor' => $heading->anchor, 'start' => $start];
+            }
+
             $documents[] = [
                 'title' => $document->title,
                 'description' => $document->description,
-                'sections' => array_map(
-                    fn(Heading $heading): array => ['title' => $heading->text, 'anchor' => $heading->anchor],
-                    $document->headings,
-                ),
-                'content' => $document->plainText,
+                'sections' => $sections,
+                'content' => implode('', $parts),
                 'path' => $document->routePath,
                 'url' => $urlGenerator($document->routePath),
             ];
