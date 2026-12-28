@@ -422,7 +422,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-nav > ul > .manual-nav-group { margin-top: 14px; }
 /* theme.js marks that there are scripts. Without them, every section is open. */
 :root[data-script] .manual-nav-children[data-folded] { display: none; }
-.manual-nav-group > .manual-nav-children { --indent: 24px; }
+/* Only the section has a value of its own. What is inside a subsection goes on from it. */
+.manual-nav > ul > .manual-nav-group > .manual-nav-children { --indent: 24px; }
 .manual-nav-group:has(> .manual-nav-row .manual-nav-icon) > .manual-nav-children { --indent: 43px; }
 .manual-nav-children .manual-nav-item { padding-left: var(--indent); }
 .manual-nav-children .manual-nav-children .manual-nav-item { padding-left: calc(var(--indent) + 14px); }

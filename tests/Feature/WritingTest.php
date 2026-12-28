@@ -852,6 +852,13 @@ final class WritingTest extends TestCase {
         $this->get('/manual/a')->assertOk()->assertDontSee('the readers see');
     }
 
+    public function test_languages_in_a_manual_that_has_pages_tell_where_to_move_them(): void {
+        $this->writeDoc('index.md', '# A');
+        config()->set('manual.languages', ['en', 'es']);
+
+        $this->artisan('manual:build')->expectsOutputToContain('Move each page and section to the one of its language, such as "en".')->doesntExpectOutputToContain('manual:init')->assertSuccessful();
+    }
+
     public function test_a_language_without_pages_is_only_not_translated(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/index.md', '# I');

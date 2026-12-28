@@ -38,7 +38,9 @@ final class BuildManualCommand extends Command {
 
         $isEmpty = array_filter($results, fn(array $result): bool => $result[1]['documents'] > 0 || $result[1]['errors'] !== []) === [];
 
-        if ($isEmpty) {
+        $isOutside = $languages !== [] && (glob($paths->rootPath() . '/*.md') ?: []) !== [];
+
+        if ($isEmpty && ! $isOutside) {
             $this->warn(sprintf('No documents found in "%s". Run "php artisan manual:init" to start from a template, or check manual.source_path.', $paths->rootPath()));
         }
 
@@ -60,8 +62,8 @@ final class BuildManualCommand extends Command {
             $this->warn(sprintf('"%s" is not a page, because its name does not end in ".md". Rename it.', str_replace('\\', '/', $file->getRelativePathname())));
         }
 
-        if ($languages !== [] && glob($paths->rootPath() . '/*.md')) {
-            $this->warn(sprintf('Pages in "%s" outside the folders of the languages are ignored.', $paths->rootPath()));
+        if ($isOutside) {
+            $this->warn(sprintf('Pages in "%s" outside the folders of the languages are ignored. Move each page and section to the one of its language, such as "%s".', $paths->rootPath(), $languages[0]));
         }
 
         foreach (glob($paths->rootPath() . '/*', GLOB_ONLYDIR) ?: [] as $folder) {
