@@ -37,6 +37,16 @@ final class MakeDocCommandTest extends TestCase {
             $this->assertSame("# Cartões\n", $this->readDoc($language . '/cartoes/index.md'));
             $this->assertStringContainsString('# Pedir um cartão', $this->readDoc($language . '/cartoes/pedir-um-cartao.md'));
         }
+
+        // It already exists in one of them, and a name may be a number.
+        $this->writeDoc('pt_BR/emissoes/index.md', '# Minhas emissões');
+
+        foreach (['Emissões/Uma página' => 'emissoes', '2024 !/Uma página' => '2024'] as $name => $folder) {
+            $this->artisan('manual:make', ['name' => $name, '--language' => 'all'])->assertSuccessful();
+            $this->assertFileExists($this->docsPath . '/en/' . $folder . '/index.md');
+        }
+
+        $this->assertSame('# Minhas emissões', $this->readDoc('pt_BR/emissoes/index.md'));
     }
 
     public function test_a_space_may_come_before_the_value(): void {

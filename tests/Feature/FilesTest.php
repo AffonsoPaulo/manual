@@ -213,6 +213,15 @@ final class FilesTest extends TestCase {
         $this->artisan('manual:build')->doesntExpectOutputToContain('no light version')->assertSuccessful();
     }
 
+    public function test_the_files_may_be_inside_the_folder_of_the_images(): void {
+        config()->set('manual.files.path', '_media/arquivos');
+        $this->writeDoc('_media/arquivos/a.csv', 'x');
+        $this->writeDoc('_media/tour.vtt', "WEBVTT\n");
+        $this->writeDoc('index.md', "# A\n\n[a](@file/a.csv) [l](@media/tour.vtt)");
+
+        $this->assertSame([], app(ManualRepository::class)->build()['warnings']);
+    }
+
     public function test_a_link_changes_when_its_file_arrives(): void {
         $this->writeDoc('index.md', "# A\n\n[g](@file/g.pdf)");
         $this->get('/manual')->assertDontSee('target="_blank" rel="noopener" title=', false);
@@ -228,6 +237,10 @@ final class FilesTest extends TestCase {
 
         $this->get('/manual/guia/telas/a')->assertOk();
         $this->get('/manual/telas/b')->assertNotFound();
+
+        $this->writeDoc('guia/telas/x.md.txt', 'a');
+        $this->writeDoc('telas/z.md.txt', 'a');
+        $this->artisan('manual:build')->expectsOutputToContain('"guia/telas/x.md.txt" is not a page')->doesntExpectOutputToContain('z.md.txt');
     }
 
     public function test_a_video_can_have_subtitles(): void {
@@ -245,6 +258,8 @@ final class FilesTest extends TestCase {
         $this->writeDoc('_media/raro.vtt', 'Oi');
         $this->writeDoc('_media/outro.srt', 'Oi');
         $this->writeDoc('_media/sozinho.vtt', "WEBVTT\n");
+        $this->writeDoc('en/_media/tour.vtt', 'Hi');
+        $this->writeDoc('es/_media/raro.srt', 'Hola');
 
         foreach (['pt_BR', 'en', 'es'] as $language) {
             $this->writeDoc($language . '/index.md', "# A\n\n![T](@media/tour.mp4)\n\n![R](@media/raro.mp4)\n\n![S](@media/so-es.mp4)");
@@ -255,8 +270,8 @@ final class FilesTest extends TestCase {
         // "raro" is not valid, and "so-es" is for another language.
         $this->assertSame(1, substr_count($page, '<track'));
 
-        $this->get('/manual/_media/tour.vtt?manual_language=en')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->assertStringContainsString('text/vtt', (string) $this->get('/manual/_media/tour.vtt?manual_language=en')->headers->get('Content-Type'));
+        $this->get('/manual/_media/tour.vtt?manual_language=pt_BR')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString('text/vtt', (string) $this->get('/manual/_media/tour.vtt?manual_language=pt_BR')->headers->get('Content-Type'));
         $this->assertStringContainsString('Hola', $this->get('/manual/_media/tour.vtt?manual_language=es')->streamedContent());
         $this->get('/manual/_media/raro.vtt')->assertNotFound();
         $this->get('/manual/_media/outro.srt')->assertNotFound();
@@ -265,6 +280,8 @@ final class FilesTest extends TestCase {
             ->expectsOutputToContain('"_media/raro.vtt" is not shown, because its first line is not "WEBVTT".')
             ->expectsOutputToContain('"_media/outro.srt" is not shown')
             ->expectsOutputToContain('"_media/sozinho.vtt" has no video with the same name')
+            ->expectsOutputToContain('"en/_media/tour.vtt" is not shown, because its first line')
+            ->expectsOutputToContain('"es/_media/raro.srt" is not shown')
             ->doesntExpectOutputToContain('"_media/tour.vtt"');
     }
 

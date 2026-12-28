@@ -69,10 +69,14 @@ final class MediaLocator {
 
         $file = $this->folders->locate($this->paths->mediaFolder(), $path)['file'] ?? null;
 
-        // The file has to start with this word, or browsers ignore it.
-        return $file !== null && is_readable($file) && preg_match('/\A(?:\xEF\xBB\xBF)?WEBVTT(?:[ \t\r\n]|\z)/', (string) file_get_contents($file, length: 16)) === 1
-            ? ['path' => $file, 'type' => 'text/vtt']
-            : null;
+        return $file !== null && $this->isSubtitles($file) ? ['path' => $file, 'type' => 'text/vtt'] : null;
+    }
+
+    /**
+     * The file has to start with this word, or browsers ignore it.
+     */
+    private function isSubtitles(string $file): bool {
+        return is_readable($file) && preg_match('/\A(?:\xEF\xBB\xBF)?WEBVTT(?:[ \t\r\n]|\z)/', (string) file_get_contents($file, length: 16)) === 1;
     }
 
     /**
@@ -101,21 +105,28 @@ final class MediaLocator {
      * @return list<string>
      */
     public function subtitleProblems(): array {
-        $names = (bool) $this->config->get('manual.media.enabled', true) ? $this->all() : [];
-        $videos = array_map(fn(string $name): string => (string) preg_replace('/\.[^.\/]+$/', '', $name), array_filter($names, Video::isFile(...)));
+        $folders = (bool) $this->config->get('manual.media.enabled', true) ? $this->folders->names($this->paths->mediaFolder()) : [];
+        $videos = array_map(fn(string $name): string => (string) preg_replace('/\.[^.\/]+$/', '', $name), array_filter(array_merge(...array_values($folders)), Video::isFile(...)));
         $problems = [];
 
-        foreach (preg_grep('/\.(?:vtt|srt)$/i', $names) ?: [] as $name) {
-            $video = substr($name, 0, -4);
+        foreach ($folders as $root => $names) {
+            // "es/", in the folder of a language.
+            $language = ltrim(substr($root, strlen($this->paths->rootPath())) . '/', '/\\');
 
-            if (! in_array($video, $videos, strict: true)) {
-                $problems[] = sprintf('"%s" has no video with the same name, so it is never shown.', $name);
-            } elseif (str_ends_with(strtolower($name), '.srt')) {
-                if (! in_array($video . '.vtt', $names, strict: true)) {
-                    $problems[] = sprintf('"%s" is not shown, because browsers only read subtitles in ".vtt". Convert the file.', $name);
+            foreach (preg_grep('/\.(?:vtt|srt)$/i', $names) ?: [] as $name) {
+                $video = substr($name, 0, -4);
+                $isSrt = strtolower(substr($name, -4)) === '.srt';
+                $problem = match (true) {
+                    ! in_array($video, $videos, strict: true) => 'has no video with the same name, so it is never shown.',
+                    $isSrt => in_array($video . '.vtt', $names, strict: true) ? null : 'is not shown, because browsers only read subtitles in ".vtt". Convert the file.',
+                    ! str_ends_with($name, '.vtt') => 'is not shown, because its extension must be in lower case.',
+                    ! $this->isSubtitles($root . '/' . $name) => 'is not shown, because its first line is not "WEBVTT".',
+                    default => null,
+                };
+
+                if ($problem !== null) {
+                    $problems[] = sprintf('"%s%s" %s', $language, $name, $problem);
                 }
-            } elseif ($this->findSubtitles($name) === null) {
-                $problems[] = sprintf('"%s" is not shown, because its first line is not "WEBVTT".', $name);
             }
         }
 

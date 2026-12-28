@@ -183,7 +183,7 @@ The search window opens with suggestions.
 
 Your page stays the same, and the player gets a button that shows the subtitles. Try it on the [video above](#videos). What a reader chooses applies to every video in the manual.
 
-If your subtitles are in `.srt`, convert them to `.vtt`. Many video editors export both.
+Subtitles work for videos in the `_media` folder. If yours are in `.srt`, convert them to `.vtt`. Many video editors export both.
 
 ### Video controls
 

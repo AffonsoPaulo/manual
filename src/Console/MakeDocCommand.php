@@ -45,13 +45,12 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     /** The last one shown. */
     private ?string $address = null;
 
-    /** @var array<string, string>  Titles of the sections created, which the other languages also need. */
-    private array $sections = [];
+    private bool $inEveryLanguage = false;
 
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         // Tests call the command more than once.
         $this->address = null;
-        $this->sections = [];
+        $this->inEveryLanguage = false;
         $written = $this->textOption('language');
         $language = $written === null ? ManualLanguages::current() : ManualLanguages::canonical($written);
 
@@ -60,7 +59,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         }
 
         if ($written !== null && ! in_array($language, ManualLanguages::all(), strict: true)) {
-            $this->error(sprintf('The language "%s" is not in manual.languages.', $language));
+            $this->error(OutputFormatter::escape(sprintf('The language "%s" is not in manual.languages.', $language)));
 
             return self::FAILURE;
         }
@@ -73,10 +72,11 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      */
     private function createInEveryLanguage(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         $created = 0;
+        $this->inEveryLanguage = true;
 
         foreach (ManualLanguages::byPreference() as $language) {
             try {
-                $status = ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner, isOneOfMany: true));
+                $status = ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner));
             } catch (DocumentAlreadyExistsException $exception) {
                 $this->line(sprintf('<comment>%s</comment>: %s', $language, OutputFormatter::escape($exception->getMessage())));
 
@@ -93,7 +93,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         return $created === 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner, bool $isOneOfMany = false): int {
+    private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
             $this->checkAddress();
             // "guides/" is the page "guides".
@@ -129,17 +129,14 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 $this->sharedWith($target, $scanner),
             ));
 
-            // From the first language, whose folder now exists for the others.
-            $this->sections = [...$this->sections, ...array_filter($folders, fn(?string $title): bool => $title !== null)];
-            $folders += array_filter($this->sections, fn(string $folder): bool => str_starts_with($target->relativePath, $folder . '/'), ARRAY_FILTER_USE_KEY);
             $this->writeSections($folders, $paths, $writer, $scanner);
         } catch (ManualException $exception) {
             // In the other languages, the page may still be missing.
-            if ($isOneOfMany && $exception instanceof DocumentAlreadyExistsException) {
+            if ($this->inEveryLanguage && $exception instanceof DocumentAlreadyExistsException) {
                 throw $exception;
             }
 
-            $this->error($exception->getMessage());
+            $this->error(OutputFormatter::escape($exception->getMessage()));
 
             return self::FAILURE;
         }
@@ -271,7 +268,13 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 continue;
             }
 
+            // The folder is of another language, and here the section is new.
+            $isNew = $this->inEveryLanguage && $existing !== null && $this->isTitle($segment) && ! is_dir($roots[0] . $path . '/' . $existing);
             $path .= '/' . ($existing ?? $segment);
+
+            if ($isNew) {
+                $titles[ltrim($path, '/')] = FileLabel::of($existing) === $title ? null : $title;
+            }
 
             if ($existing === null) {
                 $titles[ltrim($path, '/')] = null;
@@ -397,7 +400,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         foreach ($manifest->errors as $error) {
             // When two pages clash, the error may belong to the other one, which leaves the manual.
             if ($error->relativePath === $target->relativePath || str_contains($error->message, '"' . $target->relativePath . '"')) {
-                $this->error($error->message);
+                $this->error(OutputFormatter::escape($error->message));
 
                 return self::FAILURE;
             }

@@ -183,7 +183,7 @@ A janela de busca abre com sugestões.
 
 A página não muda, e o player ganha um botão para mostrar as legendas. Experimente no [vídeo acima](#vídeos). A escolha do leitor vale para todos os vídeos do manual.
 
-Se você já tem as legendas em `.srt`, converta para `.vtt`. Muitos editores de vídeo exportam nos dois formatos.
+As legendas funcionam nos vídeos da pasta `_media`. Se você já as tem em `.srt`, converta para `.vtt`. Muitos editores de vídeo exportam nos dois formatos.
 
 ### Controles do vídeo
 

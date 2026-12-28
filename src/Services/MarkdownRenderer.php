@@ -850,8 +850,10 @@ final class MarkdownRenderer {
         $missing = [];
         $dom = $this->dom($this->markdown->toHtml($document->markdown));
 
-        foreach ($this->imageReferences($dom, $document) as [, , $written, , $path]) {
-            if ($this->media->find($path) === null || ! $this->media->hasExactName($path)) {
+        foreach ($this->imageReferences($dom, $document) as [$node, , $written, , $path]) {
+            $found = $this->media->find($path) ?? ($node->tagName === 'a' ? $this->media->findSubtitles($path) : null);
+
+            if ($found === null || ! $this->media->hasExactName($path)) {
                 $missing[$written] = $written;
             }
         }
@@ -971,7 +973,10 @@ final class MarkdownRenderer {
             foreach ($this->localReferences($dom, $tag, $attribute) as [$node, $path, $suffix]) {
                 $resolved = $this->pathFromSource($path, $document);
 
-                if ($resolved !== null && (str_starts_with($resolved, $folder) || ($tag === 'img' && ! str_starts_with($resolved, $files)))) {
+                if ($resolved !== null && (str_starts_with($resolved, $files)
+                    // The folder of the files may be inside this one, or around it.
+                    ? str_starts_with($folder, $files) && str_starts_with($resolved, $folder)
+                    : $tag === 'img' || str_starts_with($resolved, $folder))) {
                     yield [$node, $attribute, $path, $suffix, $resolved];
                 }
             }

@@ -72,10 +72,11 @@ final class BuildManualCommand extends Command {
 
         $this->reportFiles($results, $rules, $paths, [...(array) config('manual.middleware', []), ...$scanner->middlewareOfTheManual() ?: []]);
 
+        $folders = implode('|', array_map(fn(string $language): string => preg_quote($language, '~') . '[/\\\\]', $languages));
         $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->mediaFolder(), $paths->filesFolder()]));
 
         // Notepad may add ".txt", which Windows hides.
-        foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath('~(?:^|[/\\\\])(?:_|' . $downloads . ')~')->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
+        foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath(['~(?:^|[/\\\\])_~', '~^(?:' . $folders . ')?(?:' . $downloads . ')~'])->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
             $this->warn(sprintf('"%s" is not a page, because its name does not end in ".md". Rename it.', str_replace('\\', '/', $file->getRelativePathname())));
         }
 
