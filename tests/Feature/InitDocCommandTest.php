@@ -79,6 +79,53 @@ final class InitDocCommandTest extends TestCase {
         yield 'portuguese' => ['pt_BR', [], 'guia/como-escrever.md'];
         yield 'english' => ['en', [], 'guide/writing-pages.md'];
         yield 'language without a starter' => ['fr', [], 'guide/writing-pages.md'];
-        yield 'reference' => ['pt_BR', ['--reference' => true], 'customizing/appearance.md'];
+        yield 'reference in portuguese' => ['pt_BR', ['--reference' => true], 'customizing/appearance.md'];
+        yield 'reference in english' => ['en', ['--reference' => true], 'customizing/appearance.md'];
+    }
+
+    /**
+     * A page, section, table row or example added to one language has to reach the other.
+     */
+    public function test_the_translations_of_the_reference_have_the_same_structure(): void {
+        $folder = dirname(__DIR__, 2) . '/src/Console/stubs/reference/';
+        $structure = [];
+
+        foreach (['en', 'pt_BR'] as $language) {
+            foreach ($this->files->allFiles($folder . $language) as $file) {
+                $text = $file->getContents();
+                preg_match_all('/^(?:order|key): .*|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^> \[!\w+\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
+                $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = $matches[0];
+            }
+
+            ksort($structure[$language]);
+        }
+
+        $this->assertSame($structure['en'], $structure['pt_BR']);
+    }
+
+    public function test_the_reference_lists_every_setting_and_theme_token(): void {
+        $package = dirname(__DIR__, 2);
+        $settings = [];
+
+        foreach (require $package . '/config/manual.php' as $key => $value) {
+            $isGroup = is_array($value) && $value !== [] && ! array_is_list($value);
+            array_push($settings, ...($isGroup ? array_map(fn(string $name): string => $key . '.' . $name, array_keys($value)) : [$key]));
+        }
+
+        preg_match('/:root \{(.*?)\n\}/s', $this->files->get($package . '/resources/dist/layout.css'), $root);
+        preg_match_all('/^    --([a-z-]+):\s*(?:light-dark\((.+), (.+)\)|(.+));$/m', $root[1], $tokens, PREG_SET_ORDER);
+
+        foreach (['en', 'pt_BR'] as $language) {
+            $folder = $package . '/src/Console/stubs/reference/' . $language;
+            preg_match_all('/^\| `([a-z_.]+)` \|/m', explode('`html_input`', $this->files->get($folder . '/reference/configuration.md'))[0], $listed);
+            $this->assertEqualsCanonicalizing(array_diff($settings, ['cache_store', 'cache_ttl']), $listed[1]);
+
+            $appearance = $this->files->get($folder . '/customizing/appearance.md');
+
+            foreach ($tokens as $token) {
+                $value = isset($token[4]) ? $token[4] : "['{$token[2]}', '{$token[3]}']";
+                $this->assertMatchesRegularExpression('/^    \'' . $token[1] . '\' +=> [\'"]?' . preg_quote($value, '/') . '[\'"]?,$/m', $appearance);
+            }
+        }
     }
 }

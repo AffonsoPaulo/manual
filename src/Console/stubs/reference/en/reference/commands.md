@@ -13,7 +13,7 @@ Creates the first pages, in the language of the application. With several [`lang
 
 | Option | What it does |
 |---|---|
-| `--reference` | Creates these reference pages, in English, instead of the short starter |
+| `--reference` | Creates these reference pages, in English or Brazilian Portuguese, instead of the short starter |
 | `--force` | Overwrites files that already exist. Without it, they are skipped |
 
 ## `manual:make`

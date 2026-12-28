@@ -13,7 +13,7 @@ use ServeraCloud\Manual\Support\ManualText;
 
 final class InitDocCommand extends Command {
     protected $signature = 'manual:init
-        {--reference : Create the complete package reference (in English) instead of the short starter}
+        {--reference : Create the complete package reference instead of the short starter}
         {--force : Overwrite scaffold files that already exist}';
 
     protected $description = 'Create the first pages of the manual, ready to be edited.';
@@ -26,8 +26,7 @@ final class InitDocCommand extends Command {
 
     public function handle(ManualPathResolver $paths, DocumentWriter $writer): int {
         $count = ['created' => 0, 'overwritten' => 0, 'skipped' => 0];
-        // The reference exists only in English, so it is not repeated in every language.
-        $languages = $this->option('reference') ? [ManualLanguages::current()] : ManualLanguages::byPreference();
+        $languages = ManualLanguages::byPreference();
 
         try {
             $writer->ensureDirectory($paths->imagesPath());
@@ -59,14 +58,12 @@ final class InitDocCommand extends Command {
      * @return list<'created'|'overwritten'|'skipped'>
      */
     private function scaffold(ManualPathResolver $paths, DocumentWriter $writer, string $language): array {
-        $directory = $this->option('reference') ? 'reference' : 'starter/' . ManualText::locale();
+        $bundle = $this->option('reference') ? 'reference' : 'starter';
+        $translation = $writer->bundledDirectoryExists($bundle . '/' . ManualText::locale()) ? ManualText::locale() : 'en';
+        $directory = $bundle . '/' . $translation;
+        // The reference already has the same names in every language.
+        $names = $bundle === 'starter' ? $this->sharedNames($translation) : [];
         $results = [];
-
-        if (! $writer->bundledDirectoryExists($directory)) {
-            $directory = 'starter/en';
-        }
-
-        $names = $this->sharedNames(basename($directory));
 
         foreach ($writer->bundledFiles($directory) as $relativePath) {
             $target = $paths->resolveDocumentPath(strtr($relativePath, $names));

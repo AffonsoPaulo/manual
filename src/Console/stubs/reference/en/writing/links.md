@@ -24,7 +24,7 @@ When the name of the file has spaces, put the address between `<` and `>`: `[Ste
 
 ## To a section
 
-Add `#` and the heading in lower case, with dashes instead of spaces:
+Add `#` and the heading in lower case, without accents and with dashes instead of spaces:
 
 ```md
 [When the button is disabled](issuing-an-invoice.md#when-the-button-is-disabled)
