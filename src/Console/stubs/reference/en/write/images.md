@@ -171,6 +171,32 @@ An empty list leaves only *play* and the timeline. The list doesn't apply to You
 Hiding the download doesn't protect the video: anyone who can watch it can also save the file from the browser.
 [/NOTE]
 
+## A version for each language
+
+In [multilingual manuals](../organize/languages.md), every language shares the images and videos in the `_media` folder at the root. If one of them has text or narration, save the translated version under the same name, in the language's own `_media` folder:
+
+```
+docs/manual/
+├── _media/
+│   ├── how-to-search.mp4      every language
+│   └── search.webp            every language
+├── en/
+└── es/
+    └── _media/
+        ├── how-to-search.mp4  Spanish only
+        └── search.webp        Spanish only
+```
+
+The address is the same on every page, whatever its language. Spanish readers see the version in `es/_media`, and everyone else sees the one at the root:
+
+```md
+![Cómo encontrar una página](@media/how-to-search.mp4 "Pulsa Ctrl + K y escribe")
+```
+
+Descriptions and captions are part of the page, so you translate them with it. The buttons of the player follow the language of the [interface](../style/texts.md).
+
+For YouTube and Vimeo, use the address of the video in that language on each page.
+
 ## Supported formats
 
 - **Images:** `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico`

@@ -676,7 +676,7 @@ final class DocumentScanner {
      * Addresses of the images and of the styles and scripts, where a page would never open.
      */
     private function isFileAddress(string $routePath): bool {
-        if (preg_match('~^_manual/assets/[^/]+$~', $routePath) === 1) {
+        if (preg_match('~^_manual/(?:assets/[^/]+|manifest\.webmanifest)$~', $routePath) === 1) {
             return true;
         }
 

@@ -217,6 +217,7 @@ final class BlockRenderer {
             $title = trim($link->textContent);
             $icon = $link->getAttribute('data-manual-icon');
             $address = $link->getAttribute('href');
+            $newTab = $link->getAttribute('target') === '_blank';
             $link->parentNode?->removeChild($link);
             // What separates the two, as in "[Page](page.md): text", is not part of the text.
             $description = trim((string) preg_replace(['/\s+/u', '/^ ?[:–—-](?= |$)/u'], [' ', ''], $item->textContent));
@@ -226,6 +227,7 @@ final class BlockRenderer {
                 'title' => $title === '' ? $card['title'] : $title,
                 'description' => $description === '' ? $card['description'] : $description,
                 'url' => $address,
+                'newTab' => $newTab,
                 'icon' => $icon === '' ? $card['icon'] ?? 'link' : $icon,
                 'image' => $imageUrl === null ? $card['image'] : $this->writtenImage($images) ?? $card['image'],
             ];

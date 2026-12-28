@@ -157,10 +157,16 @@ Se o arquivo não existir, a página fica fora do ar até você corrigir o nome.
 Para mostrar uma imagem no lugar do ícone, escreva-a antes do link:
 
 ```md
-[!CARDS]
-- ![](@media/loja.webp) [Loja](https://example.com) Veja os planos.
+[!CARDS columns=2]
+- ![](@media/pagina-inicial.webp) [Página inicial](#montar-a-página-inicial) Botões, cartões e uma área de destaque.
+- ![](@media/busca.webp) [Busca](../connect/search.md) Como ajudar o leitor a encontrar cada página.
 [/CARDS]
 ```
+
+[!CARDS columns=2]
+- ![](@media/pagina-inicial.webp) [Página inicial](#montar-a-página-inicial) Botões, cartões e uma área de destaque.
+- ![](@media/busca.webp) [Busca](../connect/search.md) Como ajudar o leitor a encontrar cada página.
+[/CARDS]
 
 ## Cartões automáticos
 

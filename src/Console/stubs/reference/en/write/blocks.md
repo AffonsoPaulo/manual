@@ -157,10 +157,16 @@ If the file doesn't exist, the page is taken down until you fix the name. Files 
 To show an image instead of the icon, put it in front of the link:
 
 ```md
-[!CARDS]
-- ![](@media/store.webp) [Store](https://example.com) See the plans.
+[!CARDS columns=2]
+- ![](@media/home-page.webp) [Home page](#build-a-home-page) Buttons, cards and a header that stands out.
+- ![](@media/search.webp) [Search](../connect/search.md) Help readers find each page.
 [/CARDS]
 ```
+
+[!CARDS columns=2]
+- ![](@media/home-page.webp) [Home page](#build-a-home-page) Buttons, cards and a header that stands out.
+- ![](@media/search.webp) [Search](../connect/search.md) Help readers find each page.
+[/CARDS]
 
 ## Automatic cards
 

@@ -1,10 +1,12 @@
+@use('Illuminate\Support\Str')
 @use('ServeraCloud\Manual\Support\ManualIcon')
+@use('ServeraCloud\Manual\Support\ManualText')
 @use('ServeraCloud\Manual\Support\SectionColor')
 @if ($cards !== [])
 <ul class="manual-block manual-cards" data-columns="{{ min(max($columns ?? 3, 1), 4, count($cards)) }}">
     @foreach ($cards as $card)
     <li class="{{ SectionColor::cssClass($card['color'] ?? null) }}">
-        <a class="manual-card" href="{{ $card['url'] }}">
+        <a class="manual-card" href="{{ $card['url'] }}" @if ($card['newTab'] ?? false) target="_blank" rel="noopener" title="{{ Str::ucfirst(ManualText::get('new_tab')) }}" @endif>
             @if (($icons ?? true) && ! empty($card['image']))
             <span class="manual-card-image">
                 @if (! empty($card['image']['dark']) && config('manual.assets.enabled', true))

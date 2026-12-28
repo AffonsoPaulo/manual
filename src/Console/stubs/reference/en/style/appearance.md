@@ -51,7 +51,35 @@ The icon on the browser tab is set in `theme.favicon`, which takes the same path
 ],
 ```
 
-Use a simple, square image, in `svg`, `png` or `ico`, that people can still recognize at a small size. Without this option, browsers show your app's `favicon.ico`.
+Use a simple, square image, in `svg`, `png` or `ico`, that people can still recognize at a small size. For the browser tab, one is enough.
+
+If people save the manual to the home screen of their phones, give an image for each place. Include only the ones you have:
+
+```php
+'theme' => [
+    'favicon' => [
+        'ico' => '@media/favicon.ico',
+        'svg' => '@media/favicon.svg',
+        'png' => '@media/favicon-32.png',
+        'apple-touch' => '@media/apple-touch-icon.png',
+        'icon-192' => '@media/icon-192.png',
+        'icon-512' => '@media/icon-512.png',
+        'icon-mask' => '@media/icon-mask.png',
+    ],
+],
+```
+
+| Image | Where it appears | Size |
+|---|---|---|
+| `ico` | Browser tab, in older browsers | 32 × 32 |
+| `svg` | Browser tab, sharp on any screen | Any |
+| `png` | Browser tab, in browsers that don't use SVG | 32 × 32 |
+| `apple-touch` | Home screen of an iPhone or iPad | 180 × 180 |
+| `icon-192` | Home screen on Android | 192 × 192 |
+| `icon-512` | Opening screen when the manual is installed as an app | 512 × 512 |
+| `icon-mask` | Android phones that crop icons to a circle or another shape. Leave a margin around the drawing | 512 × 512 |
+
+Without this option, browsers show your app's `favicon.ico`.
 
 ## Main color
 

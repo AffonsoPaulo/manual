@@ -77,7 +77,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 | `theme.mode` | `'auto'`, `'light'` ou `'dark'` | `'auto'` | [Tema inicial](../style/appearance.md#tema-claro-e-escuro). `'auto'` segue o sistema operacional |
 | `theme.toggle` | `true` ou `false` | `true` | [Botão de tema](../style/appearance.md#tema-claro-e-escuro) |
 | `theme.logo` | `'@media/logo.svg'`, caminho dentro de `public/`, URL ou `null` | `null` | [Logo](../style/appearance.md#logo). `null` usa o símbolo padrão |
-| `theme.favicon` | Como em `theme.logo` | `null` | [Favicon](../style/appearance.md#favicon). `null` usa o da aplicação |
+| `theme.favicon` | Como em `theme.logo`, ou uma lista com uma imagem para cada lugar | `null` | [Favicon](../style/appearance.md#favicon). `null` usa o da aplicação |
 | `theme.colors` | `'nome' => 'cor'` ou `'nome' => ['claro', 'escuro']` | `[]` | [Cores com nome](../style/appearance.md#cores-com-nome) para as seções |
 | `theme.tokens` | `'token' => 'valor'` ou `'token' => ['claro', 'escuro']` | `[]` | [Cores, fontes e medidas](../style/appearance.md#tokens) |
 | `section_colors` | `true` ou `false` | `true` | [Cores por seção](../organize/sections.md#ícone-e-cor-da-seção) |

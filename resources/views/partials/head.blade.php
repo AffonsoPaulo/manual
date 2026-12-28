@@ -1,7 +1,7 @@
 @use('Illuminate\Support\Facades\Vite')
+@use('ServeraCloud\Manual\Support\Favicon')
 @use('ServeraCloud\Manual\Support\ManualAssets')
 @use('ServeraCloud\Manual\Support\ManualDisplay')
-@use('ServeraCloud\Manual\Support\ManualUrl')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -9,9 +9,9 @@
 @hasSection('description')
 <meta name="description" content="@yield('description')">
 @endif
-@if (config('manual.theme.favicon'))
-<link rel="icon" href="{{ ManualUrl::file(config('manual.theme.favicon')) }}">
-@endif
+@foreach (Favicon::links() as $link)
+<link {!! implode(' ', array_map(fn (string $value, string $name): string => $name . '="' . e($value) . '"', $link, array_keys($link))) !!}>
+@endforeach
 @if ($assetsEnabled)
 {{-- Blocking on purpose: applies the theme and the other choices of the reader before the first paint. --}}
 <script src="{{ ManualAssets::url('theme.js') }}" @if (! ManualAssets::themeToggle()) data-no-theme @endif @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>

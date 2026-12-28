@@ -51,7 +51,35 @@ O ícone da aba do navegador fica em `theme.favicon` e aceita os mesmos caminhos
 ],
 ```
 
-Use uma imagem quadrada e simples, em `svg`, `png` ou `ico`, que continue reconhecível em tamanho pequeno. Sem essa opção, o navegador mostra o `favicon.ico` da sua aplicação.
+Use uma imagem quadrada e simples, em `svg`, `png` ou `ico`, que continue reconhecível em tamanho pequeno. Para a aba do navegador, uma só já basta.
+
+Se as pessoas salvam o manual na tela inicial do celular, informe uma imagem para cada lugar. Use só as que você tiver:
+
+```php
+'theme' => [
+    'favicon' => [
+        'ico' => '@media/favicon.ico',
+        'svg' => '@media/favicon.svg',
+        'png' => '@media/favicon-32.png',
+        'apple-touch' => '@media/apple-touch-icon.png',
+        'icon-192' => '@media/icon-192.png',
+        'icon-512' => '@media/icon-512.png',
+        'icon-mask' => '@media/icon-mask.png',
+    ],
+],
+```
+
+| Imagem | Onde aparece | Tamanho |
+|---|---|---|
+| `ico` | Aba, em navegadores antigos | 32 × 32 |
+| `svg` | Aba, nítida em qualquer tela | Qualquer um |
+| `png` | Aba, em navegadores que não usam SVG | 32 × 32 |
+| `apple-touch` | Tela inicial do iPhone e do iPad | 180 × 180 |
+| `icon-192` | Tela inicial do Android | 192 × 192 |
+| `icon-512` | Abertura do manual instalado como aplicativo | 512 × 512 |
+| `icon-mask` | Android que recorta o ícone em círculo ou em outra forma. Deixe uma margem em volta do desenho | 512 × 512 |
+
+Sem essa opção, o navegador mostra o `favicon.ico` da sua aplicação.
 
 ## Cor principal
 

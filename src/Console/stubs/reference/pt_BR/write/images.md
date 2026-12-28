@@ -171,6 +171,32 @@ Com uma lista vazia, ficam só o *play* e a linha do tempo. A lista não vale pa
 Esconder o download não protege o vídeo: quem consegue assistir também consegue salvar o arquivo pelo navegador.
 [/NOTE]
 
+## Uma versão para cada idioma
+
+Em manuais com [vários idiomas](../organize/languages.md), as imagens e os vídeos da pasta `_media` da raiz aparecem em todos. Se um deles tem texto ou narração, salve a versão traduzida com o mesmo nome, na pasta `_media` do idioma:
+
+```
+docs/manual/
+├── _media/
+│   ├── busca.webp           todos os idiomas
+│   └── como-buscar.mp4      todos os idiomas
+├── es/
+│   └── _media/
+│       ├── busca.webp       só espanhol
+│       └── como-buscar.mp4  só espanhol
+└── pt_BR/
+```
+
+Nas páginas, o endereço é o mesmo em todos os idiomas. Quem lê em espanhol vê a versão de `es/_media`, e os outros, a da raiz:
+
+```md
+![Cómo encontrar una página](@media/como-buscar.mp4 "Pulsa Ctrl + K y escribe")
+```
+
+A descrição e a legenda ficam na página, então são traduzidas com ela. Os botões do player seguem o idioma da [interface](../style/texts.md).
+
+Para um vídeo do YouTube ou do Vimeo, use em cada página o endereço do vídeo naquele idioma.
+
 ## Formatos aceitos
 
 - **Imagens:** `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico`

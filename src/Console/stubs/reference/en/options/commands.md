@@ -30,7 +30,7 @@ To generate this documentation instead of the starter pages, use `--reference`.
 php artisan manual:make "invoices/Issue an invoice"
 ```
 
-Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it. You can also write the folder as a sentence: `"Accounts payable/…"` finds `3.accounts-payable`, or creates `accounts-payable` if there isn't one yet. In a [multilingual manual](../organize/languages.md), a translation gets the same number as the original.
+Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it. You can also write the folder as a sentence: `"Accounts payable/…"` finds `3.accounts-payable`, or creates `accounts-payable` if there isn't one yet. In a [multilingual manual](../organize/languages.md), the command creates the page in one language only: your app's, or the one you give in `--language`. A translation gets the same number as the original.
 
 You can add [page settings](../write/page-settings.md) in the same command:
 

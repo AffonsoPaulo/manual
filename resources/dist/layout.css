@@ -749,7 +749,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-details + .manual-details { margin-top: -12px; }
 .manual-details > summary { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 9px; font-weight: 600; color: var(--text); }
 .manual-details > summary .manual-icon { flex: none; width: 16px; height: 16px; margin-left: auto; color: var(--muted); }
-.manual-details[open] > summary .manual-icon { rotate: 180deg; }
+.manual-details[open]:not([data-closing]) > summary .manual-icon { rotate: 180deg; }
 .manual-details-content { padding: 4px 18px 18px; }
 .manual-details-content > :first-child, .manual-tab > .manual-tab-title + * { margin-top: 0; }
 /* What ends a block leaves no space after it. The article is in the selector to win over the margins of lists and cards. */
@@ -1150,6 +1150,10 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
 .manual-icon-done { color: var(--accent); }
 .manual-icon-done path { stroke-dasharray: 24; animation: manual-draw .28s var(--ease); }
 @keyframes manual-draw { from { stroke-dashoffset: 24; } }
+
+.manual-details > summary .manual-icon { transition: rotate var(--medium) var(--ease); }
+/* While its height changes. */
+[data-moving] { overflow: clip; }
 
 [open] > .manual-menu-panel, .manual-outline [open] > .manual-toc { animation: manual-open var(--medium) var(--ease); }
 @keyframes manual-open { from { opacity: 0; translate: 0 -6px; scale: .97; } }

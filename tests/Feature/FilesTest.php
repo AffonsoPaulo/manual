@@ -114,6 +114,16 @@ final class FilesTest extends TestCase {
         $this->assertSame("default-src 'none'; style-src 'unsafe-inline'; media-src 'self'", $policy);
     }
 
+    public function test_what_the_browser_shows_opens_in_another_tab(): void {
+        $this->writeDoc('_files/a.pdf', "%PDF-1.4\n");
+        $this->writeDoc('_files/b.csv', 'a;b');
+        $this->writeDoc('index.md', "[A](@file/a.pdf) [B](@file/b.csv)\n\n[!FILE url=\"@file/a.pdf\"]\n\n[!FILE url=\"@file/b.csv\"]\n\n[!CARDS]\n- [A](@file/a.pdf) x\n- [B](@file/b.csv) y\n[/CARDS]");
+
+        $html = (string) $this->get('/manual')->assertOk()->getContent();
+        $this->assertSame(3, preg_match_all('~<a [^>]*a\.pdf"[^>]*target="_blank" rel="noopener"~', $html));
+        $this->assertSame(0, preg_match_all('~<a [^>]*b\.csv"[^>]*target=~', $html));
+    }
+
     public function test_a_language_can_have_its_own_file(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('_files/a.txt', 'todos');
@@ -137,7 +147,7 @@ final class FilesTest extends TestCase {
         $html = $this->get('/manual')->assertOk()->getContent();
         $this->assertSame([], app(ManualRepository::class)->build()['warnings']);
 
-        foreach (['_files/tabela%201.csv"', '<strong>tabela 1.csv</strong>', '<span>CSV · 3 KB</span>', 'Baixar</span>', '<strong>Guia &lt;b&gt;</strong>', '<span>PDF · 1,2 MB</span>', 'Abrir</span>', '<span>x.test</span>', '<span>ZIP</span>'] as $text) {
+        foreach (['_files/tabela%201.csv"', '<strong>tabela 1.csv</strong>', '<span>CSV · 3 KB</span>', 'Baixar</span>', '<strong>Guia &lt;b&gt;</strong>', '<span>PDF · 1,2 MB</span>', 'Abrir (abre em outra aba)</span>', '<span>x.test</span>', '<span>ZIP</span>'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
 

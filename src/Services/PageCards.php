@@ -14,7 +14,7 @@ use ServeraCloud\Manual\Support\NumberedName;
 /**
  * Pages and sections as cards: a title, a description, an address and what identifies them at a glance.
  *
- * @phpstan-type Card array{title: string, description: string|null, url: string, icon: string|null, image: array{light: string, dark: string|null}|null, color: array{string, string}|null}
+ * @phpstan-type Card array{title: string, description: string|null, url: string, icon: string|null, image: array{light: string, dark: string|null}|null, color: array{string, string}|null, newTab?: bool}
  */
 final class PageCards {
     public function __construct(

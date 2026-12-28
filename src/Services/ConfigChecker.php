@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use ServeraCloud\Manual\Support\EditorLink;
+use ServeraCloud\Manual\Support\Favicon;
 use ServeraCloud\Manual\Support\ManualAssets;
 use ServeraCloud\Manual\Support\ManualDisplay;
 use ServeraCloud\Manual\Support\ManualUrl;
@@ -174,13 +175,21 @@ final class ConfigChecker {
      * @return list<string>
      */
     private function pictures(): array {
-        $written = ['theme.logo' => $this->config->get('manual.theme.logo'), 'theme.favicon' => $this->config->get('manual.theme.favicon')];
+        $favicon = $this->config->get('manual.theme.favicon');
+        $written = ['theme.logo' => $this->config->get('manual.theme.logo'), 'theme.favicon' => $favicon];
+        $warnings = [];
+
+        foreach (is_array($favicon) ? $favicon : [] as $name => $path) {
+            $written['theme.favicon.' . $name] = $path;
+
+            if (! in_array($name, Favicon::names(), strict: true)) {
+                $warnings[] = sprintf('"%s" does not exist in "theme.favicon". Use %s.', $name, implode(', ', Favicon::names()));
+            }
+        }
 
         foreach ((array) $this->config->get('manual.social', []) as $network => $item) {
             $written['social.' . $network] = is_array($item) ? $item['icon'] ?? null : null;
         }
-
-        $warnings = [];
 
         foreach ($written as $name => $path) {
             if (is_string($path) && preg_match('~^@images?/+(.+)$~', $path, $matches)) {

@@ -154,6 +154,33 @@ final class WritingTest extends TestCase {
         $this->get('/manual')->assertSee('<link rel="icon" href="http://localhost/img/x.png">', false);
     }
 
+    public function test_the_favicon_can_have_an_image_for_each_place(): void {
+        $this->writeDoc('index.md', '# A');
+        $this->get('/manual/_manual/manifest.webmanifest')->assertNotFound();
+        config()->set('manual.theme.favicon', ['ico' => 'f.ico', 'svg' => 'https://x.test/f.svg', 'apple-touch' => 'a.png']);
+
+        $this->get('/manual')
+            ->assertSee('<link rel="icon" sizes="32x32" href="http://localhost/f.ico">', false)
+            ->assertSee('<link rel="icon" type="image/svg+xml" href="https://x.test/f.svg">', false)
+            ->assertSee('<link rel="apple-touch-icon" href="http://localhost/a.png">', false)
+            ->assertDontSee('rel="manifest"', false);
+
+        config()->set('manual.site_title', 'Ajuda');
+        config()->set('manual.theme.favicon', ['icon-192' => '@media/i.png', 'icon-mask' => 'm.png', 'aple' => 'x']);
+        $this->get('/manual')->assertSee('<link rel="manifest" href="http://localhost/manual/_manual/manifest.webmanifest" crossorigin="use-credentials">', false);
+        $this->get('/manual/_manual/manifest.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json')->assertExactJson([
+            'name' => 'Ajuda', 'short_name' => 'Ajuda', 'start_url' => 'http://localhost/manual', 'scope' => 'http://localhost/manual', 'display' => 'standalone',
+            'icons' => [
+                ['src' => 'http://localhost/manual/_media/i.png', 'sizes' => '192x192', 'purpose' => 'any'],
+                ['src' => 'http://localhost/m.png', 'sizes' => '512x512', 'purpose' => 'maskable'],
+            ],
+        ]);
+
+        $warnings = app(ConfigChecker::class)->warnings();
+        $this->assertContains('"aple" does not exist in "theme.favicon". Use ico, png, svg, apple-touch, icon-192, icon-512, icon-mask.', $warnings);
+        $this->assertContains('missing image in "theme.favicon.icon-192": @media/i.png', $warnings);
+    }
+
     public function test_a_link_can_start_at_the_root_of_the_manual(): void {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('1.notas/index.md', '# Notas');

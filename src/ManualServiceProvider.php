@@ -17,6 +17,7 @@ use ServeraCloud\Manual\Http\Controllers\AssetController;
 use ServeraCloud\Manual\Http\Controllers\DocumentController;
 use ServeraCloud\Manual\Http\Controllers\FileController;
 use ServeraCloud\Manual\Http\Controllers\SearchIndexController;
+use ServeraCloud\Manual\Http\Controllers\WebManifestController;
 use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
 use ServeraCloud\Manual\Services\ContentMetadataExtractor;
 use ServeraCloud\Manual\Services\DocumentScanner;
@@ -130,6 +131,8 @@ final class ManualServiceProvider extends ServiceProvider {
                     if ($searchEnabled && $searchEndpoint !== '') {
                         Route::get($searchEndpoint, SearchIndexController::class)->name('search');
                     }
+
+                    Route::get('_manual/manifest.webmanifest', WebManifestController::class)->name('manifest');
 
                     if ($mediaEnabled) {
                         Route::get('/{path}', FileController::class)

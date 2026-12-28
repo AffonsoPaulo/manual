@@ -58,9 +58,9 @@ To make it stand out, put `[!BUTTON]` in front of the link:
 
 | Type | What happens on click |
 |---|---|
-| PDF | Opens in the browser |
-| Images, except SVG | Open in the browser |
-| Audio and video | Play in the browser |
+| PDF | Opens in a new tab |
+| Images, except SVG | Open in a new tab |
+| Audio and video | Play in a new tab |
 | Everything else | Downloads |
 
 In `[!FILE]`, the icon on the right shows whether the file opens or downloads, as with this spreadsheet:
@@ -81,7 +81,19 @@ To play a video inside the page, [write it like an image](images.md#videos).
 
 ## A file for each language
 
-In multilingual manuals, every language shares the `_files` folder at the root. To offer a translated version, save it under the same name in the language's folder, such as `pt_BR/_files/quick-guide.pdf`. Your pages stay the same.
+In multilingual manuals, every language shares the `_files` folder at the root. To offer a translated version, save it under the same name, in the language's own `_files` folder:
+
+```
+docs/manual/
+├── _files/
+│   └── quick-guide.pdf      every language
+├── en/
+└── es/
+    └── _files/
+        └── quick-guide.pdf  Spanish only
+```
+
+On your pages, the address is still `@file/quick-guide.pdf`, and each reader gets the file in their language.
 
 ## Who can download
 

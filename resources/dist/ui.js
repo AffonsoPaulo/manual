@@ -71,6 +71,22 @@
 
     function still() { return calm.matches || root.getAttribute('data-animations') === 'off'; }
 
+    var easing = 'cubic-bezier(.22, 1, .36, 1)';
+
+    /* At its own height, which is the one to measure. */
+    function settle(box) {
+        if (box.moving) { box.moving.cancel(); }
+        box.moving = null;
+        box.removeAttribute('data-moving');
+    }
+
+    /* What is below follows, instead of jumping. */
+    function resize(box, from, to, done) {
+        box.setAttribute('data-moving', '');
+        box.moving = box.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 240, easing: easing });
+        box.moving.onfinish = function () { settle(box); if (done) { done(); } };
+    }
+
     var toastTimer = 0;
     var toastBox = document.body.appendChild(create('div', { 'class': 'manual-toast', role: 'status' }));
 
@@ -273,7 +289,7 @@
             list.style.overflow = 'hidden';
             list.running = list.animate(
                 [{ height: from + 'px', opacity: open ? 0 : 1 }, { height: to + 'px', opacity: open ? 1 : 0 }],
-                { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+                { duration: 240, easing: easing }
             );
             list.running.onfinish = function () { list.running = null; list.style.overflow = ''; list.hidden = !open; mark(true); };
         }
@@ -530,21 +546,33 @@
                 var tab = tabs[position];
                 if (tab.offsetLeft < list.scrollLeft || tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth) { list.scrollLeft = tab.offsetLeft - 20; }
             },
+            /* From the side of the tab that was chosen. The button that copies the code does not move. */
+            enter: function (position, side) {
+                all(isCode ? ':scope pre' : ':scope > *', panels[position]).forEach(function (part) {
+                    part.animate([{ opacity: 0, translate: side * 12 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: easing });
+                });
+            },
             mark: function (jump) { glide(list, list.querySelector('[aria-selected="true"]'), 'tab', jump); },
         };
 
         function choose(position, focus) {
             var top = group.getBoundingClientRect().top;
             var name = names[position];
+            var height = group.offsetHeight;
+            settle(group);
 
             tabGroups.forEach(function (other) {
                 var same = other === entry ? position : other.names.indexOf(name);
-                if (same !== -1) { other.show(same); }
+                if (same === -1) { return; }
+                var before = other.panels.findIndex(function (panel) { return !panel.hidden; });
+                other.show(same);
+                if (before !== same && !still()) { other.enter(same, before < same ? 1 : -1); }
             });
             store.set('tabs', JSON.stringify([name].concat(store.list('tabs').filter(function (item) { return item !== name; })).slice(0, 20)));
             fitBlocks(true);
             /* Groups above may have changed height. This one stays under the pointer. */
             window.scrollBy({ top: group.getBoundingClientRect().top - top, behavior: 'instant' });
+            if (!still() && group.offsetHeight !== height) { resize(group, height, group.offsetHeight); }
             if (focus) { tabs[position].focus({ preventScroll: true }); }
         }
 
@@ -561,6 +589,28 @@
 
         var saved = store.list('tabs').filter(function (name) { return names.indexOf(name) !== -1; })[0];
         entry.show(saved === undefined ? 0 : names.indexOf(saved));
+    });
+
+    all('.manual-details > summary').forEach(function (summary) {
+        var block = summary.parentNode;
+
+        summary.addEventListener('click', function (e) {
+            if (still()) { return; }
+            e.preventDefault();
+
+            var from = block.offsetHeight;
+            var open = !block.open || block.hasAttribute('data-closing');
+            settle(block);
+            /* It closes at the end, or its content would disappear first. */
+            block.toggleAttribute('data-closing', !open);
+            block.open = true;
+            resize(block, from, open ? block.offsetHeight : summary.offsetHeight + block.offsetHeight - block.clientHeight, function () {
+                if (!open) { block.open = false; block.removeAttribute('data-closing'); }
+            });
+            all(':scope > :not(summary)', block).forEach(function (content) {
+                content.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 240, easing: easing });
+            });
+        });
     });
 
     /* What an address points to may be inside a closed block or in another tab. */

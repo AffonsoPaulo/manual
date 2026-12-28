@@ -80,7 +80,8 @@ return [
         // Logo: '@media/logo.svg' (from the "_media" folder), a path inside public/ or a URL. null uses the default mark.
         'logo' => null,
 
-        // Icon of the browser tab, written like the logo. null keeps the favicon.ico of the application.
+        // Icon of the browser tab, written like the logo. null keeps the favicon.ico of the application. For one image in
+        // each place: ['ico' => …, 'svg' => …, 'png' => …, 'apple-touch' => …, 'icon-192' => …, 'icon-512' => …, 'icon-mask' => …]
         'favicon' => null,
 
         // Named colors for the sections, used in their index.md as "color: finance". One color is adjusted to each

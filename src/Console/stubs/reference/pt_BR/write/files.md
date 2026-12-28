@@ -58,9 +58,9 @@ Para chamar mais atenção, coloque `[!BUTTON]` antes do link:
 
 | Tipo | O que acontece ao clicar |
 |---|---|
-| PDF | Abre no navegador |
-| Imagens, menos SVG | Abrem no navegador |
-| Áudios e vídeos | Tocam no navegador |
+| PDF | Abre em outra aba |
+| Imagens, menos SVG | Abrem em outra aba |
+| Áudios e vídeos | Tocam em outra aba |
 | Todos os outros | São baixados |
 
 No `[!FILE]`, o ícone à direita mostra se o arquivo abre ou é baixado, como nesta planilha:
@@ -81,7 +81,19 @@ O `[!FILE]` também aceita o endereço de outro site ou um arquivo da pasta `pub
 
 ## Um arquivo para cada idioma
 
-Em manuais com vários idiomas, a pasta `_files` da raiz vale para todos. Para oferecer uma versão traduzida, salve-a com o mesmo nome na pasta do idioma, como `en/_files/guia-rapido.pdf`. As páginas não mudam.
+Em manuais com vários idiomas, a pasta `_files` da raiz vale para todos. Para oferecer uma versão traduzida, salve-a com o mesmo nome, na pasta `_files` do idioma:
+
+```
+docs/manual/
+├── _files/
+│   └── guia-rapido.pdf      todos os idiomas
+├── es/
+│   └── _files/
+│       └── guia-rapido.pdf  só espanhol
+└── pt_BR/
+```
+
+Nas páginas, o endereço continua `@file/guia-rapido.pdf`, e cada leitor recebe o arquivo do seu idioma.
 
 ## Quem pode baixar
 

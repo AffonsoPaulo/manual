@@ -150,7 +150,7 @@ final class MarkdownRenderer {
 
         if ($fileUrlGenerator !== null) {
             foreach ($this->fileReferences($dom, $document) as [$written, $suffix, $path, $replace]) {
-                $replace($this->withSuffix($fileUrlGenerator($path), $suffix));
+                $replace($this->withSuffix($fileUrlGenerator($path), $suffix), (bool) ($this->files->details($path)['opens'] ?? false));
             }
         }
 
@@ -888,7 +888,7 @@ final class MarkdownRenderer {
     /**
      * Links, images, videos and blocks that point to the folder of the files.
      *
-     * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string): void}>  Path as written, suffix, path from the source folder and what changes the address.
+     * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string, bool): void}>  Path as written, suffix, path from the source folder and what changes the address, with whether the browser shows the file.
      */
     private function fileReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
         $folder = $this->paths->filesFolder() . '/';
@@ -898,8 +898,15 @@ final class MarkdownRenderer {
                 $resolved = $this->pathFromSource($path, $document);
 
                 if ($resolved !== null && str_starts_with($resolved, $folder)) {
-                    yield [$path, $suffix, $resolved, function (string $url) use ($node, $attribute): void {
+                    yield [$path, $suffix, $resolved, function (string $url, bool $opens) use ($node, $tag, $attribute): void {
                         $node->setAttribute($attribute, $url);
+
+                        // Who opens a file does not lose the page. A zoom opens over it.
+                        if ($opens && $tag === 'a' && ! $node->hasAttribute('data-manual-zoom')) {
+                            $node->setAttribute('target', '_blank');
+                            $node->setAttribute('rel', 'noopener');
+                            $node->setAttribute('title', $node->getAttribute('title') ?: Str::ucfirst(ManualText::get('new_tab')));
+                        }
                     }];
                 }
             }
