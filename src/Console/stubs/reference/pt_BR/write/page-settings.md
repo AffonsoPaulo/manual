@@ -176,7 +176,7 @@ order:1    # errado
 order: 1   # certo
 ```
 
-Em `title` e `description`, você pode escrever à vontade, inclusive com dois-pontos e `#`. Nos outros campos, um texto com um desses sinais precisa de aspas.
+Em `title` e `description`, você pode escrever à vontade, inclusive com dois-pontos, `#` ou uma palavra entre aspas no começo. Nos outros campos, um texto com dois-pontos ou `#` precisa de aspas.
 
 Confira também se:
 

@@ -15,6 +15,7 @@ use League\CommonMark\Extension\CommonMark\Node\Block\ThematicBreak;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
+use League\CommonMark\Extension\Table\Table;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Newline;
@@ -58,6 +59,14 @@ final class BlockChecker {
         $lines = explode("\n", $document->markdown);
 
         foreach ($this->markdown->parse($document->markdown)->iterator() as $node) {
+            if ($node instanceof Table) {
+                foreach ($this->lostCells($node, $lines) as $line => $problem) {
+                    $warnings[] = sprintf('%s: %s', $document->placeOf($line), $problem);
+                }
+
+                continue;
+            }
+
             $problems = match (true) {
                 $node instanceof StrayBlockEnd => [sprintf('[/%s] closes a block that was not opened.', strtoupper($node->name))],
                 $node instanceof ManualBlock => [$this->problem($node), ...$this->unknownOptions($node), ...$this->invalidValues($node, $manifest)],
@@ -133,11 +142,20 @@ final class BlockChecker {
         $text = '';
 
         foreach ($paragraph->children() as $child) {
-            $text .= $child instanceof Text ? $child->getLiteral() : "\n";
+            $text .= match (true) {
+                $child instanceof Text => $child->getLiteral(),
+                // The start of "https://site/my file" becomes a link by itself.
+                $child instanceof Link && $child->getUrl() === StringContainerHelper::getChildText($child) => $child->getUrl(),
+                default => "\n",
+            };
         }
 
         // Names of files may have parentheses, as in "Screenshot (12).png".
-        $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?)';
+        $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?|(?:https?://|mailto:|tel:)[^()\n"“”<>]*[^()\n"“”<> ])';
+
+        if (preg_match('~\]\((tel:[+\d][\d .-]* [\d .-]*)\)~i', $text, $matches) === 1) {
+            return sprintf('the address has spaces, so the link appears as text. Write (%s).', str_replace(' ', '', $matches[1]));
+        }
 
         return preg_match('~\]\(' . $file . '(?: +["“”](.*?)["“”])?\)~iu', $text, $matches) === 1 && (str_contains($matches[1], ' ') || isset($matches[2]))
             ? sprintf(
@@ -151,6 +169,35 @@ final class BlockChecker {
                 isset($matches[2]) ? ' "' . str_replace('"', '”', (string) preg_replace('/"([^"]*)"/', '“$1”', $matches[2])) . '"' : '',
             )
             : null;
+    }
+
+    /**
+     * "| `ps | grep x` | List |": the "|" of the code starts another cell, and what is left at the end disappears.
+     *
+     * @param  list<string>  $lines  Of the page.
+     * @return array<int, string>  By line.
+     */
+    private function lostCells(Table $table, array $lines): array {
+        $header = $table->firstChild()?->firstChild();
+        $start = $table->getStartLine();
+
+        if ($header === null || $start === null) {
+            return [];
+        }
+
+        $columns = count(iterator_to_array($header->children()));
+        $problems = [];
+
+        // After the header and the line with the dashes.
+        foreach (array_slice($lines, $start + 1, (int) $table->getEndLine() - $start - 1, preserve_keys: true) as $index => $line) {
+            $cells = preg_split('/(?<!\\\\)\|/', (string) preg_replace('/^[\s>]*\|?|\|?\s*$/', '', $line)) ?: [];
+
+            if (trim(implode('', array_slice($cells, $columns))) !== '') {
+                $problems[$index + 1] = 'the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".';
+            }
+        }
+
+        return $problems;
     }
 
     private function line(Node $node): int {

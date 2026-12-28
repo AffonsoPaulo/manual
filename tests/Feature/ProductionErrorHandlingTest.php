@@ -15,7 +15,7 @@ final class ProductionErrorHandlingTest extends TestCase {
 
     public function test_details_are_hidden_when_debug_is_disabled(): void {
         $this->writeDoc('index.md', "# Home\n");
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
+        $this->writeDoc('broken.md', "---\norder: [foo\n---\n# Broken");
 
         $this->get('/manual/broken')
             ->assertStatus(500)

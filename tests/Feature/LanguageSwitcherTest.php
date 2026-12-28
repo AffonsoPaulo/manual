@@ -54,7 +54,7 @@ final class LanguageSwitcherTest extends TestCase {
         $this->get('/manual/so-aqui?manual_language=en')->assertRedirect('/manual');
         $this->get('/manual/nada?manual_language=pt_BR')->assertRedirect('/manual');
 
-        $this->writeDoc('en/so-aqui.md', "---\ntitle: [x\n---\n");
+        $this->writeDoc('en/so-aqui.md', "---\norder: [x\n---\n");
         $this->get('/manual/so-aqui?manual_language=en')->assertRedirect('/manual/so-aqui');
     }
 
@@ -126,7 +126,7 @@ final class LanguageSwitcherTest extends TestCase {
     }
 
     public function test_every_screen_has_the_menu(): void {
-        $this->writeDoc('pt_BR/quebrada.md', "---\ntitle: [x\n---\n");
+        $this->writeDoc('pt_BR/quebrada.md', "---\norder: [x\n---\n");
 
         $this->get('/manual/nada')->assertNotFound()->assertSee('data-language-switcher', false);
         $this->get('/manual/quebrada')->assertStatus(500)->assertSee('data-language-switcher', false);

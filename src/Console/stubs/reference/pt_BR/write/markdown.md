@@ -32,7 +32,7 @@ Clique em **Emitir nota** e confira o valor *total*. O arquivo gerado se chama `
 1. Primeiro passo
 2. Segundo passo
 
-Uma boa convenção é usar negrito para o que aparece na tela, como nomes de botões, e crases para o que o usuário digita.
+Uma boa convenção é usar negrito para o que aparece na tela, como nomes de botões, e crases para o que o usuário digita. Caminhos do Windows também precisam de crases, ou algumas barras somem.
 
 ## Títulos
 
@@ -225,7 +225,7 @@ Use tabelas para comparar itens com as mesmas características. Separe as coluna
 | Básico |    10 |  sim  |
 | Equipe |    40 |  sim  |
 
-Os dois-pontos na segunda linha definem o alinhamento da coluna: `----:` alinha à direita e `:---:` centraliza. Se a tabela não couber na página, só ela ganha barra de rolagem. Também dá para [deixar que ela ocupe mais espaço](../style/layout.md#conteúdo-mais-largo-que-a-página).
+Os dois-pontos na segunda linha definem o alinhamento da coluna: `----:` alinha à direita e `:---:` centraliza. Para escrever `|` dentro de uma célula, mesmo em código, use `\|`. Se a tabela não couber na página, só ela ganha barra de rolagem. Também dá para [deixar que ela ocupe mais espaço](../style/layout.md#conteúdo-mais-largo-que-a-página).
 
 ## Listas de tarefas
 

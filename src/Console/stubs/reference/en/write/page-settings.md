@@ -176,7 +176,7 @@ order:1    # wrong
 order: 1   # right
 ```
 
-In `title` and `description` you can write freely, even with a colon or a `#`. In the other fields, text with either of them needs quotes.
+In `title` and `description` you can write freely, even with a colon, a `#` or a quoted word at the start. In the other fields, text with a colon or a `#` needs quotes.
 
 Also check that:
 

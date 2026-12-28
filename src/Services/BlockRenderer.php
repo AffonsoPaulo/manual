@@ -200,7 +200,8 @@ final class BlockRenderer {
             $icon = $link->getAttribute('data-manual-icon');
             $address = $link->getAttribute('href');
             $link->parentNode?->removeChild($link);
-            $description = trim((string) preg_replace('/\s+/u', ' ', $item->textContent));
+            // What separates the two, as in "[Page](page.md): text", is not part of the text.
+            $description = trim((string) preg_replace(['/\s+/u', '/^ ?[:–—-](?= |$)/u'], [' ', ''], $item->textContent));
 
             $cards[] = [
                 ...$card,

@@ -243,8 +243,8 @@ final class FrontMatterParser {
     }
 
     /**
-     * In a title or description, a colon and a "#" are part of the sentence. YAML takes the first one as an error, and
-     * drops the text after the second.
+     * In a title or description, a colon and a "#" are part of the sentence, as is a symbol or a quoted word at the start.
+     * YAML takes them as errors, or drops the text after them. The "@image/" of an image is also an error for it.
      *
      * It also reads "color: #0f766e" as a comment, and a list of such colors is an error. The value is kept as text,
      * with its spaces, so manual:build can warn about the missing quotes.
@@ -253,17 +253,25 @@ final class FrontMatterParser {
         // The space of a text copied from Word or from a site may be another character.
         $yaml = preg_replace('/^([ \t]*[\w-]+:)[ \t]*(?:\xC2\xA0)+/m', '$1 ', $yaml) ?? $yaml;
         $yaml = preg_replace_callback(
-            '/^((?:title|description)[ \t]*:[ \t]+)([^\s"\'\[\]{}|>&*!%@`][^\n]*)$(?!\n[ \t]+\S)/m',
+            '/^((?:title|description)[ \t]*:[ \t]+)(\S[^\n]*)$(?!\n[ \t]+\S)/m',
             function (array $matches): string {
+                // Already between quotes, with the end in another line, or a text of several lines after "|" or ">".
+                if (preg_match('/^(?:"(?:[^"\\\\]|\\\\.)*(?:"[ \t]*(?:#.*)?)?|\'(?:[^\']|\'\')*(?:\'[ \t]*(?:#.*)?)?|[|>][-+\d]*[ \t]*(?:#.*)?)$/', $matches[2]) === 1) {
+                    return $matches[0];
+                }
+
                 // With a space on both sides, it is a comment.
                 $text = rtrim((string) preg_replace('/(?:^|[ \t])#(?:[ \t].*)?$/', '', preg_replace('/((?:^|[ \t])#)[ \t].*$/U', '$1', $matches[2]) ?? ''));
 
-                return preg_match('/:(?:[ \t]|$)|(?:^|[ \t])#\S/', $text) === 1
+                // What YAML reads in another way: a ":", a "#", and a symbol or a quoted word at the start.
+                return preg_match('/:(?:[ \t]|$)|(?:^|[ \t])#\S|^(?:["\'\[\]{}|>&*!%@`,]|[-?:](?:[ \t]|$))/', $text) === 1
                     ? $matches[1] . json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
                     : $matches[0];
             },
             $yaml,
         ) ?? $yaml;
+
+        $yaml = preg_replace('/^((?:image|icon)[ \t]*:[ \t]+)(@[^\s"\\\\](?:[^\n"\\\\]*[^\s"\\\\])?)[ \t]*$/m', '$1"$2"', $yaml) ?? $yaml;
 
         return preg_replace_callback(
             '/^(color[ \t]*:)([ \t]+(?:#[\da-f]{3,8}\b|\[(?=[ \t]*#|[^"\'\r\n]*,[ \t]*#))[^\r\n]*)/mi',

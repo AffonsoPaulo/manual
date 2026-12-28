@@ -76,8 +76,12 @@ final class PageChecker {
             return '';
         }
 
-        $before = strstr($document->markdown, $written, before_needle: true);
-        $place = $before === false ? 'line' : $document->placeOf(substr_count($before, "\n") + 1);
+        // The whole address, as in "(guide.md)", "(<my guide.md>)" and "[guide]: guide.md".
+        $encoded = implode('/', array_map(rawurlencode(...), explode('/', $written)));
+        $pattern = '~(?:\(|<|\]:[ ]*|=["\']?)(?:' . preg_quote($written, '~') . '|' . preg_quote($encoded, '~') . ')(?=[\s)>"\']|$)~mu';
+        $place = preg_match($pattern, $document->markdown, $matches, PREG_OFFSET_CAPTURE) === 1
+            ? $document->placeOf(substr_count($document->markdown, "\n", 0, $matches[0][1]) + 1)
+            : 'line';
 
         return str_starts_with($place, 'line') ? '' : ' in ' . $place;
     }

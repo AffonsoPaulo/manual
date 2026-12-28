@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ConfigChecker;
+use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
@@ -512,6 +513,9 @@ final class WritingTest extends TestCase {
         yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
         yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
         yield 'quotes in a caption' => ['![B](@image/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@image/b.png "The “new” screen").'];
+        yield 'spaces in a phone' => ['[x](tel:+1 555 010 2030)', 'line 1: the address has spaces, so the link appears as text. Write (tel:+15550102030).'];
+        yield 'spaces in a site' => ['[x](https://a.b/Shared Documents/R.xlsx)', 'line 1: the address has spaces, so the link appears as text. Write (<https://a.b/Shared Documents/R.xlsx>).'];
+        yield 'lost cell' => ["| A | B |\n| - | - |\n| a \\| b | c |\n| `ps | grep` | c |", 'line 4: the row has more cells than the header, so its end does not appear. To write "|" inside a cell, even in code, use "\|".'];
         yield 'backslash in a link' => ['[x](guia\\troca)', 'broken link: guia\\troca'];
         yield 'space at the end of a link' => ['[x](/manual/guia%20)', 'broken link: /manual/guia '];
         yield 'quotes in a value' => ["[!DETAILS title=\"Can I say \\\"no\\\"?\"]", 'line 1: [!DETAILS] appears as text. A value goes between straight double quotes, and cannot have others inside. In the text, use “these”.'];
@@ -583,13 +587,15 @@ final class WritingTest extends TestCase {
 
     public function test_new_folders_do_not_break_what_exists(): void {
         $this->writeDoc('gestao.md', '# Gestão');
-        $this->artisan('manual:make', ['name' => 'Gestão/Pagar um boleto'])->assertSuccessful();
+        $this->artisan('manual:make', ['name' => 'Gestão/Pagar um boleto'])->expectsOutputToContain('move it to "gestao/index.md"')->assertSuccessful();
         $this->assertFileDoesNotExist($this->docsPath . '/gestao/index.md');
         $this->artisan('manual:make', ['name' => 'Férias/'])->assertSuccessful();
         $this->assertStringContainsString('# Férias', (string) file_get_contents($this->docsPath . '/ferias.md'));
         $this->artisan('manual:make', ['name' => 'Saúde / Index'])->assertSuccessful();
         $this->assertStringContainsString('# Saúde', (string) file_get_contents($this->docsPath . '/saude/index.md'));
-        $this->artisan('manual:make', ['name' => 'Secretária/Plano', '--draft' => true])->assertSuccessful();
+        $this->artisan('manual:make', ['name' => 'Saúde'])->expectsOutputToContain('"saude/index.md" already is the page of this address')->assertFailed();
+        $this->assertFileDoesNotExist($this->docsPath . '/saude.md');
+        $this->artisan('manual:make', ['name' => 'Secretária/Plano', '--draft' => true])->expectsOutputToContain('also as a draft')->assertSuccessful();
         $this->artisan('manual:build', ['--strict' => true])->assertSuccessful();
         config()->set('app.debug', false);
         $this->get('/manual/secretaria')->assertNotFound();
@@ -612,6 +618,44 @@ final class WritingTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/pt_BR/versao-1-10.md');
     }
 
+    public function test_what_separates_a_card_from_its_text_does_not_appear(): void {
+        $this->writeDoc('b.md', '# B');
+        $this->writeDoc('a.md', "[!CARDS]\n- [B](b.md): dois\n- [B](b.md) — traço\n- [B](b.md) -5 graus\n[/CARDS]");
+        $html = (string) $this->get('/manual/a')->assertOk()->getContent();
+
+        foreach (['>dois<', '>traço<', '>-5 graus<'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+    }
+
+    #[DataProvider('freeTexts')]
+    public function test_a_title_may_start_with_anything(string $written, string $title): void {
+        $this->writeDoc('a.md', "---\ndescription: " . $written . "\nimage: @image/a b.svg\nmiddleware: web\n---\n# A");
+        $document = app(DocumentScanner::class)->scan()->documentForRoute('a');
+
+        $this->assertSame($title, $document?->description);
+        $this->assertSame('@image/a b.svg', $document->frontMatter['image']);
+        $this->assertSame(['web'], $document->frontMatter['middleware']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function freeTexts(): iterable {
+        yield 'quoted word' => ['"Fragile" labels: how', '"Fragile" labels: how'];
+        yield 'single quotes' => ["'A' and 'B' # note", "'A' and 'B'"];
+        yield 'all quoted' => ['"A: b # c" # note', 'A: b # c'];
+        yield 'all in single quotes' => ["'It''s'", "It's"];
+        yield 'bold' => ['**Important** rules', '**Important** rules'];
+        yield 'link' => ['[Draft] rules', '[Draft] rules'];
+        yield 'mention' => ['@team first', '@team first'];
+        yield 'greater' => ['> 10 boxes', '> 10 boxes'];
+        yield 'percent' => ['% of returns', '% of returns'];
+        yield 'code' => ['`ps` command', '`ps` command'];
+        yield 'dash' => ['- a', '- a'];
+        yield 'lines' => ["|\n  A: b\n  c", "A: b\nc"];
+    }
+
     public function test_one_word_and_hyphens_are_titles_too(): void {
         $this->artisan('manual:make', ['name' => 'Financeiro/Raio-X'])->assertSuccessful();
         $this->artisan('manual:make', ['name' => 'Financeiro/Boletos'])->expectsOutputToContain('/manual/financeiro/boletos')->assertSuccessful();
@@ -629,14 +673,14 @@ final class WritingTest extends TestCase {
         app()->setLocale('pt_BR');
         $this->get('/manual')->assertNotFound()->assertSee('Há páginas fora das pastas de idioma')->assertDontSee('manual:init');
 
-        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png)');
+        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png) [y](https://a.b/outra.md) [z](nao%20ha.md)');
         $this->writeDoc('pt_BR/a.md', "[!INCLUDE file=\"aviso.md\"]\n\n[y](outra.md)");
         $this->writeDoc('pt_BR/novo/index.md', "---\nredirect_from: velho\n---\n# N");
         $this->writeDoc('pt_BR/novo/p.md', '# P');
         $this->writeDoc('en/velho/index.md', '# V');
 
         ManualLanguages::using('pt_BR', function (): void {
-            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
+            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link in _includes/aviso.md: nao ha.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
             $this->assertStringContainsString('leads to "en/velho/index.md"', $this->warnings('novo/index.md')[0]);
         });
 

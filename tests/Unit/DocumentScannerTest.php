@@ -25,7 +25,7 @@ final class DocumentScannerTest extends TestCase {
     }
 
     public function test_it_reports_invalid_yaml_front_matter(): void {
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
+        $this->writeDoc('broken.md', "---\norder: [foo\n---\n# Broken");
 
         $this->assertInvalid(InvalidFrontMatterException::class);
     }

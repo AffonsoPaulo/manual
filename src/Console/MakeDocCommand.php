@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Console;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Illuminate\Support\Str;
+use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ResolvedDocumentPath;
 use ServeraCloud\Manual\Exceptions\DocumentAlreadyExistsException;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
@@ -72,6 +73,12 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 ));
             }
 
+            $owner = $this->textOption('url') ?? $this->textOption('slug') ?? $this->ownerOf($target, $scanner);
+
+            if ($owner instanceof DocumentDescriptor) {
+                throw new DocumentAlreadyExistsException(sprintf('"%s" already is the page of this address.', $owner->relativePath));
+            }
+
             $writer->write($target->absolutePath, $this->contents(
                 $writer->stub('make-doc.md'),
                 $this->textOption('title') ?? $title ?? $target->suggestedTitle(),
@@ -90,21 +97,35 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     }
 
     /**
-     * @param  array<string, string>  $folders
+     * Another page with the address that the file would have, as "billing.md" for "billing/index.md".
+     */
+    private function ownerOf(ResolvedDocumentPath $target, DocumentScanner $scanner): ?DocumentDescriptor {
+        $owner = $scanner->scanPortable()->documentForRoute(ManualPathResolver::routePathOf($target->relativePath));
+
+        return $owner?->relativePath === $target->relativePath ? null : $owner;
+    }
+
+    /**
+     * @param  array<string, string|null>  $folders
      */
     private function writeSections(array $folders, ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): void {
         foreach ($folders as $folder => $title) {
             $index = $paths->resolveDocumentPath($folder . '/index.md');
 
-            // A page beside the folder, as in "billing.md", may already have the address.
-            if ($writer->exists($index->absolutePath) || $scanner->scanPortable()->documentForRoute(ManualPathResolver::routePathOf($index->relativePath)) !== null) {
+            $owner = $this->ownerOf($index, $scanner);
+
+            if ($owner !== null) {
+                $this->line(sprintf('To make "%s" the page of this section, move it to "%s". The address stays the same.', $owner->relativePath, $index->relativePath));
+            }
+
+            if ($owner !== null || $title === null || $writer->exists($index->absolutePath)) {
                 continue;
             }
 
             // A page that readers do not see yet does not show its section either.
             $settings = implode('', array_map(fn(string $name): string => $name . ": true\n", array_filter(['draft', 'hidden'], fn(string $name): bool => (bool) $this->option($name))));
             $writer->write($index->absolutePath, ($settings === '' ? '' : "---\n" . $settings . "---\n\n") . '# ' . $this->escapeMarkdown($title) . "\n");
-            $this->info(sprintf('Section "%s" created: %s', $title, $index->absolutePath));
+            $this->info(sprintf('Section "%s" created%s: %s', $title, $this->option('draft') ? ', also as a draft' : '', $index->absolutePath));
         }
     }
 
@@ -167,7 +188,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      * "guides/intro" goes to the folder "1.guides" when it exists, instead of creating a second section. The names of the
      * other languages count too, so a translation has the same position.
      *
-     * @return array{string, array<string, string>}  The path, and the title of each new folder that its name cannot tell.
+     * @return array{string, array<string, string|null>}  The path, and the new folders, with the title that a name cannot tell.
      */
     private function inNumberedFolders(string $name, ManualPathResolver $paths): array {
         $segments = array_map(trim(...), explode('/', str_replace('\\', '/', $name)));
@@ -191,12 +212,17 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             if ($existing === null && $slug !== '' && $this->isTitle($segment)) {
                 $existing = rtrim(substr($segment, 0, -strlen($title))) . $slug;
 
-                if (FileLabel::of($existing) !== $title) {
-                    $titles[ltrim($path . '/' . $existing, '/')] = $title;
-                }
+                $path .= '/' . $existing;
+                $titles[ltrim($path, '/')] = FileLabel::of($existing) === $title ? null : $title;
+
+                continue;
             }
 
             $path .= '/' . ($existing ?? $segment);
+
+            if ($existing === null) {
+                $titles[ltrim($path, '/')] = null;
+            }
         }
 
         $basename = (string) preg_replace('/\.md$/i', '', $file);

@@ -32,7 +32,7 @@ Click **Issue invoice** and check the *total*. The file is saved as `invoice.pdf
 1. First step
 2. Second step
 
-A good rule of thumb is to use bold for things people see on the screen, such as button names, and backticks for things they type.
+A good rule of thumb is to use bold for things people see on the screen, such as button names, and backticks for things they type. Windows paths need backticks too, or some of the backslashes disappear.
 
 ## Headings
 
@@ -225,7 +225,7 @@ Tables work well for comparing things that share the same properties. Separate t
 | Basic |    10 |  yes   |
 | Team  |    40 |  yes   |
 
-The colons in the second row set the alignment: `----:` aligns a column to the right and `:----:` centers it. If a table is too wide for the page, only the table scrolls. You can also [let it take up more room](../style/layout.md#content-wider-than-the-page).
+The colons in the second row set the alignment: `----:` aligns a column to the right and `:----:` centers it. To write a `|` inside a cell, even in code, use `\|`. If a table is too wide for the page, only the table scrolls. You can also [let it take up more room](../style/layout.md#content-wider-than-the-page).
 
 ## Task lists
 

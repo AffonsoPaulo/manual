@@ -74,7 +74,7 @@ final class LanguagesTest extends TestCase {
 
     public function test_an_invalid_page_does_not_hide_behind_its_translation(): void {
         app()->setLocale('en');
-        $this->writeDoc('en/2024.md', "---\ntitle: [x\n---\n");
+        $this->writeDoc('en/2024.md', "---\norder: [x\n---\n");
 
         $this->get('/manual/2024')->assertStatus(500)->assertSee('en');
     }
@@ -115,7 +115,7 @@ final class LanguagesTest extends TestCase {
 
         $this->assertSame($entries, app(ManualCache::class)->trackedKeys());
 
-        $this->writeDoc('en/quebrada.md', "---\ntitle: [x\n---\n");
+        $this->writeDoc('en/quebrada.md', "---\norder: [x\n---\n");
         $this->artisan('manual:build')->expectsOutputToContain('quebrada.md')->assertFailed();
     }
 
@@ -212,7 +212,7 @@ final class LanguagesTest extends TestCase {
         $this->get('/manual/links')->assertSee('href="http://localhost/manual/nova">a<', false);
 
         // An invalid translation shows its error instead of the page of another language.
-        $this->writeDoc('en/2024.md', "---\ntitle: [x\n---\n");
+        $this->writeDoc('en/2024.md', "---\norder: [x\n---\n");
         $this->get('/manual/links')->assertSee('data-broken-link="">b<', false);
     }
 }

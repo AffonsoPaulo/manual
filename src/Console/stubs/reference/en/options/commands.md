@@ -73,7 +73,7 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 Everything else is only a warning, because the page still opens:
 
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
-- links and images with spaces in the address, which appear as text;
+- links and images with spaces in the address, which appear as text, and table rows with more cells than the header;
 - HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
 - images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;

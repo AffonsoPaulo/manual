@@ -47,7 +47,7 @@ final class ResilienceTest extends TestCase {
 
     public function test_an_invalid_document_only_affects_itself(): void {
         $this->writeDoc('index.md', '# Home');
-        $this->writeDoc('yaml.md', "---\ntitle: [foo\n---\n");
+        $this->writeDoc('yaml.md', "---\norder: [foo\n---\n");
         $this->writeDoc('helper.md', "{{ route('nada') }}");
         $this->writeDoc('a.md', '# Primeiro');
         $this->writeDoc('b.md', "---\nurl: a\n---\n# Duplicado");

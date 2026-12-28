@@ -125,7 +125,7 @@ MD);
 
     public function test_an_invalid_page_explains_the_problem_and_leaves_the_others_working(): void {
         $this->writeDoc('index.md', "# Home\n");
-        $this->writeDoc('broken.md', "---\ntitle: [foo\n---\n# Broken");
+        $this->writeDoc('broken.md', "---\norder: [foo\n---\n# Broken");
 
         $this->get('/manual/broken')
             ->assertStatus(500)
