@@ -29,6 +29,16 @@ final class MakeDocCommandTest extends TestCase {
         $this->artisan('manual:make guia -s um -f')->assertSuccessful();
     }
 
+    public function test_a_new_section_has_its_title_in_every_language(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->artisan('manual:make', ['name' => 'Cartões/Pedir um cartão', '--language' => 'all'])->assertSuccessful();
+
+        foreach (['pt_BR', 'en'] as $language) {
+            $this->assertSame("# Cartões\n", $this->readDoc($language . '/cartoes/index.md'));
+            $this->assertStringContainsString('# Pedir um cartão', $this->readDoc($language . '/cartoes/pedir-um-cartao.md'));
+        }
+    }
+
     public function test_a_space_may_come_before_the_value(): void {
         $this->artisan('manual:make guia --title "Meu guia" --order 3')->assertSuccessful();
 

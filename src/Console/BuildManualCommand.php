@@ -70,7 +70,7 @@ final class BuildManualCommand extends Command {
             $this->warn($message);
         }
 
-        $this->reportFiles($results, $rules, $paths, $scanner->middlewareOfTheManual() ?: []);
+        $this->reportFiles($results, $rules, $paths, [...(array) config('manual.middleware', []), ...$scanner->middlewareOfTheManual() ?: []]);
 
         $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->mediaFolder(), $paths->filesFolder()]));
 

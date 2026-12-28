@@ -29,10 +29,11 @@ final class FileLocator {
             return null;
         }
 
-        $file = $this->folders->locate($this->paths->filesFolder(), $path)['file'] ?? null;
+        $found = $this->folders->locate($this->paths->filesFolder(), $path);
+        $file = $found['file'] ?? null;
 
-        // The index.md of a folder has its rules. See FileRules.
-        return $file === null || strtolower(basename($file)) === 'index.md' || ! is_readable($file) ? null : ['path' => $file, 'type' => (new finfo(FILEINFO_MIME_TYPE))->file($file) ?: 'application/octet-stream'];
+        // The index.md of a folder has its rules. See FileRules. Windows also opens a file by a short name, such as "ENV~1".
+        return $file === null || preg_match('~/\.~', $found['name']) === 1 || strtolower(basename($file)) === 'index.md' || ! is_readable($file) ? null : ['path' => $file, 'type' => (new finfo(FILEINFO_MIME_TYPE))->file($file) ?: 'application/octet-stream'];
     }
 
     public function enabled(): bool {

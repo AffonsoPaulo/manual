@@ -352,8 +352,7 @@ final class ManualRepository {
             (string) (int) $this->config->get('manual.media.enabled', true),
             (string) $this->config->get('manual.media.path', '_media'),
             $this->media->signature(),
-            // Only this block shows the size of a file.
-            stripos($document->markdown, '[!file') === false ? '' : $this->files->signature(),
+            $this->files->signature(),
             (string) json_encode($this->config->get('manual.files'), JSON_PARTIAL_OUTPUT_ON_ERROR),
             (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
             // Cards and links do not tell what the reader cannot open.

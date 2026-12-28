@@ -45,8 +45,13 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     /** The last one shown. */
     private ?string $address = null;
 
+    /** @var array<string, string>  Titles of the sections created, which the other languages also need. */
+    private array $sections = [];
+
     public function handle(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
-        $this->address = null; // Tests call the command more than once.
+        // Tests call the command more than once.
+        $this->address = null;
+        $this->sections = [];
         $written = $this->textOption('language');
         $language = $written === null ? ManualLanguages::current() : ManualLanguages::canonical($written);
 
@@ -124,6 +129,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 $this->sharedWith($target, $scanner),
             ));
 
+            // From the first language, whose folder now exists for the others.
+            $this->sections = [...$this->sections, ...array_filter($folders, fn(?string $title): bool => $title !== null)];
+            $folders += array_filter($this->sections, fn(string $folder): bool => str_starts_with($target->relativePath, $folder . '/'), ARRAY_FILTER_USE_KEY);
             $this->writeSections($folders, $paths, $writer, $scanner);
         } catch (ManualException $exception) {
             // In the other languages, the page may still be missing.

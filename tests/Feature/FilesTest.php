@@ -213,6 +213,23 @@ final class FilesTest extends TestCase {
         $this->artisan('manual:build')->doesntExpectOutputToContain('no light version')->assertSuccessful();
     }
 
+    public function test_a_link_changes_when_its_file_arrives(): void {
+        $this->writeDoc('index.md', "# A\n\n[g](@file/g.pdf)");
+        $this->get('/manual')->assertDontSee('target="_blank" rel="noopener" title=', false);
+
+        $this->writeDoc('_files/g.pdf', "%PDF-1.4\n");
+        $this->get('/manual')->assertSee('target="_blank" rel="noopener" title=', false);
+    }
+
+    public function test_a_section_may_have_the_name_of_the_folder_of_the_images(): void {
+        config()->set('manual.media.path', 'telas');
+        $this->writeDoc('guia/telas/a.md', '# Uma tela');
+        $this->writeDoc('telas/b.md', '# Outra');
+
+        $this->get('/manual/guia/telas/a')->assertOk();
+        $this->get('/manual/telas/b')->assertNotFound();
+    }
+
     public function test_a_video_can_have_subtitles(): void {
         $video = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Console/stubs/reference/en/_media/how-to-search.mp4');
         config()->set('manual.languages', ['pt_BR', 'en', 'es']);

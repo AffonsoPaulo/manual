@@ -33,7 +33,7 @@ final class ManualText {
     public static function inContent(): array {
         return array_map(
             self::get(...),
-            ['callout_note', 'callout_tip', 'callout_important', 'callout_warning', 'callout_caution', 'continue', 'code_text', 'decimal_separator', 'details', 'file', 'file_download', 'file_open', 'restricted_page', 'video'],
+            ['callout_note', 'callout_tip', 'callout_important', 'callout_warning', 'callout_caution', 'continue', 'code_text', 'decimal_separator', 'details', 'file', 'new_tab', 'file_download', 'file_open', 'restricted_page', 'video'],
         );
     }
 

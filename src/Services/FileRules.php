@@ -92,7 +92,7 @@ final class FileRules {
             }
         }
 
-        return ['errors' => $errors, 'warnings' => $warnings];
+        return ['errors' => array_values(array_unique($errors)), 'warnings' => array_values(array_unique($warnings))];
     }
 
     /**
@@ -108,8 +108,11 @@ final class FileRules {
             }
         }
 
+        // As in the rules themselves, whatever the case of the letters.
+        $names = $rules['files'] === [] ? [] : array_map(self::fold(...), $this->folders->all($folder));
+
         foreach (array_keys($rules['files']) as $file) {
-            if (! $this->folders->hasExactName($folder, $place . '/' . $file)) {
+            if (! in_array(self::fold($place . '/' . $file), $names, strict: true)) {
                 $warnings[] = sprintf('%s: there is no "%s" in this folder, so its rule protects nothing.', $name, $file);
             }
         }
@@ -122,12 +125,15 @@ final class FileRules {
      */
     private function rulesOf(string $folder, string $path): array {
         $rules = [];
+        // One folder may be inside the other, and the rule of the outer one is also for it.
+        $outer = array_filter([$this->paths->mediaFolder(), $this->paths->filesFolder()], fn(string $other): bool => str_starts_with($folder, $other . '/'));
+        $base = reset($outer) ?: $folder;
 
         // The name asked for may lead to another one, by a link or by what Windows accepts in the place of a name.
         foreach (array_unique(array_filter([$path, $this->folders->locate($folder, $path)['name'] ?? null])) as $written) {
-            $segments = explode('/', substr(str_replace('\\', '/', $written), strlen($folder) + 1));
+            $segments = explode('/', substr(str_replace('\\', '/', $written), strlen($base) + 1));
             $file = self::fold((string) array_pop($segments));
-            $places = array_map(fn(string $root): string => $root . '/' . $folder, $this->roots());
+            $places = array_map(fn(string $root): string => $root . '/' . $base, $this->roots());
 
             foreach ([null, ...$segments] as $segment) {
                 if ($segment !== null) {

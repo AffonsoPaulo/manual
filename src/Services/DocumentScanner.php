@@ -122,7 +122,7 @@ final class DocumentScanner {
             return [];
         }
 
-        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude([$this->pathResolver->mediaFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($folder);
+        $found = $this->withoutSharedFolders(Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i'))->in($folder);
         $markdownFiles = iterator_to_array($found, preserve_keys: false);
 
         usort($markdownFiles, fn(SplFileInfo $left, SplFileInfo $right): int => strcmp(
@@ -131,6 +131,19 @@ final class DocumentScanner {
         ));
 
         return $markdownFiles;
+    }
+
+    /**
+     * A folder named "screens" in the settings is only the one at the root, because a section may have the same name.
+     */
+    private function withoutSharedFolders(Finder $finder): Finder {
+        $shared = [$this->pathResolver->mediaFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER];
+
+        return $finder->filter(
+            fn(SplFileInfo $file): bool => ! $file->isDir()
+                || (! in_array($this->relativePath($file), $shared, strict: true) && ! (str_starts_with($file->getFilename(), '_') && in_array($file->getFilename(), $shared, strict: true))),
+            prune: true,
+        );
     }
 
     public function localize(ManualManifest $manifest): ManualManifest {
@@ -231,7 +244,7 @@ final class DocumentScanner {
                 continue;
             }
 
-            foreach (Finder::create()->directories()->ignoreUnreadableDirs()->exclude([$this->pathResolver->mediaFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($path) as $folder) {
+            foreach ($this->withoutSharedFolders(Finder::create()->directories()->ignoreUnreadableDirs())->in($path) as $folder) {
                 if (! $folder->isReadable()) {
                     $folders[$this->relativePath($folder)] ??= $position === 0;
                 }

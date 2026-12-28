@@ -8,6 +8,7 @@ use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\FileRules;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class FileMiddlewareTest extends TestCase {
@@ -86,6 +87,30 @@ final class FileMiddlewareTest extends TestCase {
         $this->get('/manual/_media/tela.png')->assertRedirect('/login');
         $this->get('/manual/_media/tela.dark.png')->assertRedirect('/login');
         $this->get('/manual/_media/livre.png')->assertOk();
+    }
+
+    public function test_one_folder_may_be_inside_the_other(): void {
+        config()->set('manual.media.path', '_files/financeiro');
+        $this->writeDoc('_files/financeiro/2026/tela.png', (string) base64_decode(self::PNG));
+
+        $this->assertSame(['auth'], app(FileRules::class)->of('_files/financeiro', '_files/financeiro/2026/tela.png'));
+
+        $this->writeDoc('_files/index.md', "---\nmiddleware: can:contratos\n---\n");
+        $this->assertSame(['can:contratos', 'auth'], app(FileRules::class)->of('_files/financeiro', '_files/financeiro/2026/tela.png'));
+    }
+
+    public function test_the_build_knows_the_middleware_of_the_configuration(): void {
+        config()->set('manual.middleware', ['web', 'auth']);
+        $this->writeDoc('_media/a.png', (string) base64_decode(self::PNG));
+        $this->writeDoc('_media/index.md', "---\nfiles:\n  A.png: [auth, can:contratos]\n---\n");
+        $this->writeDoc('restrita.md', "---\nmiddleware: can:contratos\n---\n# R\n\n![a](@media/a.png)");
+        $this->writeDoc('com-login.md', "---\nmiddleware: auth\n---\n# L\n\n[g](@file/guia.csv)");
+
+        $this->artisan('manual:build')
+            ->doesntExpectOutputToContain('some readers')
+            ->doesntExpectOutputToContain('only used')
+            ->doesntExpectOutputToContain('protects nothing')
+            ->assertSuccessful();
     }
 
     public function test_the_subtitles_follow_the_rule_of_the_video(): void {
