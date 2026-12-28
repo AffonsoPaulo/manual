@@ -847,8 +847,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-dialog { max-width: none; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised); box-shadow: 0 24px 72px #00000047; color: var(--text); }
 .manual-dialog::backdrop { background: var(--veil); }
 
-.manual-search-dialog { width: min(620px, calc(100vw - 24px)); max-height: 70dvh; margin: 12vh auto auto; overflow: hidden; }
-.manual-search-dialog[open] { display: flex; flex-direction: column; }
+.manual-search-dialog { width: min(620px, calc(100vw - 24px)); max-height: 70dvh; margin: 12vh auto auto; flex-direction: column; overflow: hidden; }
+.manual-search-dialog[open] { display: flex; } /* The direction stays above: it is still needed while the dialog fades out. */
 .manual-search-field { display: flex; flex: none; align-items: center; gap: 10px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--border); }
 .manual-search-field > .manual-icon { color: var(--muted); }
 .manual-search-field input { flex: 1; height: 54px; border: 0; outline: 0; background: none; font-size: 16px; }
@@ -1010,7 +1010,7 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
 [open] > .manual-menu-panel, .manual-outline [open] > .manual-toc { animation: manual-open var(--medium) var(--ease); }
 @keyframes manual-open { from { opacity: 0; translate: 0 -6px; scale: .97; } }
 
-.manual-dialog { opacity: 0; scale: .98; translate: 0 -8px; transition: opacity var(--fast), scale var(--medium) var(--ease), translate var(--medium) var(--ease), display var(--fast) allow-discrete, overlay var(--fast) allow-discrete; }
+.manual-dialog { opacity: 0; scale: .98; translate: 0 -8px; transition: opacity var(--fast), scale var(--medium) var(--ease), translate var(--medium) var(--ease), display var(--medium) allow-discrete, overlay var(--medium) allow-discrete; }
 .manual-dialog[open] { opacity: 1; scale: 1; translate: 0 0; }
 .manual-dialog::backdrop { opacity: 0; transition: opacity var(--medium), display var(--medium) allow-discrete, overlay var(--medium) allow-discrete; }
 .manual-dialog[open]::backdrop { opacity: 1; }
