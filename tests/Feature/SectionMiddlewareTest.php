@@ -144,12 +144,15 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'comment after a tab' => ["!---\nmiddleware: auth\t# only for users\n\n# Notas"];
         yield 'after a mark that is not code' => ["!```a`b\n\n---\nmiddleware: auth\n---\n\n```\nx\n```"];
         yield 'after a mark with a wide indent' => ["!Texto\n\n      ```\n\n---\nmiddleware: auth\n---\n\n```\nx\n```"];
+        yield 'in code with a shorter end' => ["!````\nx\n\n---\nmiddleware: auth\n---\n```"];
+        yield 'in code with another end' => ["!```\nx\n\n---\nmiddleware: auth\n---\n~~~"];
+        yield 'in code with an indented end' => ["!```\nx\n\n---\nmiddleware: auth\n---\n      ```"];
         yield 'other closing line' => ["!---\nmiddleware: auth\n...\n# Notas"];
         yield 'unknown permission' => ['middleware: can:nada'];
     }
 
     public function test_a_page_can_explain_the_setting(): void {
-        $this->writeDoc('guia/regras.md', "# Regras\n\n```md\n---\nmiddleware: auth\n---\n```\n\n---\n\nO campo middleware: auth restringe.\n\nMiddleware: uma camada da aplicação.");
+        $this->writeDoc('guia/regras.md', "# Regras\n\n```md\n---\nmiddleware: auth\n---\n```\n\n---\n\n1. Passo:\n\n    ~~~md\n    middleware: auth\n    ~~~\n\n> ```\n> middleware: auth\n> ```\n\nO campo middleware: auth restringe.\n\nMiddleware: uma camada da aplicação.");
 
         $this->get('/manual/guia/regras')->assertOk()->assertSee('restringe');
     }

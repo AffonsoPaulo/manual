@@ -123,7 +123,7 @@ final class FrontMatterParser {
         $environment->addExtension(new CommonMarkCoreExtension());
         $code = [];
 
-        foreach ((new MarkdownParser($environment))->parse(implode("\n", $lines))->iterator(NodeIterator::FLAG_BLOCKS_ONLY) as $node) {
+        foreach ((new MarkdownParser($environment))->parse(implode("\n", [...$lines, 'end']))->iterator(NodeIterator::FLAG_BLOCKS_ONLY) as $node) {
             $start = $node instanceof FencedCode ? $node->getStartLine() : null;
             $end = $node instanceof FencedCode ? $node->getEndLine() : null;
 
@@ -131,10 +131,10 @@ final class FrontMatterParser {
                 continue;
             }
 
-            // Without the closing mark, the rest of the page would count as code.
-            $last = ltrim($lines[$end - 1] ?? '', " \t>");
+            // Without the closing mark, the rest of the page would count as code, including the line added above.
+            $mark = trim($lines[$end - 1] ?? '', " \t>");
 
-            if (preg_match('/^(?:`{3,}|~{3,})\s*$/', $last) === 1) {
+            if (strlen($mark) >= $node->getLength() && trim($mark, $node->getChar()) === '') {
                 $code += array_fill_keys(range($start, $end), true);
             }
         }
