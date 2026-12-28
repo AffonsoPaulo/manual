@@ -32,7 +32,7 @@ final class DocumentController extends Controller {
             }
         }
 
-        return $this->notFound($request, $manual, $path === '');
+        return $this->notFound($request, $manual, $path);
     }
 
     private function page(Request $request, ManualRepository $manual, string $path): ?Response {
@@ -40,9 +40,9 @@ final class DocumentController extends Controller {
             $page = $manual->page($path);
         } catch (DocumentNotFoundException) {
             // Without a root index.md, the manual opens on its first page.
-            $first = $path === '' ? $manual->firstPage() : null;
+            $target = $path === '' ? $manual->firstPage() : $manual->movedPage($path);
 
-            return $first === null ? null : $this->access->run($request, $first['middleware'], fn(): Response => redirect()->to($first['url']));
+            return $target === null ? null : $this->access->run($request, $target['middleware'], fn(): Response => redirect()->to($target['url']));
         } catch (ManualException $exception) {
             return $this->error($request, $manual, $exception);
         }
@@ -59,13 +59,17 @@ final class DocumentController extends Controller {
             'nextPage' => $page->next,
             'searchEndpoint' => $page->searchEndpoint,
             'problems' => $page->problems,
+            'warnings' => $page->warnings,
+            'version' => $page->version,
             'sectionColor' => $page->sectionColor,
             'sectionColors' => $page->sectionColors,
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
         ]));
     }
 
-    private function notFound(Request $request, ManualRepository $manual, bool $isHome): Response {
+    private function notFound(Request $request, ManualRepository $manual, string $path): Response {
+        $isHome = $path === '';
+
         // Without a prefix this route catches every unknown URL of the application,
         // so the 404 page of the application is shown.
         if ($request->expectsJson() || (! $isHome && ManualUrl::prefix() === '')) {
@@ -76,6 +80,7 @@ final class DocumentController extends Controller {
             ...$manual->layout(),
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
             'homeUrl' => route('manual.document'),
+            'path' => $path,
             'sourcePath' => rtrim((trim((string) config('manual.source_path')) ?: 'docs/manual') . '/' . ManualLanguages::current(), '/'),
         ], 404);
     }

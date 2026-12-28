@@ -32,7 +32,7 @@ São só três regras:
 - **Blocos sem conteúdo** ocupam uma linha só, como `[!CONTINUE]` e `[!CARDS from=sections]`.
 - **Marcações de link** vêm antes do link e valem só para ele, como `[!BUTTON]` e `[!ICON github]`.
 
-As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas. Se você esquecer de fechar um bloco, o `manual:build` mostra o arquivo e a linha.
+As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas. Se você errar um nome ou esquecer de fechar um bloco, um aviso no topo da página mostra a linha e, quando possível, a correção.
 
 ## Abertura da página
 
@@ -79,6 +79,92 @@ Coloque `[!BUTTON]` antes de um link para transformá-lo em botão. Botões em l
 
 [!BUTTON] [Instalar](../create/installation.md)
 [!BUTTON outline] [Seguir o tutorial](../create/first-manual.md)
+
+## Respostas que abrem e fecham
+
+O bloco `[!DETAILS]` mostra só o título. O conteúdo aparece quando o leitor clica, o que é bom para perguntas frequentes e detalhes que nem todos precisam ler:
+
+```md
+[!DETAILS title="O cliente não recebeu a nota"]
+Peça para ele verificar a caixa de spam. Se não estiver lá, [envie de novo](links.md).
+[/DETAILS]
+
+[!DETAILS title="O valor está errado"]
+Cancele a nota e emita outra. O valor não pode ser corrigido depois da emissão.
+[/DETAILS]
+```
+
+[!DETAILS title="O cliente não recebeu a nota"]
+Peça para ele verificar a caixa de spam. Se não estiver lá, [envie de novo](links.md).
+[/DETAILS]
+
+[!DETAILS title="O valor está errado"]
+Cancele a nota e emita outra. O valor não pode ser corrigido depois da emissão.
+[/DETAILS]
+
+A busca encontra o que está dentro, e um link para um título escondido já abre o bloco. Na impressão, tudo aparece aberto.
+
+## Conteúdo em abas
+
+Quando as instruções mudam conforme o sistema, o plano ou o perfil de quem lê, coloque cada versão em uma aba:
+
+```md
+[!TABS]
+[!TAB title="Windows"]
+1. Abra o instalador que você baixou.
+2. Clique em **Avançar** até o fim.
+[/TAB]
+[!TAB title="macOS"]
+Arraste o aplicativo para a pasta **Aplicativos**.
+[/TAB]
+[/TABS]
+```
+
+[!TABS]
+[!TAB title="Windows"]
+1. Abra o instalador que você baixou.
+2. Clique em **Avançar** até o fim.
+[/TAB]
+[!TAB title="macOS"]
+Arraste o aplicativo para a pasta **Aplicativos**.
+[/TAB]
+[/TABS]
+
+A escolha do leitor vale para todos os grupos com uma aba de mesmo nome, também nas outras páginas. Se cada aba tem apenas um código, use [`tab` no próprio bloco de código](markdown.md#código-em-abas), que é mais curto.
+
+## Vídeos
+
+Informe a URL do vídeo e um título que diga o que ele mostra:
+
+```md
+[!VIDEO url="https://www.youtube.com/watch?v=…" title="Como emitir uma nota"]
+```
+
+Funciona com vídeos do YouTube, do Vimeo e com arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. Coloque os seus arquivos na pasta `public` e use um caminho como `/videos/emitir.mp4`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
+
+[!NOTE]
+Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
+[/NOTE]
+
+## Repetir um texto em várias páginas
+
+Para não copiar o mesmo aviso em dez páginas, salve-o uma vez na pasta `_includes` do manual, por exemplo em `docs/manual/_includes/backup.md`:
+
+```md
+[!WARNING]
+Faça um backup antes de continuar.
+[/WARNING]
+```
+
+E use o `[!INCLUDE]` onde ele deve aparecer:
+
+```md
+[!INCLUDE file="backup.md"]
+```
+
+O texto entra na página como se tivesse sido escrito ali, com títulos, blocos e busca. Por isso, os links dele partem da página que o inclui. Para que funcionem em qualquer pasta, comece o caminho com `/`, como em `/notas/index.md`.
+
+Os arquivos dessa pasta não viram páginas. Em manuais com [vários idiomas](../organize/languages.md), cada idioma pode ter a sua pasta `_includes`. O que não estiver nela é procurado na pasta `_includes` da raiz, que vale para todos.
 
 ## Cartões automáticos
 
@@ -143,7 +229,11 @@ Sem `layout: home`, o `index.md` é exibido como uma página comum.
 | `[!CARDS from=pages]` | Um cartão para cada página da mesma seção | As de `[!CARDS]` |
 | `[!CARDS from=recent]` | As páginas com a data `updated` mais recente | As de `[!CARDS]`, `limit` |
 | `[!CONTINUE]` | A última página que o leitor abriu | `title`, `icons`, `descriptions` |
-| `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Avisos](markdown.md#avisos) | Nenhuma |
+| `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Avisos](markdown.md#avisos) | `title` |
+| `[!DETAILS]` | Um título que [abre e fecha](#respostas-que-abrem-e-fecham) o conteúdo | `title` |
+| `[!TABS]` e `[!TAB]` | [Conteúdo em abas](#conteúdo-em-abas) | `title`, no `[!TAB]` |
+| `[!VIDEO]` | Um [vídeo](#vídeos) | `url`, `title` |
+| `[!INCLUDE]` | O [texto de outro arquivo](#repetir-um-texto-em-várias-páginas) | `file` |
 
 Para ocultar os ícones ou as descrições dos cartões, use `icons=false` ou `descriptions=false`.
 

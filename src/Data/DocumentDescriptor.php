@@ -34,6 +34,12 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         public int $fileMtime,
         /** Line of the file where the content starts, after the settings at the top. */
         public int $contentLine = 1,
+        /** Only while app.debug is on. */
+        public bool $draft = false,
+        /** @var list<string> Addresses that the page had before. */
+        public array $redirectFrom = [],
+        /** @var list<array{line: int, lines: int, file: string}> Where the content has the text of another file. */
+        public array $includes = [],
     ) {
     }
 
@@ -51,6 +57,27 @@ final readonly class DocumentDescriptor implements JsonSerializable {
         }
 
         return FileLabel::of($this->basename);
+    }
+
+    /**
+     * Where the author finds a line of the content: "line 12", or the file that was included there.
+     */
+    public function placeOf(int $line): string {
+        $added = 0;
+
+        foreach ($this->includes as $include) {
+            if ($line < $include['line']) {
+                break;
+            }
+
+            if ($line < $include['line'] + $include['lines']) {
+                return $include['file'];
+            }
+
+            $added += $include['lines'] - 1;
+        }
+
+        return sprintf('line %d', $line - $added + $this->contentLine - 1);
     }
 
     public function isHomePage(): bool {

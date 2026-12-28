@@ -97,8 +97,8 @@ final class DarkImagesTest extends TestCase {
         $this->writeDoc('index.md', "---\nimage: nada.svg\n---\n![A](@image/a.png#dark=b.png) ![C](https://x.test/a.png#dark=b.png)");
 
         $this->artisan('manual:build')
-            ->expectsOutputToContain('Missing image in "index.md": #dark=b.png')
-            ->expectsOutputToContain('Missing image in "index.md": nada.svg')
+            ->expectsOutputToContain('index.md: missing image: #dark=b.png')
+            ->expectsOutputToContain('index.md: missing image: nada.svg')
             ->expectsOutputToContain('"_images/sozinha.dark.png" has no light version')
             ->assertSuccessful();
     }

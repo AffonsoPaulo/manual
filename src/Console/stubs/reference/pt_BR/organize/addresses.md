@@ -46,6 +46,20 @@ A URL continua a mesma, e a posição no menu passa a seguir a pasta nova. O cam
 
 Já os links escritos com o caminho do arquivo, como `[notas](../notas/index.md)`, precisam ser atualizados. O `manual:build` mostra quais são.
 
+## Mudar a URL sem perder os links antigos
+
+Quando a URL precisa mudar, informe a antiga em `redirect_from`. Quem acessar por ela será levado à página:
+
+```md
+---
+redirect_from: ajuda/notas
+---
+
+# Notas fiscais
+```
+
+Se a página já mudou mais de uma vez, use uma lista: `[ajuda/notas, notas-antigas]`. As URLs são escritas sem o `/manual`. Se outra página usar uma delas, é essa página que abre, e o `manual:build` avisa.
+
 ## Duas páginas com a mesma URL
 
 Isso acontece, por exemplo, com `notas/1.emitir.md` e `notas/2.emitir.md`. O primeiro em ordem alfabética fica com a URL, o outro sai do manual, e o `manual:build` falha e informa quais são os arquivos. Para resolver, renomeie um deles ou defina um `slug`.

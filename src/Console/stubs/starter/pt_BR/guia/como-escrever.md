@@ -99,7 +99,7 @@ pnpm install
 
 ## Quer ver mais?
 
-A documentação completa do pacote também é um manual. Para lê-la, rode este comando em um projeto de teste, para que ela não se misture às suas páginas:
+Também há blocos para respostas que abrem e fecham, abas, vídeos, cartões e página inicial. Todos estão explicados na documentação do pacote, que também é um manual. Para lê-la, rode este comando em um projeto de teste, para que ela não se misture às suas páginas:
 
 ```bash
 php artisan manual:init --reference

@@ -84,14 +84,14 @@ Inside code blocks, like the ones on this page, `{{ }}` is shown exactly as you 
 
 ## Find broken links
 
-While `APP_DEBUG` is on, links to files that don't exist are underlined in red. To check the whole manual, including links to part of a page, run:
+While `APP_DEBUG` is on, links to files that don't exist are underlined in red, and a warning at the top of the page lists them. To check the whole manual, including links to part of a page, run:
 
 ```bash
 php artisan manual:build
 ```
 
 ```
-Broken link in "invoices/issue-an-invoice.md": cancel.md
+invoices/issue-an-invoice.md: broken link: cancel-invoice.md. Did you mean "cancel-an-invoice.md"?
 ```
 
 A broken link doesn't stop a page from opening. An error in `route()`, `doc()` or `doc_public()`, such as the name of a route that doesn't exist, is more serious: the page is taken down until you fix it, and `manual:build` fails. See [Page errors](page-settings.md#page-errors).

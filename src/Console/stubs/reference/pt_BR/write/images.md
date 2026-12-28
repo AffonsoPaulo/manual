@@ -126,7 +126,7 @@ As imagens seguem as mesmas regras de acesso das páginas: se o manual é restri
 O `manual:build` avisa quando uma página usa uma imagem que não existe:
 
 ```
-Missing image in "write/images.md": @image/Busca.webp
+write/images.md: missing image: @image/Busca.webp. Did you mean "@image/busca.webp"?
 ```
 
 Ele também avisa se a imagem indicada em `#dark=` não existir na pasta do manual ou se houver um arquivo `.dark` sem a versão clara. Imagens de outros sites não são verificadas.

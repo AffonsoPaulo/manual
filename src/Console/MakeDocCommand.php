@@ -32,6 +32,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         {--description= : One-line summary shown on the page and in the search}
         {--key= : Stable identifier for the doc() helper}
         {--language= : Language of the page, one of manual.languages}
+        {--draft : Show the page only while APP_DEBUG is on}
         {--hidden : Leave the page out of the navigation and the search}
         {--force : Overwrite the document if it already exists}';
 
@@ -134,6 +135,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             'slug' => $this->textOption('slug'),
             'url' => $this->textOption('url'),
             'key' => $this->textOption('key'),
+            'draft' => $this->option('draft') ? true : null,
             'hidden' => $this->option('hidden') ? true : null,
         ], fn(mixed $value): bool => $value !== null);
 

@@ -90,9 +90,7 @@ final class ImageLocator {
      * @return list<string>  Relative to the source folder.
      */
     public function orphanDarkVersions(): array {
-        $names = array_unique(array_merge(...array_values($this->names())));
-
-        return array_values(array_filter($names, function (string $name): bool {
+        return array_values(array_filter($this->all(), function (string $name): bool {
             $light = (string) preg_replace('/\.dark(\.[^.\/]+)$/i', '$1', $name);
 
             return $light !== $name && $this->find($light) === null;
@@ -104,6 +102,13 @@ final class ImageLocator {
      */
     public function signature(): string {
         return sha1((string) json_encode($this->names(), JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * @return list<string>  Every image, relative to the source folder.
+     */
+    public function all(): array {
+        return array_values(array_unique(array_merge(...array_values($this->names()))));
     }
 
     /**

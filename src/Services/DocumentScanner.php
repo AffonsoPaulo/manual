@@ -7,7 +7,6 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Sleep;
-use Normalizer;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\DocumentError;
 use ServeraCloud\Manual\Data\Heading;
@@ -15,6 +14,7 @@ use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteException;
 use ServeraCloud\Manual\Exceptions\DuplicateRouteNameException;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
+use ServeraCloud\Manual\Exceptions\InvalidIncludeException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\ReservedRouteException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
@@ -36,6 +36,7 @@ final class DocumentScanner {
         private readonly ManualPathResolver $pathResolver,
         private readonly FrontMatterParser $frontMatterParser,
         private readonly ContentMetadataExtractor $contentMetadataExtractor,
+        private readonly IncludeResolver $includeResolver,
         private readonly MarkdownHelperResolver $markdownHelperResolver,
         private readonly ManualCache $cache,
         private readonly PortableUrls $portableUrls,
@@ -115,7 +116,7 @@ final class DocumentScanner {
             return [];
         }
 
-        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude($this->pathResolver->imagesFolder())->in($folder);
+        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude([$this->pathResolver->imagesFolder(), IncludeResolver::FOLDER])->in($folder);
         $markdownFiles = iterator_to_array($found, preserve_keys: false);
 
         usort($markdownFiles, fn(SplFileInfo $left, SplFileInfo $right): int => strcmp(
@@ -158,7 +159,7 @@ final class DocumentScanner {
             $rules[ManualManifest::ruleKey($folder . '/index.md')] = false;
 
             if ($isOwn) {
-                $fail(new UnreadableDocumentException(sprintf('The folder "%s" is not readable.', $folder)), $folder, $this->defaultRoutePath($folder . '/index.md'));
+                $fail(new UnreadableDocumentException(sprintf('The folder "%s" is not readable.', $folder)), $folder, $this->pathResolver->routePathOf($folder . '/index.md'));
             }
         }
 
@@ -167,9 +168,14 @@ final class DocumentScanner {
 
             try {
                 $document = $this->readDocument($file, $relativePath);
+
+                if ($this->isLeftOut($document)) {
+                    continue;
+                }
+
                 $this->guardDocument($document, $byRoute, $byKey);
             } catch (ManualException $exception) {
-                $fail($exception, $relativePath, $this->defaultRoutePath($relativePath));
+                $fail($exception, $relativePath, $this->pathResolver->routePathOf($relativePath));
 
                 continue;
             }
@@ -278,7 +284,7 @@ final class DocumentScanner {
             try {
                 $address = $this->readDocument($file, $relativePath)->routePath;
             } catch (ManualException) {
-                $address = $this->defaultRoutePath($relativePath);
+                $address = $this->pathResolver->routePathOf($relativePath);
             }
 
             $pages[mb_strtolower($address)][ManualManifest::ruleKey($relativePath)] = $relativePath;
@@ -329,6 +335,10 @@ final class DocumentScanner {
                 continue; // Reported in its own language.
             }
 
+            if ($this->isLeftOut($document)) {
+                continue;
+            }
+
             // An invalid translation shows its error, not the page of another language.
             if ($own->errorForRoute($document->routePath) !== null) {
                 continue;
@@ -350,6 +360,13 @@ final class DocumentScanner {
     }
 
     /**
+     * A draft is for who writes the manual. Its "middleware" still counts, because it may be the one of a section.
+     */
+    private function isLeftOut(DocumentDescriptor $document): bool {
+        return $document->draft && ! (bool) $this->config->get('app.debug', false);
+    }
+
+    /**
      * A symbolic link, of the file or of a folder, could show any file of the server. And running out of memory here
      * would take the whole manual down.
      */
@@ -367,11 +384,19 @@ final class DocumentScanner {
         // Checked before reading it, and again after: some encodings take less space than UTF-8.
         $contents = $file->getSize() > self::MAX_BYTES ? null : $this->toUtf8($this->files->get($file->getPathname()));
 
-        if ($contents === null || strlen($contents) > self::MAX_BYTES || strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents)) > self::MAX_MARKS) {
-            throw new UnreadableDocumentException(sprintf('The document "%s" is too long. Split it into smaller pages.', $relativePath));
+        if ($contents === null || strlen($contents) > self::MAX_BYTES || $this->marks($contents) > self::MAX_MARKS) {
+            throw $this->tooLong($relativePath);
         }
 
         return $contents;
+    }
+
+    private function marks(string $contents): int {
+        return strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents));
+    }
+
+    private function tooLong(string $relativePath): UnreadableDocumentException {
+        return new UnreadableDocumentException(sprintf('The document "%s" is too long. Split it into smaller pages.', $relativePath));
     }
 
     private function readDocument(SplFileInfo $file, string $relativePath): DocumentDescriptor {
@@ -384,6 +409,18 @@ final class DocumentScanner {
         $attributes = $parsed->attributes;
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
         $description = trim($attributes['description'] ?? '');
+        $size = strlen($contents);
+        [$markdown, $includes] = $this->includeResolver->resolve($parsed->body, $relativePath, function (string $path) use ($file, $relativePath, &$size): string {
+            $text = $this->includedText($file, $path, $relativePath);
+            $size += strlen($text);
+
+            // Each file is small enough on its own, but the same one can be included many times.
+            return $size > self::MAX_BYTES ? throw $this->tooLong($relativePath) : $text;
+        });
+
+        if ($includes !== [] && $this->marks($markdown) > self::MAX_MARKS) {
+            throw $this->tooLong($relativePath);
+        }
 
         return new DocumentDescriptor(
             absolutePath: $file->getPathname(),
@@ -399,11 +436,56 @@ final class DocumentScanner {
             order: $attributes['order'] ?? NumberedName::position($isIndex ? (string) end($directorySegments) : $basename),
             frontMatter: $attributes,
             headings: [],
-            markdown: $parsed->body,
+            markdown: $markdown,
             plainText: '',
             fileMtime: (int) $file->getMTime(),
             contentLine: 1 + substr_count(substr($contents, 0, strlen($contents) - strlen($parsed->body)), "\n"),
+            draft: $attributes['draft'] ?? false,
+            redirectFrom: $attributes['redirect_from'] ?? [],
+            includes: $includes,
         );
+    }
+
+    /**
+     * The folder of the language of the page comes before the one that all of them share.
+     */
+    private function includedText(SplFileInfo $page, string $path, string $pagePath): string {
+        $language = substr($page->getPathname(), 0, -strlen($page->getRelativePathname()) - 1);
+        $name = IncludeResolver::FOLDER . '/' . $path;
+
+        foreach ([$language, $this->pathResolver->rootPath()] as $folder) {
+            if (! is_file($folder . '/' . $name)) {
+                continue;
+            }
+
+            $parsed = $this->frontMatterParser->parse($this->contents(new SplFileInfo($folder . '/' . $name, dirname($name), $name), $name), $name);
+
+            if (isset($parsed->attributes['middleware'])) {
+                throw new InvalidIncludeException(sprintf('"%s" cannot have a "middleware". Restrict the pages that include it.', $name));
+            }
+
+            return str_replace(["\r\n", "\r"], "\n", $parsed->body);
+        }
+
+        throw new InvalidIncludeException(sprintf('The file "%s", included in "%s", does not exist.', $name, $pagePath));
+    }
+
+    /**
+     * @return list<SplFileInfo>
+     */
+    private function includedFiles(): array {
+        $languages = array_map($this->pathResolver->languagePath(...), ManualLanguages::byPreference());
+        $files = [];
+
+        foreach (array_unique([$this->pathResolver->rootPath(), ...$languages]) as $root) {
+            $folder = $root . '/' . IncludeResolver::FOLDER;
+
+            if (is_dir($folder) && is_readable($folder)) {
+                array_push($files, ...iterator_to_array(Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->in($folder)->sortByName(), preserve_keys: false));
+            }
+        }
+
+        return $files;
     }
 
     /**
@@ -573,7 +655,7 @@ final class DocumentScanner {
             return $url;
         }
 
-        $defaultRoute = $this->defaultRoutePath($relativePath);
+        $defaultRoute = $this->pathResolver->routePathOf($relativePath);
 
         if (! array_key_exists('slug', $attributes)) {
             return $defaultRoute;
@@ -597,18 +679,6 @@ final class DocumentScanner {
         return $parent . $slug;
     }
 
-    private function defaultRoutePath(string $relativePath): string {
-        [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
-
-        $path = implode('/', array_map(
-            NumberedName::without(...),
-            $isIndex ? $directorySegments : [...$directorySegments, $basename],
-        ));
-
-        // macOS may write an accent in two characters, which nobody types.
-        return Normalizer::normalize($path) ?: $path;
-    }
-
     /**
      * @param  list<SplFileInfo>  $markdownFiles
      * @param  list<list<SplFileInfo>>  $otherFiles  Files of each of the other languages.
@@ -619,6 +689,7 @@ final class DocumentScanner {
             (string) (int) $this->config->get('manual.search.enabled', true),
             trim((string) $this->config->get('manual.search.endpoint', '_manual/search.json'), '/'),
             $this->markdownHelperResolver->cacheFingerprint(),
+            (string) (int) (bool) $this->config->get('app.debug', false),
             ManualText::get('home_title'), // Not the locale, which a visitor may be able to choose.
             $this->markdownSettings(),
             (string) json_encode([$this->config->get('manual.images'), $this->pathResolver->imagesFolder()], JSON_PARTIAL_OUTPUT_ON_ERROR),
@@ -632,6 +703,8 @@ final class DocumentScanner {
             $parts[] = array_map(fn(SplFileInfo $file): array => [$this->relativePath($file), $this->fileVersion($file)], $files);
         }
 
+        $parts[] = array_map(fn(SplFileInfo $file): array => [$file->getPathname(), $this->fileVersion($file)], $this->includedFiles());
+
         return sha1(serialize($parts));
     }
 
@@ -639,13 +712,8 @@ final class DocumentScanner {
      * The pages prepared by "manual:build" are found later only when no file has just been saved. See fileVersion().
      */
     public function waitForSavedFiles(): void {
-        $latest = 0;
-
-        foreach (ManualLanguages::byPreference() as $language) {
-            foreach ($this->markdownFiles($this->pathResolver->languagePath($language)) as $file) {
-                $latest = max($latest, (int) $file->getMTime());
-            }
-        }
+        $files = array_map(fn(?string $language): array => $this->markdownFiles($this->pathResolver->languagePath($language)), ManualLanguages::byPreference());
+        $latest = max([0, ...array_map(fn(SplFileInfo $file): int => (int) $file->getMTime(), array_merge($this->includedFiles(), ...$files))]);
 
         $wait = $latest + 2 - time();
 

@@ -443,11 +443,26 @@
         startLine();
         source.forEach(visit);
         if (lines.length > 1 && !lines[lines.length - 1].textContent) { lines.pop(); }
+        markedLines(code.closest('.manual-code'), lines.length).forEach(function (number) { lines[number - 1].setAttribute('data-marked', ''); });
 
         lines.forEach(function (line) { line.style.setProperty('--indent', line.textContent.match(/^ */)[0].length + 2 + 'ch'); });
         code.replaceChildren.apply(code, lines);
         code.setAttribute('data-lines', '');
     }
+
+    /* "2,4-6" in the options of the code. */
+    function markedLines(block, count) {
+        var numbers = [];
+
+        ((block && block.getAttribute('data-mark')) || '').split(',').forEach(function (part) {
+            var range = part.match(/^\s*(\d+)(?:-(\d+))?\s*$/);
+            for (var i = range ? Math.max(1, Number(range[1])) : 1, last = range ? Math.min(count, Number(range[2] || range[1])) : 0; i <= last; i++) { numbers.push(i); }
+        });
+
+        return numbers;
+    }
+
+    all('.manual-code[data-mark] code').forEach(splitLines);
 
     all('.manual-code').forEach(function (block) {
         var head = block.querySelector('.manual-code-head');
@@ -474,13 +489,17 @@
 
     /* The last choice applies to every group with the same name, on this page and on the others. */
     all('.manual-tabs').forEach(function (group, number) {
-        var panels = all(':scope > .manual-code', group);
+        var panels = all(':scope > [data-tab]', group);
+        var isCode = panels.length > 0 && panels[0].classList.contains('manual-code');
+        if (!panels.length) { return; }
+
         var names  = panels.map(function (panel) { return panel.getAttribute('data-tab'); });
-        var list   = create('div', { 'class': 'manual-tabs-list', role: 'tablist', 'aria-label': text('codeTabs') });
+        var list   = create('div', { 'class': 'manual-tabs-list', role: 'tablist', 'aria-label': text(isCode ? 'codeTabs' : 'tabs') });
 
         var tabs = panels.map(function (panel, i) {
             panel.id = 'manual-tab-panel-' + number + '-' + i;
             panel.setAttribute('role', 'tabpanel');
+            if (!isCode) { panel.tabIndex = 0; }
             panel.setAttribute('aria-labelledby', 'manual-tab-' + number + '-' + i);
 
             return list.appendChild(create('button', { type: 'button', role: 'tab', id: 'manual-tab-' + number + '-' + i, 'aria-controls': panel.id }, names[i]));
@@ -488,6 +507,7 @@
 
         var entry = {
             names: names,
+            panels: panels,
             show: function (position) {
                 tabs.forEach(function (tab, i) {
                     tab.setAttribute('aria-selected', String(i === position));
@@ -530,6 +550,35 @@
         var saved = store.list('tabs').filter(function (name) { return names.indexOf(name) !== -1; })[0];
         entry.show(saved === undefined ? 0 : names.indexOf(saved));
     });
+
+    /* What an address points to may be inside a closed block or in another tab. */
+    function reveal() {
+        var target = null;
+        var changed = false;
+
+        try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* Not an address of ours. */ }
+
+        for (var element = target; element && element !== article; element = element.parentElement) {
+            if (element.matches('details:not([open])')) { element.open = changed = true; }
+            if (!element.hidden) { continue; }
+            tabGroups.forEach(function (group) {
+                var position = group.panels.indexOf(element);
+                if (position !== -1) { group.show(position); changed = true; }
+            });
+        }
+
+        if (changed) { fitBlocks(true); target.scrollIntoView(); }
+    }
+
+    if (article) {
+        window.addEventListener('hashchange', reveal);
+        /* The same address again does not change it. */
+        document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) { setTimeout(reveal); } });
+        article.addEventListener('toggle', function () { fitBlocks(true); }, true);
+        window.addEventListener('beforeprint', function () { all('.manual-details:not([open])').forEach(function (block) { block.open = true; block.setAttribute('data-printed', ''); }); });
+        window.addEventListener('afterprint', function () { all('[data-printed]').forEach(function (block) { block.open = false; block.removeAttribute('data-printed'); }); });
+        if (location.hash) { setTimeout(reveal); }
+    }
 
     /* Decides, for each block wider than the text, between scrolling, wrapping and using the space beside. */
     function fitBlocks(slide) {
@@ -667,10 +716,12 @@
             pending = false;
             var limit = narrow.matches ? 170 : 130;
             var end = root.scrollHeight - window.innerHeight;
-            var current = headings[0];
+            var shownHeadings = headings.filter(function (heading) { return !heading.closest('details:not([open]), [hidden]'); });
+            if (!shownHeadings.length) { return; }
+            var current = shownHeadings[0];
 
-            headings.forEach(function (heading) { if (heading.getBoundingClientRect().top < limit) { current = heading; } });
-            if (end > 0 && window.scrollY >= end - 2) { current = headings[headings.length - 1]; }
+            shownHeadings.forEach(function (heading) { if (heading.getBoundingClientRect().top < limit) { current = heading; } });
+            if (end > 0 && window.scrollY >= end - 2) { current = shownHeadings[shownHeadings.length - 1]; }
 
             if (progress) { progress.style.setProperty('--progress', Math.min(100, end > 0 ? window.scrollY / end * 100 : 0) + '%'); }
             if (label) { label.textContent = window.scrollY < 120 ? label.getAttribute('data-text') : titleOf(current); }
@@ -1167,3 +1218,24 @@
         measure();
     }());
 }());
+    /* ── While writing ───────────────────────────────────────────────────────── */
+    /* With APP_DEBUG on, coming back from the editor shows what was saved. */
+    (function followFile() {
+        var version = document.body.getAttribute('data-debug');
+        var asking = false;
+
+        function check() {
+            if (asking || document.visibilityState !== 'visible') { return; }
+            asking = true;
+
+            fetch(location.href, { cache: 'no-store', headers: { Accept: 'text/html' } }).then(function (response) { return response.text(); }).then(function (html) {
+                var latest = new DOMParser().parseFromString(html, 'text/html').body.getAttribute('data-debug');
+                if (latest && latest !== version) { location.reload(); }
+            }).catch(function () { /* The server is stopped. */ }).then(function () { asking = false; });
+        }
+
+        if (!version) { return; }
+        window.addEventListener('focus', check);
+        document.addEventListener('visibilitychange', check);
+    })();
+

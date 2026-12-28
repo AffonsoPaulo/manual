@@ -172,7 +172,7 @@ final class MarkdownRenderer {
                 $wrapper->setAttribute('data-language', $written);
             }
 
-            foreach (['data-tab', 'data-overflow'] as $option) {
+            foreach (['data-tab', 'data-overflow', 'data-mark'] as $option) {
                 if ($code->hasAttribute($option)) {
                     $wrapper->setAttribute($option, $code->getAttribute($option));
                     $code->removeAttribute($option);
@@ -545,6 +545,8 @@ final class MarkdownRenderer {
                 $node->setAttribute(BlockRenderer::PAGE_ATTRIBUTE, $target->relativePath);
                 $this->nameAfterPage($dom, $node, isset($manifest->denied[$target->relativePath]) ? ManualText::get('restricted_page') : $target->title);
             } elseif (str_ends_with(strtolower($path), '.md')) {
+                // To the screen of a missing page, which helps the author to create it.
+                $node->setAttribute('href', $urlGenerator($this->paths->routePathOf($this->resolveRelativePath($document, $path))) . $suffix);
                 $node->setAttribute('data-broken-link', '');
             }
         }
@@ -590,9 +592,10 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Links to Markdown files or sections that do not exist, as written by the author.
+     * Links to Markdown files or sections that do not exist, and to drafts, as written by the author. The target is the
+     * page that does not have the section.
      *
-     * @return list<string>
+     * @return list<array{written: string, target: DocumentDescriptor|null}>
      */
     public function brokenLinks(DocumentDescriptor $document, ManualManifest $manifest): array {
         $broken = [];
@@ -603,9 +606,10 @@ final class MarkdownRenderer {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
             if ($target === null && str_ends_with(strtolower($path), '.md')) {
-                $broken[] = $path;
-            } elseif ($target !== null && ! $this->hasSection($target, $this->toExistingSection($target, $suffix))) {
-                $broken[] = $path . rawurldecode($suffix);
+                $broken[$path] = ['written' => $path, 'target' => null];
+            } elseif ($target !== null && (($target->draft && ! $document->draft) || ! $this->hasSection($target, $this->toExistingSection($target, $suffix)))) {
+                $written = $path . rawurldecode($suffix);
+                $broken[$written] = ['written' => $written, 'target' => $target];
             }
         }
 
@@ -613,11 +617,12 @@ final class MarkdownRenderer {
             $reference = $link->getAttribute('href');
 
             if (str_starts_with($reference, '#') && ! $this->hasSection($document, $this->toExistingSection($document, $reference))) {
-                $broken[] = rawurldecode($reference);
+                $written = rawurldecode($reference);
+                $broken[$written] = ['written' => $written, 'target' => $document];
             }
         }
 
-        return array_values(array_unique($broken));
+        return array_values($broken);
     }
 
     /**

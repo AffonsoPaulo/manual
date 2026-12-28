@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Services;
 
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Normalizer;
 use ServeraCloud\Manual\Data\ResolvedDocumentPath;
 use ServeraCloud\Manual\Exceptions\InvalidDocumentPathException;
 use ServeraCloud\Manual\Support\ManualLanguages;
+use ServeraCloud\Manual\Support\NumberedName;
 
 final class ManualPathResolver {
     public function __construct(
@@ -239,6 +241,21 @@ final class ManualPathResolver {
         $isIndex = strtolower($basename) === 'index';
 
         return [$parts, $basename, $isIndex];
+    }
+
+    /**
+     * The address of a file, without what its settings may change.
+     */
+    public function routePathOf(string $relativePath): string {
+        [$directorySegments, $basename, $isIndex] = $this->sourcePathParts($relativePath);
+
+        $path = implode('/', array_map(
+            NumberedName::without(...),
+            $isIndex ? $directorySegments : [...$directorySegments, $basename],
+        ));
+
+        // macOS may write an accent in two characters, which nobody types.
+        return Normalizer::normalize($path) ?: $path;
     }
 
     private function isAbsolutePath(string $path): bool {

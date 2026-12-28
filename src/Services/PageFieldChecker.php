@@ -8,8 +8,10 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Router;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
+use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\SectionColor;
+use ServeraCloud\Manual\Support\Suggestion;
 
 /**
  * Fields that never break a page, but do nothing with the value they have.
@@ -21,7 +23,7 @@ final class PageFieldChecker {
     /**
      * @return list<string>
      */
-    public function warnings(DocumentDescriptor $document): array {
+    public function warnings(DocumentDescriptor $document, ManualManifest $manifest): array {
         $fields = $document->frontMatter;
         $warnings = [];
 
@@ -52,8 +54,19 @@ final class PageFieldChecker {
         }
 
         foreach (array_keys($fields) as $name) {
-            if ($name !== 'middleware' && levenshtein(strtolower((string) $name), 'middleware') <= 2) {
-                $warnings[] = sprintf('"%s" does nothing. Did you mean "middleware"?', $name);
+            // A custom view may use other names. One almost equal to a known one is a mistake.
+            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = Suggestion::closest((string) $name, FrontMatterParser::FIELDS)) !== null) {
+                $warnings[] = sprintf('"%s" does nothing', $name) . Suggestion::sentence($closest);
+            }
+        }
+
+        foreach ($document->redirectFrom as $address) {
+            $owner = $manifest->documentForRoute($address) ?? $manifest->documentMovedFrom($address);
+
+            if ($owner !== null && $owner->relativePath !== $document->relativePath) {
+                $warnings[] = sprintf('"redirect_from: %s" does nothing, because that address leads to "%s".', $address, $owner->relativePath);
+            } elseif ($owner?->routePath === $address) {
+                $warnings[] = sprintf('"redirect_from: %s" is the current address of the page. Write the one it had before.', $address);
             }
         }
 

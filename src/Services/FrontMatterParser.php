@@ -9,6 +9,7 @@ use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Node\NodeIterator;
 use League\CommonMark\Parser\MarkdownParser;
+use Normalizer;
 use ServeraCloud\Manual\Data\ParsedFrontMatter;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -18,6 +19,9 @@ final class FrontMatterParser {
     private const array TEXT_FIELDS = ['title', 'slug', 'url', 'description', 'key', 'icon', 'image', 'layout'];
 
     private const array DATE_FIELDS = ['published', 'updated'];
+
+    /** A custom view may read others, so an unknown one is not an error. */
+    public const array FIELDS = [...self::TEXT_FIELDS, ...self::DATE_FIELDS, 'color', 'draft', 'hidden', 'middleware', 'order', 'page_actions', 'redirect_from'];
 
     public const array PAGE_ACTIONS = ['markdown', 'link', 'edit'];
 
@@ -258,11 +262,29 @@ final class FrontMatterParser {
             ));
         }
 
-        if (array_key_exists('hidden', $attributes) && ! is_bool($attributes['hidden'])) {
-            throw new InvalidFrontMatterException(sprintf(
-                'The "hidden" front matter for "%s" must be a boolean.',
-                $documentPath,
-            ));
+        foreach (['hidden', 'draft'] as $key) {
+            if (array_key_exists($key, $attributes) && ! is_bool($attributes[$key])) {
+                throw new InvalidFrontMatterException(sprintf(
+                    'The "%s" front matter for "%s" must be a boolean.',
+                    $key,
+                    $documentPath,
+                ));
+            }
+        }
+
+        if (array_key_exists('redirect_from', $attributes)) {
+            $addresses = is_array($attributes['redirect_from']) ? array_values($attributes['redirect_from']) : [$attributes['redirect_from']];
+            // An address may be a number, such as "2024".
+            $addresses = array_map(fn(mixed $address): string => is_scalar($address) ? ManualPathResolver::normalizeRoutePath((string) $address) : '', $addresses);
+
+            if (in_array('', $addresses, strict: true)) {
+                throw new InvalidFrontMatterException(sprintf(
+                    'The "redirect_from" front matter for "%s" must be an old address of the page or a list of them, such as [guides/old-name].',
+                    $documentPath,
+                ));
+            }
+
+            $attributes['redirect_from'] = array_map(fn(string $address): string => Normalizer::normalize($address) ?: $address, $addresses);
         }
 
         if (array_key_exists('order', $attributes)) {

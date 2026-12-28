@@ -88,7 +88,7 @@ You can also sort pages by file name, which is usually more convenient. Both opt
 
 ## Hide a page
 
-Use `hidden` for drafts, or for pages that should only be reached through a direct link:
+Use `hidden` for pages that should only be reached through a direct link:
 
 ```yaml
 hidden: true
@@ -99,6 +99,18 @@ The page disappears from the menu, cards, search and the *Previous* and *Next* b
 [!CAUTION]
 Hiding a page doesn't protect it. Anyone with the URL can still open it. To restrict your content, choose [who can read it](#who-can-read-it).
 [/CAUTION]
+
+## Drafts
+
+While you're still working on a page, set `draft`:
+
+```yaml
+draft: true
+```
+
+While `APP_DEBUG` is on, it works like any other page, with a notice at the top. In production, it's as if the file weren't there: its URL says *Page not found*. That lets you commit a page before it's finished. To publish it, delete the line.
+
+In multilingual manuals, a draft translation gives way to the page in the other language until it's ready.
 
 ## Who can read it
 
@@ -119,7 +131,7 @@ slug: new             # changes only the last part: /manual/invoices/new
 url: help/invoices    # changes the whole path: /manual/help/invoices
 ```
 
-Use one or the other, never both. [Page URLs](../organize/addresses.md) explains when each one is useful.
+Use one or the other, never both. If the page used to have a different URL, put it in [`redirect_from`](../organize/addresses.md#change-a-url-without-losing-old-links), and anyone who follows the old one ends up in the right place. [Page URLs](../organize/addresses.md) explains when each one is useful.
 
 ## Permanent key
 
@@ -164,12 +176,14 @@ description: "Taxes: how they're calculated"
 Also check that:
 
 - `order` is a whole number;
-- `hidden` is `true` or `false`;
+- `hidden` and `draft` are `true` or `false`;
 - dates have a year, month and day;
 - `middleware` is in lowercase and has a value;
 - `slug`, `url` and `key` aren't empty;
 - `slug` doesn't contain a `/`. To change the whole path, use `url`;
 - the file is under 1 MB and isn't a symbolic link to somewhere outside the manual's folder.
+
+A misspelled name, such as `titel` instead of `title`, doesn't take the page down, but the field does nothing. When that happens, a warning at the top of the page tells you the right name.
 
 ## All fields
 
@@ -180,8 +194,10 @@ Also check that:
 | `published`, `updated` | A date, such as `2026-12-03` | [Dates](#dates) |
 | `order` | Whole number | [Position in the menu](#position-in-the-menu) |
 | `hidden` | `true` or `false` | [Hide the page](#hide-a-page) |
+| `draft` | `true` or `false` | [Drafts](#drafts) |
 | `middleware` | Name or list of middleware | [Who can read it](#who-can-read-it) |
 | `slug`, `url` | Text | [URL](#url) |
+| `redirect_from` | An old URL or a list of them | [Change a URL without losing old links](../organize/addresses.md#change-a-url-without-losing-old-links) |
 | `key` | Text | [Permanent key](#permanent-key) |
 | `icon` | Icon name | Icon for the [card](#card-icon-or-image) or the [section](../organize/sections.md#section-icon-and-color) |
 | `image` | A file in the `_images` folder | Image for the [card](#card-icon-or-image) |

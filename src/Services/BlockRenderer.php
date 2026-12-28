@@ -10,11 +10,13 @@ use DOMElement;
 use DOMNode;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Support\HtmlString;
+use Illuminate\View\View;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Markdown\ManualBlock;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\RawHtml;
+use ServeraCloud\Manual\Support\Video;
 
 /**
  * Turns the blocks of a page into the views of "manual::blocks". A new view there is a new block.
@@ -48,6 +50,17 @@ final class BlockRenderer {
         }
 
         return null;
+    }
+
+    /**
+     * Whether the application has its own view for the block, which decides its own options.
+     */
+    public function isCustom(string $name): bool {
+        $name = $this->view($name);
+        $view = $name === null ? null : $this->views->make($name);
+        $path = $view instanceof View ? $view->getPath() : null;
+
+        return $path !== null && ! str_starts_with((string) realpath($path), dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'resources');
     }
 
     /**
@@ -86,7 +99,8 @@ final class BlockRenderer {
         $data = match (true) {
             $name === 'hero' => $this->hero($element, $document, $manifest, $url, $imageUrl),
             $name === 'cards' => ['cards' => $this->cards($element, $options, $document, $manifest, $url, $imageUrl)],
-            in_array($name, ManualBlock::CALLOUTS, strict: true) => ['title' => ManualText::get('callout_' . $name)],
+            in_array($name, ManualBlock::CALLOUTS, strict: true) => ['title' => $options['title'] ?? ManualText::get('callout_' . $name)],
+            $name === 'video' => ['video' => Video::from($options['url'] ?? '')],
             default => [],
         };
 

@@ -58,7 +58,7 @@ final class UnusualFilesTest extends TestCase {
 
         $this->get('/manual/erros/500')->assertOk()->assertSee('Falha interna');
         $this->get('/manual/erros/404')->assertForbidden();
-        $this->assertSame(['index.md' => ['erros/401.md']], app(ManualRepository::class)->build()['broken_links']);
+        $this->assertSame(['index.md' => ['erros/401.md']], $this->buildWarnings('broken link'));
     }
 
     public function test_an_empty_source_path_is_the_default_folder(): void {
@@ -98,7 +98,7 @@ final class UnusualFilesTest extends TestCase {
         $this->writeDoc('de/so.md', "# Nur\n\n## Preise");
 
         $this->get('/manual/so')->assertOk()->assertSee('Prix');
-        $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
+        $this->assertSame([], $this->buildWarnings('broken link'));
     }
 
     public function test_addresses_of_files_are_reserved(): void {

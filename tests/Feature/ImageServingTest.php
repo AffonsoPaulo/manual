@@ -104,7 +104,7 @@ final class ImageServingTest extends TestCase {
             ->assertSee('<a href="' . $url . '" data-manual-zoom=""><img', false)
             ->assertSee('<a href="' . $url . '?x=1">v</a>', false)
             ->assertSee('<a href="../painel">site</a>', false);
-        $this->assertSame(['guia/a.md' => ['@image/nada.png']], app(ManualRepository::class)->build()['missing_images']);
+        $this->assertSame(['guia/a.md' => ['@image/nada.png']], $this->buildWarnings('missing image'));
     }
 
     #[DataProvider('folders')]

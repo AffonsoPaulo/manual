@@ -148,7 +148,7 @@ final class ResilienceTest extends TestCase {
         $this->writeDoc('guia.md', '# Guia');
 
         $this->artisan('manual:build')
-            ->expectsOutputToContain('Broken link in "index.md": não-existe.md')
+            ->expectsOutputToContain('index.md: broken link: não-existe.md')
             ->assertSuccessful();
     }
 
@@ -293,9 +293,9 @@ final class ResilienceTest extends TestCase {
         $this->files->copy($this->docsPath . '/_images/ok.png', $this->docsPath . '/solta.png');
         $this->writeDoc('guia/a.md', '![1](@image/ok.png) ![2](../_images/ok.png) ![3](https://example.com/x.png) ![4](/x.png) ![5](@image/nada.png) ![6](../solta.png)');
 
-        $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], app(ManualRepository::class)->build()['missing_images']);
+        $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], $this->buildWarnings('missing image'));
         $this->artisan('manual:build')
-            ->expectsOutputToContain('Missing image in "guia/a.md": @image/nada.png')
+            ->expectsOutputToContain('guia/a.md: missing image: @image/nada.png')
             ->expectsOutputToContain('Only images inside')
             ->assertSuccessful();
     }
@@ -304,7 +304,7 @@ final class ResilienceTest extends TestCase {
         $this->writeImage('telas/ação.png');
         $this->writeDoc('a.md', '![1](@image/telas/ação.png) ![2](@image/telas/' . Normalizer::normalize('ação', Normalizer::FORM_D) . '.png) ![3](@image/telas/ação.PNG) ![4](@image/Telas/ação.png)');
 
-        $this->assertSame(['a.md' => ['@image/telas/ação.PNG', '@image/Telas/ação.png']], app(ManualRepository::class)->build()['missing_images']);
+        $this->assertSame(['a.md' => ['@image/telas/ação.PNG', '@image/Telas/ação.png']], $this->buildWarnings('missing image'));
     }
 
     public function test_browsers_only_download_again_what_changed(): void {

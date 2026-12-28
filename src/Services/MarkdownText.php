@@ -12,6 +12,7 @@ use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerInterface;
+use ServeraCloud\Manual\Markdown\ManualBlock;
 
 /**
  * Readable text of a node of the syntax tree, in a single line.
@@ -57,6 +58,10 @@ final class MarkdownText {
 
         if ($withMarks && $node instanceof Heading && self::headingOf($node) !== '') {
             $text = self::HEADING_MARK;
+        }
+
+        if ($node instanceof ManualBlock && isset($node->options['title'])) {
+            $text .= $node->options['title'] . ' ';
         }
 
         foreach ($node->children() as $child) {

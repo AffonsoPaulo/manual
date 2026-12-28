@@ -197,7 +197,7 @@ final readonly class ManualManifest {
      * Without position numbers, so links survive a new order. The same accent can also be written
      * in two ways, and macOS often uses the other one in file names.
      */
-    private static function looseName(string $relativePath): string {
+    public static function looseName(string $relativePath): string {
         // Without the extension, which would be the name of "404.md" after its number.
         $extension = preg_match('/\.md$/i', $relativePath, $matches) ? $matches[0] : '';
 
@@ -205,6 +205,19 @@ final readonly class ManualManifest {
             NumberedName::without(...),
             explode('/', substr($relativePath, 0, strlen($relativePath) - strlen($extension))),
         ))) . $extension;
+    }
+
+    /**
+     * The page that had this address before.
+     */
+    public function documentMovedFrom(string $routePath): ?DocumentDescriptor {
+        foreach ($this->documents as $document) {
+            if (in_array($routePath, $document->redirectFrom, strict: true)) {
+                return $document;
+            }
+        }
+
+        return null;
     }
 
     public function errorForRoute(string $routePath): ?DocumentError {

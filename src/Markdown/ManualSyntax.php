@@ -78,12 +78,12 @@ final class ManualSyntax implements ExtensionInterface {
     }
 
     /**
-     * The words after the language: ```bash wrap tab="Linux"
+     * The words after the language: ```bash wrap tab="Linux" mark="2,4-6"
      */
     private function readCodeOptions(FencedCode $code): void {
         $info = (string) $code->getInfo();
         // Without a language, the options are the first thing in the line.
-        $options = preg_match('/^(?:tab=|wrap(?:\s|$))/', $info) ? $info : (string) strstr($info, ' ');
+        $options = preg_match('/^(?:tab=|mark=|wrap(?:\s|$))/', $info) ? $info : (string) strstr($info, ' ');
 
         if ($options === $info && $info !== '') {
             $code->setInfo('');
@@ -91,6 +91,11 @@ final class ManualSyntax implements ExtensionInterface {
 
         if (preg_match('/(?:^|\s)tab=(?:"([^"]+)"|([^\s"]+))/', $options, $matches)) {
             $code->data->set('attributes/data-tab', $matches[2] ?? $matches[1]);
+            $options = str_replace($matches[0], '', $options);
+        }
+
+        if (preg_match('/(?:^|\s)mark=(?:"([^"]*)"|([^\s"]+))/', $options, $matches)) {
+            $code->data->set('attributes/data-mark', $matches[2] ?? $matches[1]);
             $options = str_replace($matches[0], '', $options);
         }
 

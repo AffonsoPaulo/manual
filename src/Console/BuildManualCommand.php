@@ -10,9 +10,12 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
 
 final class BuildManualCommand extends Command {
-    protected $signature = 'manual:build';
+    protected $signature = 'manual:build
+        {--strict : Fail when there is any warning, such as a broken link}';
 
     protected $description = 'Validate every document and warm the cache of the manual.';
+
+    private bool $hasWarnings = false;
 
     public function handle(ManualRepository $manual, ManualPathResolver $paths): int {
         $languages = ManualLanguages::all();
@@ -46,7 +49,19 @@ final class BuildManualCommand extends Command {
             }
         }
 
+        if ($status === self::SUCCESS && $this->hasWarnings && $this->option('strict')) {
+            $this->error('With --strict, the warnings above are errors.');
+
+            return self::FAILURE;
+        }
+
         return $status;
+    }
+
+    public function warn($string, $verbosity = null): void {
+        $this->hasWarnings = true;
+
+        parent::warn($string, $verbosity);
     }
 
     /**
@@ -75,14 +90,6 @@ final class BuildManualCommand extends Command {
             $this->warn(sprintf('No documents found in "%s". Check manual.source_path.', $sourcePath));
         }
 
-        foreach (['Broken link' => 'broken_links', 'Missing image' => 'missing_images'] as $label => $problem) {
-            foreach ($result[$problem] as $document => $references) {
-                foreach ($references as $reference) {
-                    $this->warn(sprintf('%s in "%s": %s', $label, $document, $reference));
-                }
-            }
-        }
-
         foreach ($result['warnings'] as $document => $messages) {
             foreach ($messages as $message) {
                 $this->warn(sprintf('%s: %s', $document, $message));
@@ -95,11 +102,15 @@ final class BuildManualCommand extends Command {
                 : $this->line(sprintf('Pages with the middleware "%s": %d', $middleware, $pages));
         }
 
+        foreach ($result['drafts'] as $draft) {
+            $this->line(sprintf('Draft, which only appears while APP_DEBUG is on: %s', $draft));
+        }
+
         foreach ($result['orphan_images'] as $image) {
             $this->warn(sprintf('"%s" has no light version, so it is never shown.', $image));
         }
 
-        if ($result['missing_images'] !== []) {
+        if (preg_grep('/^missing image:/', array_merge(...array_values($result['warnings']))) !== []) {
             $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
         }
 

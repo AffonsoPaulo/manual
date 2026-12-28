@@ -57,7 +57,7 @@ Estes são os arquivos disponíveis:
 | `partials/toc.blade.php`, `partials/page-actions.blade.php` | O sumário e os botões da página |
 | `partials/pagination.blade.php` | Os botões *Anterior* e *Próxima* |
 | `partials/children.blade.php` | Os cartões das páginas de uma seção |
-| `partials/problems.blade.php` | O aviso com as páginas que têm erro, exibido com `APP_DEBUG` ativo |
+| `partials/problems.blade.php` | Os avisos no topo da página, exibidos com `APP_DEBUG` ativo |
 | `partials/footer.blade.php` | Nada. É o espaço do seu rodapé |
 | `blocks/` | Uma view para cada [bloco](../write/blocks.md#criar-um-bloco), como `blocks/hero.blade.php` |
 
@@ -110,7 +110,7 @@ Além delas, estas variáveis estão disponíveis em todas as views:
 | `$navigation` | Os itens do menu |
 | `$searchEndpoint` | A URL do arquivo de [busca](../connect/search.md), ou `null` se a busca estiver desativada |
 | `$assetsEnabled` | Indica se os estilos do pacote estão ativos |
-| `$problems` | As páginas com erro, somente com `APP_DEBUG` ativo |
+| `$problems`, `$warnings` | As páginas com erro e os avisos da página aberta, somente com `APP_DEBUG` ativo |
 
 ## Carregar arquivos pela view
 

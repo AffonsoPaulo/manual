@@ -72,8 +72,6 @@ final class InitDocCommandTest extends TestCase {
         $this->artisan('manual:init', $options)->expectsOutputToContain('/manual')->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/' . $page);
         $result = app(ManualRepository::class)->build();
-        $this->assertSame([], $result['broken_links']);
-        $this->assertSame([], $result['missing_images']);
         $this->assertSame([], $result['warnings']);
         $this->assertSame([], $result['errors']);
         $this->artisan('manual:build')->expectsOutputToContain('Manual build complete')->assertSuccessful();
@@ -98,7 +96,7 @@ final class InitDocCommandTest extends TestCase {
         }
 
         $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_images');
-        $this->assertSame([], app(ManualRepository::class)->build()['missing_images']);
+        $this->assertSame([], $this->buildWarnings('missing image'));
         $this->get('/manual/_images/busca.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/manual/_images/icons/gear.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 

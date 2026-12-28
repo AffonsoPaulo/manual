@@ -8,7 +8,7 @@ icon: book-open
 
 In this tutorial, you'll write the manual for a fictional billing app. By the end, you'll have a home page and a section with two pages, linked to each other and to the app. Feel free to swap in your own app and follow along.
 
-Before you begin, [install the package](installation.md) and open `/manual` in your browser. After each step, save the file and refresh the page to see what changed.
+Before you begin, [install the package](installation.md) and open `/manual` in your browser. After each step, save the file and go back to the browser: while `APP_DEBUG` is on, the page refreshes itself.
 
 ## 1. Write the home page
 
@@ -26,17 +26,17 @@ For the finance team. If this is your first time here, start with [Issue an invo
 
 The block between the `---` lines holds the page's settings. The `description` appears right below the title and in search results.
 
-Refresh the manual. The *Issue an invoice* link is underlined in red because that page doesn't exist yet. Only you will see this: the warning shows up only while `APP_DEBUG` is on.
+Go back to the browser. The *Issue an invoice* link is underlined in red because that page doesn't exist yet. A warning at the top says what's missing. Only you will see this, because it shows up only while `APP_DEBUG` is on.
 
 ## 2. Create the missing page
 
-You can create the file by hand or let the package do it for you:
+Click the red link. The *Page not found* screen shows the command that creates the page:
 
 ```bash
-php artisan manual:make "invoices/Issue an invoice"
+php artisan manual:make invoices/issue-an-invoice
 ```
 
-The command turns the title into a file name and prints the page's URL:
+You can also create the file in your editor, or give the command a title, as in `"invoices/Issue an invoice"`, and let it come up with the file name. It replies with the page's URL:
 
 ```
 Manual document created: /app/docs/manual/invoices/issue-an-invoice.md
@@ -87,7 +87,7 @@ description: What happens to the invoice and the payment.
 You can cancel an invoice up to 24 hours after [issuing it](issue-an-invoice.md).
 ```
 
-Refresh. The red link is gone, and the *Previous* and *Next* buttons at the bottom of each page now include the new one.
+The red link is gone, and the *Previous* and *Next* buttons at the bottom of each page now include the new one.
 
 ## 4. Put the pages in order
 

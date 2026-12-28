@@ -8,7 +8,7 @@
     @include('manual::partials.head')
 </head>
 
-<body @if (config('app.debug')) data-debug @endif>
+<body @if (config('app.debug')) data-debug="{{ $version ?? '' }}" @endif>
     <a href="#manual-content" class="manual-skip-link">{{ ManualText::get('skip') }}</a>
 
     @include('manual::partials.topbar')

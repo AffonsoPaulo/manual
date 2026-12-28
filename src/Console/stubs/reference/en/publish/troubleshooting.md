@@ -27,7 +27,7 @@ Open its URL. What you see tells you why:
 - **An error screen**: see the previous section.
 - **The page opens normally**: it has `hidden: true`.
 - **A login page or a 403 error**: the page or its section has an [access rule](../connect/access.md). If nobody can open it, there's a mistake in the rule, and `manual:build` tells you what it is.
-- **Page not found**: in [multilingual manuals](../organize/languages.md), the file is outside the language folders. Otherwise, check that its name ends in `.md`.
+- **Page not found**: in production, it may be a [draft](../write/page-settings.md#drafts). In [multilingual manuals](../organize/languages.md), the file is outside the language folders. Otherwise, check that its name ends in `.md`.
 
 If the page opens in another language, it hasn't been translated yet.
 
@@ -57,8 +57,8 @@ Set `APP_URL` with `https`. If there's a proxy or load balancer in front of your
 
 If a page shows `[!CARDS]` instead of the cards, check that:
 
-- the tag is on a line of its own, with no spaces before it;
-- the name is spelled correctly. `manual:build` warns you when a block doesn't exist;
+- the tag is on a line of its own, with its options written as `name="value"`;
+- the name is spelled correctly. A warning at the top of the page tells you what wasn't recognized;
 - the [block's view](../write/blocks.md#create-your-own-block) is in the right folder, if it's one of yours.
 
 If the content appears but isn't formatted, you're missing the closing `[/CARDS]`.

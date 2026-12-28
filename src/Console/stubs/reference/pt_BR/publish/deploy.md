@@ -32,7 +32,7 @@ Ele verifica todas as páginas e já as deixa em cache, para que ninguém espere
 Manual build complete: 23 documents scanned, 23 visible, 23 cached pages, 23 search documents.
 ```
 
-Se alguma página tiver erro, o comando falha, o que interrompe o deploy na maioria das ferramentas. Links quebrados, imagens que faltam e blocos sem fechamento geram apenas avisos. Veja [tudo o que é verificado](../options/commands.md#verificar-o-manual).
+Se alguma página tiver erro, o comando falha, o que interrompe o deploy na maioria das ferramentas. Links quebrados, imagens que faltam e blocos sem fechamento geram apenas avisos. Se preferir que eles também interrompam o deploy, use `--strict`. Veja [tudo o que é verificado](../options/commands.md#verificar-o-manual).
 
 ## Detectar erros antes do deploy
 
@@ -41,13 +41,11 @@ Se alguma página tiver erro, o comando falha, o que interrompe o deploy na maio
 ```php
 public function test_the_manual_has_no_errors(): void
 {
-    $this->artisan('manual:build')
-        ->doesntExpectOutputToContain('Broken link')
-        ->assertSuccessful();
+    $this->artisan('manual:build --strict')->assertSuccessful();
 }
 ```
 
-Com `doesntExpectOutputToContain`, o teste falha também quando há um link quebrado.
+Com `--strict`, o teste falha também quando há apenas um aviso, como um link quebrado.
 
 ## Servir os estilos pelo servidor web
 

@@ -8,6 +8,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Sleep;
 use Orchestra\Testbench\TestCase as Orchestra;
 use ServeraCloud\Manual\ManualServiceProvider;
+use ServeraCloud\Manual\Services\ManualRepository;
 
 abstract class TestCase extends Orchestra {
     protected string $docsPath;
@@ -55,6 +56,21 @@ abstract class TestCase extends Orchestra {
             $this->docsPath . '/_images/' . $relativePath,
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
         );
+    }
+
+    /**
+     * What "manual:build" says about each page that starts with this text, without the suggestions.
+     *
+     * @return array<string, list<string>>
+     */
+    protected function buildWarnings(string $kind): array {
+        return array_filter(array_map(
+            fn(array $warnings): array => array_values(array_map(
+                fn(string $warning): string => (string) preg_replace(['/^' . $kind . ': /', '/\. Did you mean ".*"\?$/'], '', $warning),
+                array_filter($warnings, fn(string $warning): bool => str_starts_with($warning, $kind . ': ')),
+            )),
+            app(ManualRepository::class)->build()['warnings'],
+        ));
     }
 
     protected function readDoc(string $relativePath): string {

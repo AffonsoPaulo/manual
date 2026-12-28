@@ -25,6 +25,10 @@ final readonly class RenderedManualPage {
         public array $children = [],
         public ?string $editUrl = null,
         public array $problems = [],
+        /** @var list<string> What will not appear as expected in this page, only while app.debug is on. */
+        public array $warnings = [],
+        /** Changes with the page, only while app.debug is on. */
+        public string $version = '',
         /** @var list<string> Buttons of the page: "markdown", "link" and "edit". */
         public array $actions = [],
         /** Class with the color of the section. */

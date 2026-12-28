@@ -90,7 +90,7 @@ There are five types. To choose one, think about what happens if someone skips i
 `[!CAUTION]`: ignoring this could cause data loss or serious damage.
 [/CAUTION]
 
-The type is always written in English, but the callout's title appears in the language of the manual. You can use lists, code and links inside a callout. GitHub's syntax, `> [!WARNING]`, works too.
+The type is always written in English, but the callout's title appears in the language of the manual. For a title of your own, write `[!WARNING title="No going back"]`. You can use lists, code and links inside a callout. GitHub's syntax, `> [!WARNING]`, works too.
 
 ## Code blocks
 
@@ -117,6 +117,26 @@ php artisan manual:make "invoices/Issue an invoice" --order=1 --description="Fro
 ````
 
 Wrapped lines are indented so they don't look like a new command, and the added line breaks aren't included when someone copies the code. To change this for the whole manual, see [Content wider than the page](../style/layout.md#content-wider-than-the-page).
+
+To draw attention to certain lines, list their numbers in `mark`:
+
+````md
+```php mark="2,4-5"
+$invoice = Invoice::issue($order);
+$invoice->send();
+
+Log::info('Invoice sent.');
+return $invoice;
+```
+````
+
+```php mark="2,4-5"
+$invoice = Invoice::issue($order);
+$invoice->send();
+
+Log::info('Invoice sent.');
+return $invoice;
+```
 
 ## Code tabs
 
@@ -152,7 +172,9 @@ php artisan manual:make "Getting started"
 php artisan manual:build
 ```
 
-Any text between two blocks splits them into separate groups. A single block with `tab` doesn't become a tab: the name simply replaces the language at the top.
+Any text between two blocks splits them into separate groups. A single block with `tab` doesn't become a tab: the name simply replaces the language at the top, which is handy for showing a file name.
+
+To put text and images in tabs, use the [`[!TABS]`](blocks.md#content-tabs) block.
 
 When someone picks a tab, every other group with a tab of the same name switches along with it. Try changing the package manager here:
 

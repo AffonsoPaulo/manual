@@ -27,7 +27,7 @@ Abra a URL dela. O resultado indica a causa:
 - **Tela de erro**: veja o item anterior.
 - **A página abre normalmente**: ela está com `hidden: true`.
 - **Login ou erro 403**: a página ou a seção dela tem uma [regra de acesso](../connect/access.md). Se ninguém consegue abrir, há um erro na regra, e o `manual:build` mostra qual.
-- **Página não encontrada**: em manuais com [vários idiomas](../organize/languages.md), o arquivo está fora das pastas dos idiomas. Se não for isso, confira se o nome termina em `.md`.
+- **Página não encontrada**: em produção, ela pode ser um [rascunho](../write/page-settings.md#rascunho). Em manuais com [vários idiomas](../organize/languages.md), o arquivo está fora das pastas dos idiomas. Se não for isso, confira se o nome termina em `.md`.
 
 Se a página abrir em outro idioma, é porque ainda não foi traduzida.
 
@@ -57,8 +57,8 @@ Defina o `APP_URL` com `https`. Se há um proxy ou balanceador de carga na frent
 
 Se a página mostra `[!CARDS]` em vez dos cartões, confira se:
 
-- a marcação está sozinha na linha, sem espaços antes;
-- o nome está correto. O `manual:build` avisa quando o bloco não existe;
+- a marcação está sozinha na linha, e as opções estão escritas como `nome="valor"`;
+- o nome está correto. Um aviso no topo da página mostra o que não foi reconhecido;
 - a [view do bloco](../write/blocks.md#criar-um-bloco) está na pasta certa, se foi você quem o criou.
 
 Se o conteúdo aparece, mas sem a formatação do bloco, faltou fechá-lo com `[/CARDS]`.

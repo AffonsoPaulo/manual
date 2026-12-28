@@ -8,7 +8,7 @@ icon: book-open
 
 Neste tutorial, você vai escrever o manual de um sistema de cobrança fictício. No final, ele terá uma página inicial e uma seção com duas páginas, ligadas entre si e à aplicação. Se preferir, adapte os exemplos ao seu sistema e siga os mesmos passos.
 
-Antes de começar, [instale o pacote](installation.md) e deixe `/manual` aberto no navegador. A cada passo, salve o arquivo e recarregue a página para ver o resultado.
+Antes de começar, [instale o pacote](installation.md) e deixe `/manual` aberto no navegador. A cada passo, salve o arquivo e volte ao navegador: com `APP_DEBUG` ativo, a página se atualiza sozinha.
 
 ## 1. Escreva a página inicial
 
@@ -26,17 +26,17 @@ Para a equipe do financeiro. Se é a sua primeira vez aqui, comece por [Emitir u
 
 O trecho entre as linhas `---` guarda as configurações da página. A `description` aparece logo abaixo do título e nos resultados da busca.
 
-Recarregue o manual. O link *Emitir uma nota* está sublinhado em vermelho porque a página ainda não existe. Esse alerta é só para você: ele aparece apenas com `APP_DEBUG` ativo.
+Volte ao navegador. O link *Emitir uma nota* está sublinhado em vermelho porque a página ainda não existe. No topo, um aviso diz o que falta. Esses alertas são só para você: eles aparecem apenas com `APP_DEBUG` ativo.
 
 ## 2. Crie a página que falta
 
-Você pode criar o arquivo manualmente ou usar o comando do pacote:
+Clique no link em vermelho. A tela *Página não encontrada* mostra o comando que cria a página:
 
 ```bash
-php artisan manual:make "notas/Emitir uma nota"
+php artisan manual:make notas/emitir-uma-nota
 ```
 
-O comando gera o nome do arquivo a partir do título e mostra a URL da página:
+Você também pode criar o arquivo no editor ou passar o título, como em `"notas/Emitir uma nota"`, e o comando cuida do nome do arquivo. Ele responde com a URL da página:
 
 ```
 Manual document created: /app/docs/manual/notas/emitir-uma-nota.md
@@ -87,7 +87,7 @@ description: O que acontece com a nota e com o pagamento.
 O cancelamento pode ser feito até 24 horas depois da [emissão](emitir-uma-nota.md).
 ```
 
-Recarregue. O link em vermelho sumiu e, no fim de cada página, os botões *Anterior* e *Próxima* já incluem a página nova.
+O link em vermelho sumiu e, no fim de cada página, os botões *Anterior* e *Próxima* já incluem a página nova.
 
 ## 4. Coloque as páginas em ordem
 

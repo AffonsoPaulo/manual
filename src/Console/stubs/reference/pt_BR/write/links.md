@@ -84,14 +84,14 @@ Dentro de blocos de código, como os desta página, `{{ }}` é exibido como foi 
 
 ## Encontrar links quebrados
 
-Com `APP_DEBUG` ativo, links para arquivos que não existem aparecem sublinhados em vermelho. Para verificar o manual inteiro, incluindo os links para partes de uma página, rode:
+Com `APP_DEBUG` ativo, links para arquivos que não existem aparecem sublinhados em vermelho, e um aviso no topo da página mostra quais são. Para verificar o manual inteiro, incluindo os links para partes de uma página, rode:
 
 ```bash
 php artisan manual:build
 ```
 
 ```
-Broken link in "notas/emitir-uma-nota.md": cancelar.md
+notas/emitir-uma-nota.md: broken link: cancelar-nota.md. Did you mean "cancelar-uma-nota.md"?
 ```
 
 Um link quebrado não impede a página de abrir. Já um erro em `route()`, `doc()` ou `doc_public()`, como o nome de uma rota que não existe, é mais sério: a página sai do ar até ser corrigida, e o `manual:build` falha. Veja [Erros na página](page-settings.md#erros-na-página).

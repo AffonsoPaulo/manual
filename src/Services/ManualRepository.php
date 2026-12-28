@@ -29,8 +29,7 @@ final class ManualRepository {
         private readonly ManualCache $cache,
         private readonly SearchIndexer $searchIndexer,
         private readonly PortableUrls $portableUrls,
-        private readonly PageFieldChecker $fieldChecker,
-        private readonly BlockChecker $blockChecker,
+        private readonly PageChecker $checker,
         private readonly PageCards $cards,
         private readonly ImageLocator $images,
         private readonly PageAccess $access,
@@ -53,10 +52,15 @@ final class ManualRepository {
             ));
         }
 
+        $debug = (bool) $this->config->get('app.debug', false);
+        $html = $this->portableUrls->expand($this->portableHtml($portableDocument, $portable));
+        $navigation = $this->navigation($manifest, $document);
+        $warnings = $debug ? $this->checker->warnings($portableDocument, $portable) : [];
+
         return new RenderedManualPage(
             document: $document,
-            html: $this->portableUrls->expand($this->portableHtml($portableDocument, $portable)),
-            navigation: $this->navigation($manifest, $document),
+            html: $html,
+            navigation: $navigation,
             breadcrumbs: $this->breadcrumbs($manifest, $document),
             previous: $this->linkPayload($manifest->previousVisibleDocument($document)),
             next: $this->linkPayload($manifest->nextVisibleDocument($document)),
@@ -65,6 +69,8 @@ final class ManualRepository {
             children: $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [],
             editUrl: $this->editUrl($document),
             problems: $this->problems($manifest),
+            warnings: $warnings,
+            version: $this->version([$html, $navigation, $manifest->errors, $warnings, $document->frontMatter]),
             actions: $this->pageActions($document),
             sectionColor: SectionColor::cssClass($this->cards->color($manifest, $document->directorySegments)),
             sectionColors: $this->sectionColors($manifest),
@@ -93,7 +99,7 @@ final class ManualRepository {
     /**
      * What the screens without a document need.
      *
-     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, sectionColors: string}
+     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, version: string, sectionColors: string}
      */
     public function layout(): array {
         $manifest = $this->scanner->localize($this->portableForReader());
@@ -103,6 +109,7 @@ final class ManualRepository {
             'navigation' => $this->navigation($manifest, null),
             'searchEndpoint' => $manifest->visibleDocuments === [] ? null : $this->searchEndpointUrl(),
             'problems' => $this->problems($manifest),
+            'version' => $this->version([$manifest->visibleDocuments, $manifest->errors]),
             'sectionColors' => $this->sectionColors($manifest),
         ];
     }
@@ -124,6 +131,18 @@ final class ManualRepository {
     }
 
     /**
+     * Where a page that changed its address is now.
+     *
+     * @return array{url: string, middleware: list<string>|false}|null
+     */
+    public function movedPage(string $routePath): ?array {
+        $manifest = $this->scanner->scanPortable();
+        $document = $manifest->documentMovedFrom(Normalizer::normalize($routePath) ?: $routePath);
+
+        return $document === null ? null : ['url' => ManualUrl::document($document->routePath), 'middleware' => $manifest->middlewareOf($document->relativePath)];
+    }
+
+    /**
      * Built on demand: everything it needs is already in the cached manifest.
      *
      * @return array{generated_at: string, documents: list<array<string, mixed>>}
@@ -135,14 +154,14 @@ final class ManualRepository {
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         return $this->cache->together($this->validate(...));
     }
 
     /**
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     private function validate(): array {
         $this->scanner->waitForSavedFiles();
@@ -150,8 +169,6 @@ final class ManualRepository {
         $limited = array_filter([...$manifest->documents, ...$manifest->others->documents ?? []], fn(DocumentDescriptor $document): bool => $manifest->middlewareOf($document->relativePath) !== []);
         // What a visitor who did not sign in sees: menus, links and cards without these pages.
         $public = $manifest->without(array_fill_keys(array_column($limited, 'relativePath'), true));
-        $brokenLinks = [];
-        $missingImages = [];
         $warnings = [];
         $restricted = [];
         $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
@@ -163,12 +180,7 @@ final class ManualRepository {
                 $this->portableHtml($document, $public);
             }
 
-            $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
-            $missingImages[$document->relativePath] = $imagesEnabled ? $this->renderer->missingImages($document) : [];
-            $warnings[$document->relativePath] = [
-                ...$this->fieldChecker->warnings($document),
-                ...$this->blockChecker->warnings($document),
-            ];
+            $warnings[$document->relativePath] = $this->checker->warnings($document, $manifest);
 
             if (($middleware = $manifest->middlewareOf($document->relativePath)) !== []) {
                 $names = $middleware === false ? '' : implode(', ', $middleware);
@@ -183,8 +195,7 @@ final class ManualRepository {
             'visible_documents' => count($manifest->visibleDocuments),
             'cached_pages' => $this->cache->enabled() ? count($manifest->documents) : 0,
             'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
-            'broken_links' => array_filter($brokenLinks),
-            'missing_images' => array_filter($missingImages),
+            'drafts' => array_column(array_filter($manifest->documents, fn(DocumentDescriptor $document): bool => $document->draft), 'relativePath'),
             'warnings' => array_filter($warnings),
             'restricted' => $restricted,
             'orphan_images' => $imagesEnabled ? $this->images->orphanDarkVersions() : [],
@@ -353,6 +364,15 @@ final class ManualRepository {
      */
     private function problems(ManualManifest $manifest): array {
         return (bool) $this->config->get('app.debug', false) ? $manifest->errors : [];
+    }
+
+    /**
+     * Tells a page that is open in the browser that it changed. Only while app.debug is on.
+     *
+     * @param  list<mixed>  $contents
+     */
+    private function version(array $contents): string {
+        return (bool) $this->config->get('app.debug', false) ? hash('xxh128', (string) json_encode($contents, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) : '';
     }
 
     /**

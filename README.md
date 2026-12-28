@@ -9,9 +9,9 @@ Turn a folder of Markdown files into a documentation site inside your Laravel ap
 ![A manual made with the package, with the menu on the left and a card for each section](src/Console/stubs/reference/en/_images/home-page.webp)
 
 - **Folders become the menu.** URLs, navigation and previous and next links all come from your files.
-- **Save and refresh.** Changes show up on the next request. The cache looks after itself.
+- **Save and see.** Come back to the browser and the page is up to date, with a warning about any broken link or misspelled block. The cache looks after itself.
 - **Everything readers expect.** Search, light and dark themes, a table of contents, highlighted code with tabs, zoomable images, mobile and print.
-- **More than text.** Home pages, cards, buttons and callouts, written in a Markdown-like syntax. You can create your own blocks too.
+- **More than text.** Home pages, cards, buttons, callouts, tabs, videos and collapsible answers, written in a Markdown-like syntax. You can create your own blocks too.
 - **Access rules.** Use the middleware you already have on the whole manual, on a section or on a single page.
 - **Multiple languages.** The interface follows your app, and pages can be translated at your own pace.
 - **Made to be customized.** Change colors, fonts, layout and icons in the configuration file, or replace any view.
@@ -109,7 +109,9 @@ Every key is optional. See [all of them](src/Console/stubs/reference/en/options/
 php artisan manual:build
 ```
 
-This checks every page, lists broken links, missing images and untranslated pages, and fills the cache. If a page is invalid, the command fails, so you can stop the deployment.
+This checks every page, lists broken links, missing images and untranslated pages, and fills the cache. If a page is invalid, the command fails, so you can stop the deployment. With `--strict`, it fails on warnings too.
+
+Pages with `draft: true` stay out of production until you're ready, and `redirect_from` keeps old links working when a page moves.
 
 ## Documentation
 

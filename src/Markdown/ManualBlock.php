@@ -12,6 +12,24 @@ use League\CommonMark\Node\Block\AbstractBlock;
 final class ManualBlock extends AbstractBlock {
     public const array CALLOUTS = ['note', 'tip', 'important', 'warning', 'caution'];
 
+    /** Of the blocks that come with the manual. The view of any other block decides its own. */
+    public const array OPTIONS = [
+        'aside' => [],
+        'cards' => ['from', 'only', 'except', 'limit', 'columns', 'icons', 'descriptions'],
+        'caution' => ['title'],
+        'continue' => ['title', 'icons', 'descriptions'],
+        'details' => ['title'],
+        'hero' => ['align'],
+        'important' => ['title'],
+        'include' => ['file'],
+        'note' => ['title'],
+        'tab' => ['title'],
+        'tabs' => [],
+        'tip' => ['title'],
+        'video' => ['url', 'title'],
+        'warning' => ['title'],
+    ];
+
     /** False for the ones that take a single line, and for those someone forgot to close. */
     public bool $closed = false;
 
@@ -27,7 +45,7 @@ final class ManualBlock extends AbstractBlock {
     }
 
     public function needsContent(): bool {
-        return in_array($this->name, ['hero', 'aside', ...self::CALLOUTS], strict: true)
+        return in_array($this->name, ['hero', 'aside', 'details', 'tabs', 'tab', ...self::CALLOUTS], strict: true)
             || ($this->name === 'cards' && ! isset($this->options['from']));
     }
 }

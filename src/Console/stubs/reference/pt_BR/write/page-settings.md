@@ -88,7 +88,7 @@ Também é possível ordenar pelo nome dos arquivos, o que costuma ser mais prá
 
 ## Ocultar uma página
 
-Use `hidden` para rascunhos ou para páginas que só devem ser abertas por um link direto:
+Use `hidden` para páginas que só devem ser abertas por um link direto:
 
 ```yaml
 hidden: true
@@ -99,6 +99,18 @@ A página some do menu, dos cartões, da busca e dos botões *Anterior* e *Próx
 [!CAUTION]
 Ocultar não é proteger: quem tiver a URL consegue abrir a página. Para restringir o conteúdo, defina [quem pode ler](#quem-pode-ler).
 [/CAUTION]
+
+## Rascunho
+
+Enquanto a página não está pronta, use `draft`:
+
+```yaml
+draft: true
+```
+
+Com `APP_DEBUG` ativo, ela funciona como qualquer outra, com um aviso no topo. Em produção, é como se o arquivo não existisse: a URL dá *Página não encontrada*. Assim, você pode enviar a página para o repositório antes de terminar. Para publicá-la, apague a linha.
+
+Em manuais com vários idiomas, uma tradução em rascunho dá lugar à página do outro idioma até ficar pronta.
 
 ## Quem pode ler
 
@@ -119,7 +131,7 @@ slug: nova            # troca só o final: /manual/notas/nova
 url: ajuda/notas      # troca o caminho todo: /manual/ajuda/notas
 ```
 
-Use um ou outro, nunca os dois. Em [URLs das páginas](../organize/addresses.md), você vê quando cada um é útil.
+Use um ou outro, nunca os dois. Se a página já teve outra URL, informe-a em [`redirect_from`](../organize/addresses.md#mudar-a-url-sem-perder-os-links-antigos), e quem usar a antiga será levado à atual. Em [URLs das páginas](../organize/addresses.md), você vê quando cada um é útil.
 
 ## Identificador fixo
 
@@ -164,12 +176,14 @@ description: "Impostos: como são calculados"
 Confira também se:
 
 - `order` é um número inteiro;
-- `hidden` é `true` ou `false`;
+- `hidden` e `draft` são `true` ou `false`;
 - as datas têm ano, mês e dia;
 - `middleware` está em minúsculas e tem um valor;
 - `slug`, `url` e `key` não estão vazios;
 - `slug` não tem `/`. Para trocar o caminho todo, use `url`;
 - o arquivo tem menos de 1 MB e não é um link simbólico para fora da pasta do manual.
+
+Um nome errado, como `titel` no lugar de `title`, não derruba a página, mas o campo não tem efeito. Nesse caso, um aviso no topo da página mostra o nome certo.
 
 ## Todos os campos
 
@@ -180,8 +194,10 @@ Confira também se:
 | `published`, `updated` | Data, como `2026-12-03` | [Datas](#datas) |
 | `order` | Número inteiro | [Posição no menu](#posição-no-menu) |
 | `hidden` | `true` ou `false` | [Ocultar a página](#ocultar-uma-página) |
+| `draft` | `true` ou `false` | [Rascunho](#rascunho) |
 | `middleware` | Nome ou lista de middlewares | [Quem pode ler](#quem-pode-ler) |
 | `slug`, `url` | Texto | [URL](#url) |
+| `redirect_from` | URL antiga ou lista de URLs | [Mudar a URL sem perder os links antigos](../organize/addresses.md#mudar-a-url-sem-perder-os-links-antigos) |
 | `key` | Texto | [Identificador fixo](#identificador-fixo) |
 | `icon` | Nome de um ícone | Ícone do [cartão](#ícone-ou-imagem-do-cartão) ou da [seção](../organize/sections.md#ícone-e-cor-da-seção) |
 | `image` | Arquivo da pasta `_images` | Imagem do [cartão](#ícone-ou-imagem-do-cartão) |

@@ -1,5 +1,6 @@
 @extends('manual::layout')
 @use('ServeraCloud\Manual\Support\ManualIcon')
+@use('ServeraCloud\Manual\Support\ManualLanguages')
 @use('ServeraCloud\Manual\Support\ManualText')
 
 @section('title', ManualText::get('not_found_title') . ' · ' . $siteTitle)
@@ -16,6 +17,11 @@
         <li><a href="{{ $section['url'] }}">{{ $section['label'] }}{!! ManualIcon::svg('chevron-right') !!}</a></li>
         @endforeach
     </ul>
+    @endif
+    {{-- Other characters would change in the name of the file, and so in the address of the page. --}}
+    @if (config('app.debug') && preg_match('~^[\w./-]+$~D', $path ?? ''))
+    <p>{{ ManualText::get('not_found_debug') }}</p>
+    <div class="manual-code"><div class="manual-code-head"><span>Terminal</span></div><pre class="manual-code-block" tabindex="0"><code>php artisan manual:make {{ $path }}{{ ManualLanguages::current() === null ? '' : ' --language=' . ManualLanguages::current() }}</code></pre></div>
     @endif
     <a href="{{ $homeUrl }}" class="manual-button">{{ ManualText::get('home') }}</a>
 </div>

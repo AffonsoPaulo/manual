@@ -32,7 +32,7 @@ It checks every page and caches it, so nobody has to wait on the first visit:
 Manual build complete: 23 documents scanned, 23 visible, 23 cached pages, 23 search documents.
 ```
 
-If a page has an error, the command fails, which stops the deployment in most tools. Broken links, missing images and unclosed blocks only produce warnings. Here's [everything it checks](../options/commands.md#check-the-manual).
+If a page has an error, the command fails, which stops the deployment in most tools. Broken links, missing images and unclosed blocks only produce warnings. To stop the deployment for those as well, add `--strict`. Here's [everything it checks](../options/commands.md#check-the-manual).
 
 ## Catch errors before you deploy
 
@@ -41,13 +41,11 @@ It's better to find a problem while it's still in a pull request. Add the manual
 ```php
 public function test_the_manual_has_no_errors(): void
 {
-    $this->artisan('manual:build')
-        ->doesntExpectOutputToContain('Broken link')
-        ->assertSuccessful();
+    $this->artisan('manual:build --strict')->assertSuccessful();
 }
 ```
 
-With `doesntExpectOutputToContain`, the test also fails when there's a broken link.
+With `--strict`, the test also fails when there's nothing worse than a warning, such as a broken link.
 
 ## Serve styles from your web server
 

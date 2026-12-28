@@ -46,6 +46,20 @@ The URL stays the same, while the page's position in the menu follows its new fo
 
 Links written with the file path, like `[invoices](../invoices/index.md)`, still need to be updated. `manual:build` tells you which ones.
 
+## Change a URL without losing old links
+
+When a URL has to change, put the old one in `redirect_from`. Anyone who follows it is sent to the page:
+
+```md
+---
+redirect_from: help/invoices
+---
+
+# Invoices and receipts
+```
+
+If the page has moved more than once, use a list: `[help/invoices, old-invoices]`. Write the URLs without the `/manual` part. If another page uses one of them, that page opens instead, and `manual:build` lets you know.
+
 ## Two pages with the same URL
 
 This happens, for example, with `invoices/1.issue.md` and `invoices/2.issue.md`. The first one alphabetically keeps the URL, the other is left out of the manual, and `manual:build` fails and names both files. To fix it, rename one of them or give it a `slug`.

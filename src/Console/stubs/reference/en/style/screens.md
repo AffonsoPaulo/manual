@@ -57,7 +57,7 @@ These are the files you can change:
 | `partials/toc.blade.php`, `partials/page-actions.blade.php` | The outline and the page buttons |
 | `partials/pagination.blade.php` | The *Previous* and *Next* buttons |
 | `partials/children.blade.php` | The cards for the pages in a section |
-| `partials/problems.blade.php` | The notice listing pages with errors, shown while `APP_DEBUG` is on |
+| `partials/problems.blade.php` | The warnings at the top of the page, shown while `APP_DEBUG` is on |
 | `partials/footer.blade.php` | Nothing. It's reserved for your footer |
 | `blocks/` | One view for each [block](../write/blocks.md#create-your-own-block), such as `blocks/hero.blade.php` |
 
@@ -110,7 +110,7 @@ These are available in every view:
 | `$navigation` | The menu items |
 | `$searchEndpoint` | The URL of the [search](../connect/search.md) file, or `null` if search is off |
 | `$assetsEnabled` | Whether the package's styles are on |
-| `$problems` | The pages with errors, only while `APP_DEBUG` is on |
+| `$problems`, `$warnings` | The pages with errors and the warnings for the current page, only while `APP_DEBUG` is on |
 
 ## Load files from your view
 

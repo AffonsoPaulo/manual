@@ -91,7 +91,7 @@ final class LanguagesTest extends TestCase {
         $portuguese = $size();
         app()->setLocale('en');
         $this->assertSame($portuguese + 2, $size());
-        $this->assertSame(['@image/Login.png', '../../secret.png'], app(ManualRepository::class)->build()['missing_images']['a.md']);
+        $this->assertSame(['@image/Login.png', '../../secret.png'], $this->buildWarnings('missing image')['a.md']);
     }
 
     public function test_build_covers_every_language_and_visitors_add_nothing_to_the_cache(): void {
@@ -129,7 +129,7 @@ final class LanguagesTest extends TestCase {
         $this->files->deleteDirectory($this->docsPath, preserve: true);
 
         $this->artisan('manual:init')->expectsOutputToContain('created en/guia/index.md')->assertSuccessful();
-        $this->artisan('manual:build')->doesntExpectOutputToContain('Not translated')->doesntExpectOutputToContain('Broken link')->assertSuccessful();
+        $this->artisan('manual:build')->doesntExpectOutputToContain('Not translated')->doesntExpectOutputToContain('broken link')->assertSuccessful();
 
         $this->assertFileExists($this->docsPath . '/pt_BR/guia/index.md');
         $this->assertStringContainsString('(guia/como-escrever.md)', $this->readDoc('en/index.md'));
@@ -140,7 +140,7 @@ final class LanguagesTest extends TestCase {
         $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/en/organize/languages.md');
         $this->assertStringContainsString('# Vários idiomas', $this->readDoc('pt_BR/organize/languages.md'));
-        $this->artisan('manual:build')->doesntExpectOutputToContain('Broken link')->assertSuccessful();
+        $this->artisan('manual:build')->doesntExpectOutputToContain('broken link')->assertSuccessful();
     }
 
     public function test_make_chooses_the_language(): void {
@@ -194,7 +194,7 @@ final class LanguagesTest extends TestCase {
         $this->get('/manual/guia/notas')->assertOk()->assertSee('lang="pt-BR"', false);
 
         $build = app(ManualRepository::class)->build();
-        $this->assertSame(['links.md' => ['guia/notas.md#nada', 'nada.md']], $build['broken_links']);
+        $this->assertSame(['links.md' => ['guia/notas.md#nada', 'nada.md']], $this->buildWarnings('broken link'));
         $this->assertSame(3, $build['documents']);
         $this->assertSame([], $build['errors']);
     }

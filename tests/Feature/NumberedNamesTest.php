@@ -51,7 +51,7 @@ final class NumberedNamesTest extends TestCase {
         );
         $this->assertSame('Apple', $manifest->documentForRoute('guides/apple')->title);
         $this->assertSame('End', $manifest->documentForRoute('end')->title);
-        $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
+        $this->assertSame([], $this->buildWarnings('broken link'));
 
         $this->get('/manual')->assertSee('/manual/guides/zebra#fim"', false);
         $this->get('/manual/guides/apple')->assertOk()->assertSee('Guides')->assertDontSee('01 Guides');
@@ -64,7 +64,7 @@ final class NumberedNamesTest extends TestCase {
         $this->writeDoc('2.guides/1.intro.md', '# Intro');
         $this->writeDoc('2.guides/2.ação.md', '# Ação');
 
-        $this->assertSame(['index.md' => ['guides/other.md']], app(ManualRepository::class)->build()['broken_links']);
+        $this->assertSame(['index.md' => ['guides/other.md']], $this->buildWarnings('broken link'));
         $this->assertSame(3, substr_count(app(ManualRepository::class)->page('')->html, '/manual/guides/intro"'));
     }
 

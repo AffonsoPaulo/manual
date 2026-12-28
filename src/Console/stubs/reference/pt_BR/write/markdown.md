@@ -90,7 +90,7 @@ Existem cinco tipos. Para escolher, pense no que acontece se alguém não ler o 
 `[!CAUTION]`: ignorar pode causar perda de dados ou um prejuízo maior.
 [/CAUTION]
 
-O tipo é sempre escrito em inglês, mas o título do aviso aparece no idioma do manual. Dentro dele, você pode usar listas, códigos e links. A sintaxe do GitHub, com `> [!WARNING]`, também funciona.
+O tipo é sempre escrito em inglês, mas o título do aviso aparece no idioma do manual. Para usar outro, escreva `[!WARNING title="Não tem volta"]`. Dentro do aviso, você pode usar listas, códigos e links. A sintaxe do GitHub, com `> [!WARNING]`, também funciona.
 
 ## Blocos de código
 
@@ -117,6 +117,26 @@ php artisan manual:make "notas/Emitir uma nota" --order=1 --description="Do pedi
 ````
 
 A continuação da linha fica recuada, para não ser confundida com outro comando, e o texto copiado não leva as quebras. Para mudar esse comportamento no manual inteiro, veja [Conteúdo mais largo que a página](../style/layout.md#conteúdo-mais-largo-que-a-página).
+
+Para chamar a atenção para algumas linhas, informe os números delas em `mark`:
+
+````md
+```php mark="2,4-5"
+$invoice = Invoice::issue($order);
+$invoice->send();
+
+Log::info('Nota enviada.');
+return $invoice;
+```
+````
+
+```php mark="2,4-5"
+$invoice = Invoice::issue($order);
+$invoice->send();
+
+Log::info('Nota enviada.');
+return $invoice;
+```
 
 ## Código em abas
 
@@ -152,7 +172,9 @@ php artisan manual:make "Primeiros passos"
 php artisan manual:build
 ```
 
-Se houver um texto entre dois blocos, eles ficam em grupos separados. Um bloco sozinho com `tab` não vira aba: o nome apenas substitui a linguagem no topo.
+Se houver um texto entre dois blocos, eles ficam em grupos separados. Um bloco sozinho com `tab` não vira aba: o nome apenas substitui a linguagem no topo, o que serve para mostrar o nome de um arquivo.
+
+Para colocar textos e imagens em abas, use o bloco [`[!TABS]`](blocks.md#conteúdo-em-abas).
 
 Quando o leitor escolhe uma aba, os outros grupos que têm uma aba com o mesmo nome acompanham a escolha. Experimente trocar o gerenciador de pacotes aqui:
 

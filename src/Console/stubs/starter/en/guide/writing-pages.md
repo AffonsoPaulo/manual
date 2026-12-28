@@ -99,7 +99,7 @@ pnpm install
 
 ## Want to see more?
 
-The full documentation of the package is a manual too. To read it, run this command in a test project, so it doesn't get mixed up with your own pages:
+There are also blocks for collapsible answers, tabs, videos, cards and home pages. They're all explained in the package's documentation, which is a manual too. To read it, run this command in a test project, so it doesn't get mixed up with your own pages:
 
 ```bash
 php artisan manual:init --reference

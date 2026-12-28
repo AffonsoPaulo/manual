@@ -32,7 +32,7 @@ There are only three rules:
 - **Blocks without content** take up a single line, like `[!CONTINUE]` and `[!CARDS from=sections]`.
 - **Link markers** go in front of a link and only affect that link, like `[!BUTTON]` and `[!ICON github]`.
 
-Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in quotes. If you forget to close a block, `manual:build` tells you the file and the line.
+Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in quotes. If you misspell a name or forget to close a block, a warning at the top of the page tells you the line and, whenever possible, how to fix it.
 
 ## Page header
 
@@ -79,6 +79,92 @@ Put `[!BUTTON]` in front of a link to turn it into a button. Buttons on consecut
 
 [!BUTTON] [Install](../create/installation.md)
 [!BUTTON outline] [Follow the tutorial](../create/first-manual.md)
+
+## Collapsible answers
+
+`[!DETAILS]` shows only a title until someone clicks it. It's great for FAQs, and for details that not everyone needs:
+
+```md
+[!DETAILS title="The customer didn't get the invoice"]
+Ask them to check their spam folder. If it isn't there, [send it again](links.md).
+[/DETAILS]
+
+[!DETAILS title="The total is wrong"]
+Cancel the invoice and issue a new one. You can't change the total afterwards.
+[/DETAILS]
+```
+
+[!DETAILS title="The customer didn't get the invoice"]
+Ask them to check their spam folder. If it isn't there, [send it again](links.md).
+[/DETAILS]
+
+[!DETAILS title="The total is wrong"]
+Cancel the invoice and issue a new one. You can't change the total afterwards.
+[/DETAILS]
+
+Search looks inside these blocks, and a link to a heading in one of them opens it. When the page is printed, they're all open.
+
+## Content tabs
+
+If the instructions depend on the reader's system, plan or role, put each version in its own tab:
+
+```md
+[!TABS]
+[!TAB title="Windows"]
+1. Open the installer you downloaded.
+2. Click **Next** until it's done.
+[/TAB]
+[!TAB title="macOS"]
+Drag the app to your **Applications** folder.
+[/TAB]
+[/TABS]
+```
+
+[!TABS]
+[!TAB title="Windows"]
+1. Open the installer you downloaded.
+2. Click **Next** until it's done.
+[/TAB]
+[!TAB title="macOS"]
+Drag the app to your **Applications** folder.
+[/TAB]
+[/TABS]
+
+Picking a tab also switches every other group that has a tab of the same name, even on other pages. If all you have is one code block per tab, [`tab` on the code block itself](markdown.md#code-tabs) is shorter.
+
+## Videos
+
+Give the URL of the video, and a title that says what it shows:
+
+```md
+[!VIDEO url="https://www.youtube.com/watch?v=…" title="How to issue an invoice"]
+```
+
+This works with YouTube, Vimeo and `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. Put your own files in the `public` folder and use a path like `/videos/issue.mp4`. YouTube videos are loaded from its cookie-free address.
+
+[!NOTE]
+If your app sets a Content Security Policy, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
+[/NOTE]
+
+## Reuse text on several pages
+
+Rather than pasting the same warning into ten pages, save it once in the manual's `_includes` folder, for example as `docs/manual/_includes/backup.md`:
+
+```md
+[!WARNING]
+Make a backup before you continue.
+[/WARNING]
+```
+
+Then use `[!INCLUDE]` wherever it should appear:
+
+```md
+[!INCLUDE file="backup.md"]
+```
+
+The text becomes part of the page, just as if you'd written it there: headings, blocks, search and all. That also means its links start from the page that includes it. For links that work from any folder, start the path with a `/`, as in `/invoices/index.md`.
+
+Files in this folder never become pages. In [multilingual manuals](../organize/languages.md), each language can have its own `_includes` folder. Anything that isn't there comes from the `_includes` folder at the root, which all languages share.
 
 ## Automatic cards
 
@@ -143,7 +229,11 @@ Without `layout: home`, `index.md` looks like any other page.
 | `[!CARDS from=pages]` | A card for each page in the same section | Same as `[!CARDS]` |
 | `[!CARDS from=recent]` | The pages with the latest `updated` dates | Same as `[!CARDS]`, plus `limit` |
 | `[!CONTINUE]` | The last page the reader opened | `title`, `icons`, `descriptions` |
-| `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Callouts](markdown.md#callouts) | None |
+| `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Callouts](markdown.md#callouts) | `title` |
+| `[!DETAILS]` | A title that [opens and closes](#collapsible-answers) its content | `title` |
+| `[!TABS]` and `[!TAB]` | [Content tabs](#content-tabs) | `title`, on `[!TAB]` |
+| `[!VIDEO]` | A [video](#videos) | `url`, `title` |
+| `[!INCLUDE]` | The [text of another file](#reuse-text-on-several-pages) | `file` |
 
 To hide the icons or descriptions on cards, use `icons=false` or `descriptions=false`.
 

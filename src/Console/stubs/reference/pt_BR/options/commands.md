@@ -48,6 +48,7 @@ Opções disponíveis:
 | `--slug=` | Altera a [parte final da URL](../organize/addresses.md#encurtar-a-url) | `--slug=nova` |
 | `--url=` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url) | `--url=ajuda/notas` |
 | `--key=` | Define um [identificador fixo](../write/page-settings.md#identificador-fixo) | `--key=notas.emitir` |
+| `--draft` | Cria a página como [rascunho](../write/page-settings.md#rascunho) | `--draft` |
 | `--hidden` | [Oculta a página](../write/page-settings.md#ocultar-uma-página) | `--hidden` |
 | `--language=` | Escolhe um dos idiomas de [`languages`](../organize/languages.md). Sem ela, usa o da aplicação | `--language=es` |
 | `--force` | Sobrescreve a página, se ela já existir | `--force` |
@@ -70,13 +71,22 @@ Os problemas que tiram uma página do ar fazem o comando falhar, com código de 
 
 Os demais geram apenas avisos, porque a página continua abrindo:
 
-- links para arquivos ou partes de páginas que não existem;
+- links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
 - imagens que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
-- [blocos](../write/blocks.md) que não existem ou que não foram fechados;
+- [blocos](../write/blocks.md) e opções de blocos que não existem e blocos que não foram fechados;
+- nomes errados nas [configurações da página](../write/page-settings.md), como `titel`;
 - [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo;
 - [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
-- páginas sem tradução e pastas de idioma com o nome errado, em manuais com vários idiomas.
+- páginas sem tradução (que não contam como aviso no `--strict`) e pastas de idioma com o nome errado, em manuais com vários idiomas.
+
+Com `APP_DEBUG` ativo, os avisos de cada página também aparecem no topo dela, enquanto você escreve.
+
+Para que os avisos também façam o comando falhar, use `--strict`:
+
+```bash
+php artisan manual:build --strict
+```
 
 ## Limpar o cache
 

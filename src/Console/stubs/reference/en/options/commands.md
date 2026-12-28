@@ -48,6 +48,7 @@ These are the available options:
 | `--slug=` | Changes the [last part of the URL](../organize/addresses.md#shorten-a-url) | `--slug=new` |
 | `--url=` | Changes the [whole URL](../organize/addresses.md#move-a-file-without-changing-its-url) | `--url=help/invoices` |
 | `--key=` | Sets a [permanent key](../write/page-settings.md#permanent-key) | `--key=invoices.issue` |
+| `--draft` | Creates the page as a [draft](../write/page-settings.md#drafts) | `--draft` |
 | `--hidden` | [Hides the page](../write/page-settings.md#hide-a-page) | `--hidden` |
 | `--language=` | Picks one of your [`languages`](../organize/languages.md). Without it, your app's language is used | `--language=es` |
 | `--force` | Overwrites the page if it already exists | `--force` |
@@ -70,13 +71,22 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 
 Everything else is only a warning, because the page still opens:
 
-- links to files, or parts of pages, that don't exist;
+- links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
 - images that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
-- [blocks](../write/blocks.md) that don't exist or were never closed;
+- [blocks](../write/blocks.md) and block options that don't exist, and blocks that were never closed;
+- misspelled [page settings](../write/page-settings.md), such as `titel`;
 - [code tabs](../write/markdown.md#code-tabs) with the same name in the same group;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
-- untranslated pages and misnamed language folders, in multilingual manuals.
+- untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
+
+While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write.
+
+To make the command fail on warnings too, use `--strict`:
+
+```bash
+php artisan manual:build --strict
+```
 
 ## Clear the cache
 
