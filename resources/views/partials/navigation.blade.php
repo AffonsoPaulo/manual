@@ -22,7 +22,7 @@
             </button>
             @endif
         </div>
-        <div class="manual-nav-children" @if (! $expanded) hidden @endif>
+        <div class="manual-nav-children" @if (! $expanded) data-folded @endif>
             @include('manual::partials.navigation', ['items' => $item['children'], 'level' => ($level ?? 0) + 1])
         </div>
     </li>

@@ -8,9 +8,13 @@
     }
 
     root.setAttribute('data-default-theme', root.getAttribute('data-theme') || '');
+    root.setAttribute('data-script', '');
 
     try {
-        if (!document.currentScript.hasAttribute('data-no-theme')) { apply('manual-theme', 'data-theme', ['light', 'dark']); }
+        if (!document.currentScript.hasAttribute('data-no-theme')) {
+            apply('manual-theme', 'data-theme', ['light', 'dark']);
+            if (localStorage.getItem('manual-theme') === 'system') { root.removeAttribute('data-theme'); }
+        }
         apply('manual-menu', 'data-menu', ['closed']);
         apply('manual-width', 'data-width', ['wide', 'centered']);
         apply('manual-text-size', 'data-text-size', ['small', 'large']);

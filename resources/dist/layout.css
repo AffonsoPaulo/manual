@@ -420,6 +420,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-nav > ul > .manual-nav-page > .manual-nav-item { font-weight: 500; }
 .manual-nav-page .manual-icon { margin: 0 14px 0 2px; }
 .manual-nav > ul > .manual-nav-group { margin-top: 14px; }
+/* theme.js marks that there are scripts. Without them, every section is open. */
+:root[data-script] .manual-nav-children[data-folded] { display: none; }
 .manual-nav-group > .manual-nav-children { --indent: 24px; }
 .manual-nav-group:has(> .manual-nav-row .manual-nav-icon) > .manual-nav-children { --indent: 43px; }
 .manual-nav-children .manual-nav-item { padding-left: var(--indent); }
@@ -499,13 +501,14 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-page-actions-full {
     display: flex;
     width: fit-content;
+    max-width: 100%;
     margin: 0 0 24px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-small);
 }
-.manual-page-actions-full > * { justify-content: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: calc(var(--radius) - 1px); font-size: 13px; font-weight: 500; color: var(--body); white-space: nowrap; }
+.manual-page-actions-full > * { justify-content: center; gap: 8px; min-height: 34px; padding: 4px 14px; border-radius: calc(var(--radius) - 1px); font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--body); }
 .manual-page-actions-full > :not([hidden]) ~ * { border-left: 1px solid var(--border); }
 .manual-page-actions-full > *:hover { background: var(--surface-hover); color: var(--text); }
 .manual-page-actions-list { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -619,6 +622,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-article figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
 .manual-article a[data-manual-zoom] { display: block; width: fit-content; margin: auto; text-decoration: none; cursor: zoom-in; }
 .manual-article a[data-manual-zoom]:hover img { border-color: var(--accent); }
+/* Some have no size of their own, and would take the one of what is around them: none. */
+.manual-article a[data-manual-zoom]:has(img[src*=".svg"]) { width: auto; }
 
 /* An image for each theme. The hidden one is not downloaded, because both are lazy. Print uses the light one. */
 .manual-only-dark { display: none !important; }
@@ -861,7 +866,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-search-results a[data-part] > .manual-icon { color: var(--muted); }
 .manual-search-results strong { font-weight: 500; }
 .manual-search-results small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.manual-search-results em { font-size: 13px; font-style: normal; color: var(--muted); white-space: nowrap; }
+.manual-search-results em { font-size: 13px; font-style: normal; max-width: 180px; color: var(--muted); overflow-wrap: anywhere; }
 .manual-search-results mark { background: none; color: var(--accent); font-weight: 500; }
 .manual-search-empty { padding: 20px 12px 8px; }
 .manual-search-empty p { margin: 0 0 4px; color: var(--muted); }
@@ -883,6 +888,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-zoom { max-width: calc(100vw - 32px); margin: auto; overflow: hidden; }
 .manual-zoom > div { max-height: calc(100dvh - 34px); overflow: auto; }
 .manual-zoom img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 34px); cursor: zoom-out; }
+.manual-zoom:has(img[src*=".svg"]) { width: calc(100vw - 32px); }
+.manual-zoom img[src*=".svg"] { width: 100%; object-fit: contain; }
 .manual-zoom .manual-icon-button { position: absolute; right: 10px; top: 10px; border: 1px solid var(--border); background: var(--surface-raised); }
 
 /* ── Header in one bar or split ────────────────────────────────────────────── */
@@ -1024,6 +1031,9 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
 /* Only after the page is ready: a menu that was already hidden does not slide when the page opens. */
 [data-ready] .manual-shell { transition: grid-template-columns var(--slow) var(--ease); }
 [data-ready] .manual-sidebar { transition: translate var(--slow) var(--ease), visibility var(--slow); }
+/* Visible at once when it opens: what is hidden cannot receive the focus. */
+[data-ready] .manual-sidebar[data-open] { transition: translate var(--slow) var(--ease); }
+@media (min-width: 721px) { [data-ready]:not([data-menu]) .manual-sidebar { transition: translate var(--slow) var(--ease); } }
 [data-ready] .manual-strip { transition: padding-left var(--slow) var(--ease); }
 
 /* The new theme opens in a circle from the button. */
@@ -1037,6 +1047,16 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
 }
 :root[data-animations="off"] :is(*, ::before, ::after), :root[data-animations="off"] ::backdrop { transition: none !important; animation: none !important; }
 
+/* ── High contrast ─────────────────────────────────────────────────────────── */
+/* The system removes backgrounds, and these say what is selected. */
+@media (forced-colors: active) {
+    .manual-glide-current, .manual-glide-hover, .manual-glide-result { background: none; outline: 1px solid GrayText; outline-offset: -1px; }
+    .manual-glide-current, .manual-glide-result { outline: 2px solid Highlight; outline-offset: -2px; }
+    .manual-glide-line, .manual-glide-tab { border-color: Highlight; }
+    .manual-segmented::before { outline: 2px solid Highlight; }
+    .manual-social-image::before { forced-color-adjust: none; background: LinkText; }
+}
+
 /* ── Print ─────────────────────────────────────────────────────────────────── */
 @media print {
     :root { color-scheme: light !important; }
@@ -1049,6 +1069,8 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
     .manual-article { --extra: 0px; }
     .manual-code-block { white-space: pre-wrap; overflow-wrap: anywhere; }
     .manual-table-wrap { overflow: visible; }
+    .manual-article :is(th, td) { min-width: 0; overflow-wrap: anywhere; }
+    :is(.manual-code, .manual-table)::before, :is(.manual-code, .manual-table)::after { display: none !important; }
     /* Every tab, one below the other. */
     .manual-tabs { border: 0 !important; }
     .manual-tabs > .manual-code { position: relative !important; display: block !important; margin: 0 0 16px !important; border: 1px solid var(--border) !important; border-radius: 10px !important; }

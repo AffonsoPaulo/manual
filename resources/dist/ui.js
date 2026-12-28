@@ -49,19 +49,26 @@
         if (current && drawing) { current.replaceWith(drawing); }
     }
 
-    /* What the reader chose, kept in the browser. Storage may be blocked: then it applies to this page only. */
+    /* What the reader chose, kept in the browser. Storage may be blocked or full: then it applies to this page only. */
     var memory = {};
     var store = {
-        get: function (key) { try { return localStorage.getItem('manual-' + key); } catch (e) { return memory[key] || null; } },
+        get: function (key) {
+            if (Object.prototype.hasOwnProperty.call(memory, key)) { return memory[key]; }
+            try { return localStorage.getItem('manual-' + key); } catch (e) { return null; }
+        },
         set: function (key, value) {
             try {
                 if (value === null) { localStorage.removeItem('manual-' + key); } else { localStorage.setItem('manual-' + key, value); }
+                delete memory[key];
             } catch (e) { memory[key] = value; }
         },
-        list: function (key) {
-            try { var value = JSON.parse(store.get(key)); return value && typeof value === 'object' ? value : null; } catch (e) { return null; }
-        },
+        object: function (key) { return parsed(store.get(key)); },
+        list: function (key) { var value = parsed(store.get(key)); return Array.isArray(value) ? value : []; },
     };
+
+    function parsed(json) {
+        try { var value = JSON.parse(json); return value && typeof value === 'object' ? value : null; } catch (e) { return null; }
+    }
 
     function isSafeUrl(url) {
         return typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -127,6 +134,7 @@
         var number = ++switches;
         root.setAttribute('data-switching', origin ? 'circle' : 'fade');
         var view = document.startViewTransition(change);
+        view.ready.catch(function () { /* The page was hidden or changed again. */ });
 
         if (origin) {
             var box = origin.getBoundingClientRect();
@@ -139,7 +147,7 @@
                     { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
                     { duration: 420, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }
                 );
-            }).catch(function () { /* The page was hidden or changed again. */ });
+            }).catch(function () { /* The same. */ });
         }
 
         view.finished.finally(function () { if (number === switches) { root.removeAttribute('data-switching'); } });
@@ -206,7 +214,12 @@
         all('[data-sidebar-close], [data-sidebar-overlay]').forEach(function (element) { element.addEventListener('click', closeSidebar); });
         phone.addEventListener('change', function () { setOpen(false); });
         /* The Back button may restore the page with the menu open. */
-        window.addEventListener('pageshow', function (e) { if (e.persisted) { setOpen(false); } });
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) { return; }
+            root.toggleAttribute('data-menu', store.get('menu') === 'closed');
+            if (store.get('menu') === 'closed') { root.setAttribute('data-menu', 'closed'); }
+            setOpen(false);
+        });
         refresh();
     }());
 
@@ -218,9 +231,16 @@
 
         /* Sections the reader closed or opened, for as long as the tab is open. */
         var chosen = {};
-        try { chosen = JSON.parse(sessionStorage.getItem('manual-sections')) || {}; } catch (e) { /* Starts again on each page. */ }
+        try { chosen = parsed(sessionStorage.getItem('manual-sections')) || {}; } catch (e) { /* Starts again on each page. */ }
 
-        function nameOf(button) { return button.closest('.manual-nav-row').textContent.trim(); }
+        /* With the names of the sections around it, because two of them may have an "Examples". */
+        function nameOf(button) {
+            var names = [];
+            for (var group = button.closest('.manual-nav-group'); group; group = group.parentElement.closest('.manual-nav-group')) {
+                names.unshift(group.querySelector('.manual-nav-row').textContent.trim());
+            }
+            return names.join(' / ');
+        }
         function listOf(button) { return button.closest('.manual-nav-group').querySelector('.manual-nav-children'); }
 
         /* The color of the marker is the one of the section it is in. */
@@ -250,10 +270,14 @@
 
         all('[data-nav-toggle]', nav).forEach(function (button) {
             var saved = chosen[nameOf(button)];
+            var list  = listOf(button);
+
+            /* Without this script, every section is open. */
+            if (list.hasAttribute('data-folded')) { list.hidden = true; list.removeAttribute('data-folded'); }
 
             if (saved !== undefined && !button.closest('.manual-nav-group').hasAttribute('data-current')) {
                 button.setAttribute('aria-expanded', String(saved));
-                listOf(button).hidden = !saved;
+                list.hidden = !saved;
             }
 
             button.addEventListener('click', function () {
@@ -290,28 +314,28 @@
         var system  = window.matchMedia('(prefers-color-scheme: dark)');
         var initial = root.getAttribute('data-default-theme') || '';
         var buttons = all('[data-theme-toggle]');
-        var names   = { light: 'themeLight', dark: 'themeDark', '': 'themeSystem' };
+        var names   = { light: 'themeLight', dark: 'themeDark', system: 'themeSystem' };
 
         function chosen() {
             var value = buttons.length ? store.get('theme') : null;
-            return value === 'light' || value === 'dark' ? value : '';
+            return names[value] ? value : initial || 'system';
         }
 
         /* From the system, the first click leads to the opposite theme, so that the screen always changes. */
         function following(theme) {
-            var opposite = (initial || (system.matches ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark';
-            return theme === '' ? opposite : theme === opposite ? (opposite === 'dark' ? 'light' : 'dark') : '';
+            var opposite = system.matches ? 'light' : 'dark';
+            return theme === 'system' ? opposite : theme === opposite ? (opposite === 'dark' ? 'light' : 'dark') : 'system';
         }
 
         function refresh() {
             var theme = chosen();
             var label = text('theme', { name: text(names[theme]) });
 
-            if (theme || initial) { root.setAttribute('data-theme', theme || initial); } else { root.removeAttribute('data-theme'); }
+            if (theme === 'system') { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', theme); }
 
             buttons.forEach(function (button) {
                 all('.manual-icon', button).forEach(function (drawing) {
-                    drawing.toggleAttribute('hidden', !drawing.classList.contains('manual-icon-' + (theme || 'system')));
+                    drawing.toggleAttribute('hidden', !drawing.classList.contains('manual-icon-' + theme));
                 });
                 button.hidden = false;
                 button.title = label;
@@ -322,10 +346,10 @@
         buttons.forEach(function (button) {
             button.addEventListener('click', function () {
                 var next = following(chosen());
-                store.set('theme', next || null);
+                store.set('theme', next === 'system' && !initial ? null : next);
 
                 /* Back to the system only the icon changes, so a notice says it. */
-                if (next) { transition(refresh, button); } else { refresh(); toast(text('theme', { name: text('themeSystem') })); }
+                if (next !== 'system') { transition(refresh, button); } else { refresh(); toast(text('theme', { name: text('themeSystem') })); }
             });
         });
 
@@ -337,8 +361,16 @@
 
     all('[data-reading-settings]').forEach(function (menu) {
         function choose(selector, attribute, key, initial) {
+            function check() { all(selector, menu).forEach(function (input) { input.checked = input.value === (root.getAttribute(attribute) || initial); }); }
+
+            check();
+            window.addEventListener('pageshow', function (e) {
+                if (!e.persisted || !store.get(key)) { return; }
+                root.setAttribute(attribute, store.get(key));
+                check();
+                fitBlocks();
+            });
             all(selector, menu).forEach(function (input) {
-                input.checked = input.value === (root.getAttribute(attribute) || initial);
                 input.addEventListener('change', function () {
                     store.set(key, input.value);
                     transition(function () { root.setAttribute(attribute, input.value); fitBlocks(); });
@@ -477,7 +509,7 @@
                 var same = other === entry ? position : other.names.indexOf(name);
                 if (same !== -1) { other.show(same); }
             });
-            store.set('tabs', JSON.stringify([name].concat((store.list('tabs') || []).filter(function (item) { return item !== name; })).slice(0, 20)));
+            store.set('tabs', JSON.stringify([name].concat(store.list('tabs').filter(function (item) { return item !== name; })).slice(0, 20)));
             fitBlocks(true);
             /* Groups above may have changed height. This one stays under the pointer. */
             window.scrollBy({ top: group.getBoundingClientRect().top - top, behavior: 'instant' });
@@ -495,7 +527,7 @@
         group.setAttribute('data-ready', '');
         tabGroups.push(entry);
 
-        var saved = (store.list('tabs') || []).filter(function (name) { return names.indexOf(name) !== -1; })[0];
+        var saved = store.list('tabs').filter(function (name) { return names.indexOf(name) !== -1; })[0];
         entry.show(saved === undefined ? 0 : names.indexOf(saved));
     });
 
@@ -684,7 +716,7 @@
 
     /* Only pages of this manual, in the language on the screen. */
     function lastPage() {
-        var last = store.list('last');
+        var last = store.object('last');
         var home = shell && shell.getAttribute('data-manual-home');
 
         return last && home && last.lang === root.lang && typeof last.title === 'string' && isSafeUrl(last.url)
@@ -693,7 +725,7 @@
 
     function address() { return location.origin + location.pathname; }
 
-    all('[data-manual-continue]').forEach(function (block) {
+    function offerLastPage(block) {
         var last = lastPage();
         var description = block.querySelector('[data-continue-description]');
 
@@ -702,7 +734,11 @@
         block.querySelector('[data-continue-title]').textContent = last.title;
         if (description) { description.textContent = last.description || ''; }
         block.hidden = false;
-    });
+    }
+
+    all('[data-manual-continue]').forEach(offerLastPage);
+    /* With the Back button, the page left behind is only stored after this one is on the screen. */
+    window.addEventListener('storage', function (e) { if (e.key === 'manual-last') { all('[data-manual-continue]').forEach(offerLastPage); } });
 
     (function rememberPage() {
         var title = document.querySelector('.manual-page-header h1');
@@ -736,7 +772,7 @@
     function fold(value) {
         return Array.from(compose(value).replace(/’/g, "'")).map(function (character) {
             var folded = character.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-            return folded.length === character.length ? folded : character;
+            return folded.length === character.length ? folded.replace('ς', 'σ') : character;
         }).join('');
     }
 
@@ -827,7 +863,7 @@
                 if (title && content.indexOf(title) === 0) { content = content.slice(title.length).trim(); }
 
                 /* The first heading is usually the title of the page. */
-                return { title: title === item.title ? '' : title, anchor: section ? section.anchor : '', content: content, foldedTitle: fold(title), folded: fold(content) };
+                return { title: i === 1 && title === item.title ? '' : title, anchor: section ? section.anchor : '', content: content, foldedTitle: fold(title), folded: fold(content) };
             });
 
             return { item: item, title: fold(item.title), description: fold(item.description), parts: parts };
@@ -887,6 +923,7 @@
             var positions = terms.map(function (term) { return folded.indexOf(term); }).filter(function (at) { return at !== -1; });
             var position = positions.length ? Math.min.apply(null, positions) : 0;
             var start = position < 40 ? 0 : content.lastIndexOf(' ', position - 30) + 1;
+            if (position - start > 80) { start = position - 30; } // Languages without spaces.
             var piece = content.slice(start, start + 110).trim();
             var cut   = start + 110 < content.length;
 
@@ -1030,15 +1067,16 @@
             glide(results, link, 'result', jump);
         }
 
-        input.addEventListener('input', search);
+        input.addEventListener('input', function () { if (failed) { load(); } search(); });
         input.addEventListener('keydown', function (e) {
             var count = all('a', results).length;
-            if (!count) { return; }
+            /* These keys belong to the keyboard of the language while it writes a word. Safari says it only with 229. */
+            if (!count || e.isComposing || e.keyCode === 229) { return; }
 
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
                 select((active + (e.key === 'ArrowDown' ? 1 : -1) + count) % count);
-            } else if (e.key === 'Enter' && !e.isComposing) {
+            } else if (e.key === 'Enter') {
                 e.preventDefault();
                 all('a', results)[active].click();
             }
@@ -1094,7 +1132,7 @@
             if (e.key === 'Escape') { closeSidebar(); return; }
 
             if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (single && !single.checked) || document.querySelector('dialog[open]')
-                || e.target.closest('input, select, textarea, [contenteditable], [role="tablist"], [role="region"], .manual-sidebar[data-open]')) { return; }
+                || e.target.closest('input, select, textarea, [contenteditable], [role="tablist"], [role="region"], [data-manual-menu][open], .manual-sidebar[data-open]')) { return; }
 
             if (e.key === '/' && openSearch) {
                 e.preventDefault();
@@ -1124,7 +1162,8 @@
             if (phone.matches || (bar && (bar.scrollWidth > bar.clientWidth || (button && button.offsetWidth < 240)))) { root.setAttribute('data-social', 'menu'); }
         }
 
-        window.addEventListener('resize', measure);
+        /* The bar also changes when the menu is hidden. */
+        new ResizeObserver(measure).observe(document.querySelector(root.getAttribute('data-header') === 'bar' ? '.manual-topbar' : '.manual-strip') || document.body);
         measure();
     }());
 }());
