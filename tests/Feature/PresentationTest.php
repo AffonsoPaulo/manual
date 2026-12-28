@@ -196,4 +196,20 @@ final class PresentationTest extends TestCase {
             (string) $this->get('/manual/_images/b.png')->assertOk()->headers->get('Content-Security-Policy'),
         );
     }
+
+    public function test_a_short_title_replaces_a_long_one_in_the_bars(): void {
+        config()->set('manual.site_title', 'Secretaria de Educação & Cultura');
+        $this->writeDoc('index.md', '# Início');
+        $this->get('/manual')->assertSee('manual-brand-name">Secretaria de Educação &amp; Cultura<', false)->assertDontSee('title="Secretaria', false);
+
+        config()->set('manual.site_short_title', 'S&C');
+
+        foreach (['/manual' => 200, '/manual/nada' => 404] as $url => $status) {
+            $html = (string) $this->get($url)->assertStatus($status)
+                ->assertSee('manual-brand-name">S&amp;C<', false)
+                ->assertSee('Secretaria de Educação &amp; Cultura</title>', false)
+                ->getContent();
+            $this->assertSame(2, substr_count($html, 'title="Secretaria de Educação &amp; Cultura" aria-label="S&amp;C · Secretaria de Educação &amp; Cultura"'));
+        }
+    }
 }

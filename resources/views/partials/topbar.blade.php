@@ -7,7 +7,7 @@
         </svg>
     </button>
     @endif
-    <a href="{{ route('manual.document') }}" class="manual-topbar-title">{{ $siteTitle }}</a>
+    <a href="{{ route('manual.document') }}" class="manual-topbar-title" @if (config('manual.site_short_title')) title="{{ $siteTitle }}" aria-label="{{ config('manual.site_short_title') }} · {{ $siteTitle }}" @endif>{{ config('manual.site_short_title') ?: $siteTitle }}</a>
     @if ($searchEndpoint)
     <button type="button" class="manual-icon-button" aria-label="{{ ManualText::get('search_label') }}" data-search-open>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

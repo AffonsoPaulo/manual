@@ -14,6 +14,10 @@ return [
 
     'site_title' => env('APP_NAME', 'Documentation'),
 
+    // Acronym or short name shown in the sidebar and in the top bar when the title is long.
+    // The browser tab keeps the full title.
+    'site_short_title' => null,
+
     // Interface language: 'en', 'pt_BR' or any published translation. null follows the locale of the application.
     'locale' => env('MANUAL_LOCALE'),
 

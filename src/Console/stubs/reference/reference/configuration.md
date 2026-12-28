@@ -26,6 +26,7 @@ This creates `config/manual.php`. Every key has a default, also inside groups su
 | Key | Default | Description |
 |---|---|---|
 | `site_title` | `APP_NAME` | Title in the sidebar and in the browser tab |
+| `site_short_title` | `null` | Acronym or short name shown in place of a [long title](../customizing/appearance.md#a-long-title) |
 | `links` | `[]` | Links below the menu: `'Label' => 'URL or path'` |
 | `edit_url` | `MANUAL_EDIT_URL` | "Edit this page" link. `{path}` is the path of the file inside `source_path`, with the folder of the language when there are several |
 | `view` | `'manual::page'` | Blade view of the pages. Published [views](../customizing/views.md) do not need it |

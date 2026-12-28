@@ -22,6 +22,17 @@ Start with the configuration, which survives package updates. [Publish it](../re
 
 The logo is a path inside `public/` or a full URL. In `tokens`, a pair holds the light and the dark value. The default values are at the top of `layout.css`, in the package.
 
+## A long title
+
+The sidebar shows the whole `site_title`, and the top bar of small screens cuts it. If the title is long, set an acronym or a short name for both:
+
+```php
+'site_title' => 'Department of Education and Culture',
+'site_short_title' => 'DEC',
+```
+
+The browser tab keeps the full title, which also appears when the mouse is over the short one and is read by screen readers.
+
 ## Tokens
 
 | Token | Used for |
