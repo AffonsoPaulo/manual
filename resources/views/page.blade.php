@@ -43,7 +43,7 @@
     </aside>
     @endunless
 </div>
-@if (in_array('markdown', $page->actions, true))
+@if ($assetsEnabled && in_array('markdown', $page->actions, true))
 <template data-page-markdown>{{ $page->markdown() }}</template>
 @endif
 @endsection

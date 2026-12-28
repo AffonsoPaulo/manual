@@ -103,6 +103,36 @@ final class DisplayOptionsTest extends TestCase {
         yield 'none in the page' => [null, "page_actions: []\n", []];
     }
 
+    public function test_the_copied_source_has_no_comments_of_the_author(): void {
+        $this->writeDoc('index.md', <<<'MD'
+            # Home
+
+            Antes <!-- segredo um --> depois. Crase ` solta <!-- segredo dois -->.
+
+            Outra `<!-- exemplo no texto -->` fim.
+
+            <!--
+            segredo três
+
+            ```
+            segredo quatro
+            -->
+
+            ```html
+            <!-- exemplo no bloco -->
+            ```
+
+            <!-- segredo cinco
+            MD);
+
+        preg_match('~<template data-page-markdown>(.*?)</template>~s', (string) $this->get('/manual')->getContent(), $matches);
+
+        $this->assertStringNotContainsString('segredo', $matches[1]);
+        $this->assertStringContainsString('Antes  depois.', $matches[1]);
+        $this->assertStringContainsString('exemplo no texto', $matches[1]);
+        $this->assertStringContainsString('exemplo no bloco', $matches[1]);
+    }
+
     public function test_the_home_layout_has_a_single_main_heading(): void {
         $this->writeDoc('index.md', "---\ntitle: Manual\nlayout: home\n---\n\n[!HERO]\n# Bem-vindo\n\nTexto\n[/HERO]\n\n## Seções");
 

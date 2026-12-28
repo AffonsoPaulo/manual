@@ -63,11 +63,18 @@ final readonly class RenderedManualPage {
         return (string) preg_replace($pattern, '$1', $this->html, 1);
     }
 
+    /** Comments, and before them the code that must stay as it is: blocks between fences and text between backticks. */
+    private const string COMMENTS = <<<'REGEX'
+        ~^[ \t>]*(`{3,}|\~{3,})[^\n]*\n(?:.*?^[ \t>]*\1[`\~]*[ \t]*$|.*\z)(*SKIP)(*F)
+        |(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\2(?!`)(*SKIP)(*F)
+        |<!--.*?(?:-->|\z)~msx
+        REGEX;
+
     /**
-     * The source of the page, with its title, to be copied.
+     * The source of the page, with its title, to be copied. Comments are notes of the author, and the page does not show them.
      */
     public function markdown(): string {
-        $source = trim($this->document->markdown);
+        $source = trim((string) preg_replace(self::COMMENTS, '', $this->document->markdown));
 
         return (str_starts_with($source, '# ') ? '' : '# ' . $this->document->title . "\n\n") . $source . "\n";
     }
