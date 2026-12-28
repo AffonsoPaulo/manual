@@ -83,7 +83,7 @@ docs/manual
 └── es/_images/login.png      Spanish only
 ```
 
-Nothing changes in your pages. Keep writing `@image/login.png`, and each language shows its own version. The same goes for [files to download](../write/links.md#files-to-download), in the `_files` folder.
+Nothing changes in your pages. Keep writing `@image/login.png`, and each language shows its own version. The same goes for [files to download](../write/files.md), in the `_files` folder.
 
 If the image has a [dark theme version](../write/images.md#images-for-the-dark-theme), translate both. When a language's folder only has the light one, it's used in both themes, so a screenshot never switches language along with the theme.
 

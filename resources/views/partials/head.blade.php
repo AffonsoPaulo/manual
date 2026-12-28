@@ -1,12 +1,16 @@
 @use('Illuminate\Support\Facades\Vite')
 @use('ServeraCloud\Manual\Support\ManualAssets')
 @use('ServeraCloud\Manual\Support\ManualDisplay')
+@use('ServeraCloud\Manual\Support\ManualUrl')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>@yield('title')</title>
 @hasSection('description')
 <meta name="description" content="@yield('description')">
+@endif
+@if (config('manual.theme.favicon'))
+<link rel="icon" href="{{ ManualUrl::file(config('manual.theme.favicon')) }}">
 @endif
 @if ($assetsEnabled)
 {{-- Blocking on purpose: applies the theme and the other choices of the reader before the first paint. --}}

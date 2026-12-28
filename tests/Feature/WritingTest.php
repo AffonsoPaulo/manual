@@ -141,6 +141,18 @@ final class WritingTest extends TestCase {
         $this->get('/manual/a b')->assertOk()->assertDontSee('phpstrom');
     }
 
+    public function test_the_manual_can_have_its_own_favicon(): void {
+        $this->writeDoc('index.md', '# A');
+        $this->get('/manual')->assertDontSee('rel="icon"', false);
+
+        config()->set('manual.theme.favicon', '@image/icone.svg');
+        $this->get('/manual')->assertSee('<link rel="icon" href="http://localhost/manual/_images/icone.svg">', false);
+        $this->get('/manual/nada')->assertNotFound()->assertSee('rel="icon"', false);
+
+        config()->set('manual.theme.favicon', 'img/x.png');
+        $this->get('/manual')->assertSee('<link rel="icon" href="http://localhost/img/x.png">', false);
+    }
+
     public function test_a_link_can_start_at_the_root_of_the_manual(): void {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('1.notas/index.md', '# Notas');
@@ -805,6 +817,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.cache_store', 'rediss');
         config()->set('manual.edit_url', 'https://a.b/edit');
         config()->set('manual.theme.logo', 'img/nada.svg');
+        config()->set('manual.theme.favicon', '@image/nada.ico');
 
         $this->assertSame([
             'there is no middleware named "atuh", so no page opens.',
@@ -812,6 +825,7 @@ final class WritingTest extends TestCase {
             'there is no cache store named "rediss" in config/cache.php, so every page is built again in each visit.',
             '"edit_url" has no "{path}", so the button of every page opens the same address.',
             'missing image in "theme.logo", which must be inside "public": img/nada.svg',
+            'missing image in "theme.favicon": @image/nada.ico',
         ], app(ConfigChecker::class)->warnings());
     }
 

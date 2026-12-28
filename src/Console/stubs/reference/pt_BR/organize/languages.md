@@ -83,7 +83,7 @@ docs/manual
 └── es/_images/login.png      só espanhol
 ```
 
-Nas páginas, nada muda: você continua escrevendo `@image/login.png`, e cada idioma mostra a sua versão. Os [arquivos para baixar](../write/links.md#arquivos-para-baixar), na pasta `_files`, seguem a mesma regra.
+Nas páginas, nada muda: você continua escrevendo `@image/login.png`, e cada idioma mostra a sua versão. Os [arquivos para baixar](../write/files.md), na pasta `_files`, seguem a mesma regra.
 
 Se a imagem tiver uma [versão para o tema escuro](../write/images.md#imagens-para-o-tema-escuro), traduza as duas. Quando só a clara existe na pasta do idioma, ela é usada nos dois temas, para que a captura não mude de idioma junto com o tema.
 

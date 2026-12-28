@@ -43,6 +43,33 @@ final class FileLocator {
     }
 
     /**
+     * Whether the browser shows the file, or saves it. SVG and HTML can carry scripts. The detected type decides,
+     * whatever the extension says.
+     */
+    public static function opensInTheBrowser(string $type, string $path): bool {
+        return preg_match('~^(?:image/(?!svg)|audio/|video/|application/pdf$)~', $type) === 1
+            && strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'svg';
+    }
+
+    /**
+     * What a page tells about a file.
+     *
+     * @return array{size: int, opens: bool}|null
+     */
+    public function details(string $path): ?array {
+        $file = $this->find($path);
+
+        return $file === null ? null : ['size' => (int) filesize($file['path']), 'opens' => self::opensInTheBrowser($file['type'], $path)];
+    }
+
+    /**
+     * Changes when a file is added, renamed, replaced or removed.
+     */
+    public function signature(): string {
+        return $this->folders->signature($this->paths->filesFolder());
+    }
+
+    /**
      * @return list<string>  Every file, relative to the source folder.
      */
     public function all(): array {

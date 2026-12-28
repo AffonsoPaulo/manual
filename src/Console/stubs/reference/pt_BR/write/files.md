@@ -1,0 +1,104 @@
+---
+description: Ofereça PDFs, planilhas e outros arquivos para o leitor abrir ou baixar.
+order: 4
+icon: paperclip
+---
+
+# Arquivos
+
+Um modelo de planilha, um contrato, um guia para imprimir: tudo o que o leitor precisa abrir ou baixar pode ficar junto com o manual. Os arquivos desta página são de verdade, então clique neles à vontade.
+
+## Adicionar um arquivo
+
+Salve o arquivo na pasta `_files`, na raiz do manual. Se quiser, crie subpastas:
+
+```
+docs/manual/
+├── _files/
+│   ├── guia-rapido.pdf
+│   └── modelo-de-importacao.xlsx
+└── index.md
+```
+
+Depois, em qualquer página, use `@file/` seguido do caminho dentro dessa pasta:
+
+```md
+[!FILE url="@file/guia-rapido.pdf" title="Guia rápido"]
+```
+
+[!FILE url="@file/guia-rapido.pdf" title="Guia rápido"]
+
+O ícone, o tipo e o tamanho vêm do próprio arquivo. Se você trocar o arquivo, eles mudam junto. Sem `title`, aparece o nome do arquivo.
+
+## No meio do texto
+
+Quando o arquivo faz parte de uma frase, use um link comum:
+
+```md
+Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx) e envie pela tela de clientes.
+```
+
+Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx) e envie pela tela de clientes.
+
+[!TIP]
+Se o nome do arquivo tiver espaços, coloque o caminho entre `<` e `>`: `[Contrato](<@file/contrato 2026.pdf>)`. No `[!FILE]`, as aspas já bastam: `url="@file/contrato 2026.pdf"`.
+[/TIP]
+
+## Como botão
+
+Para chamar mais atenção, coloque `[!BUTTON]` antes do link:
+
+```md
+[!BUTTON] [Baixar o modelo](@file/modelo-de-importacao.xlsx)
+```
+
+[!BUTTON] [Baixar o modelo](@file/modelo-de-importacao.xlsx)
+
+## O que abre e o que é baixado
+
+| Tipo | O que acontece ao clicar |
+|---|---|
+| PDF | Abre no navegador |
+| Imagens, menos SVG | Abrem no navegador |
+| Áudios e vídeos | Tocam no navegador |
+| Todos os outros | São baixados |
+
+No `[!FILE]`, o ícone à direita mostra se o arquivo abre ou é baixado, como nesta planilha:
+
+[!FILE url="@file/modelo-de-importacao.xlsx" title="Modelo de importação"]
+
+Para exibir um vídeo dentro da página, use o bloco [`[!VIDEO]`](images.md#vídeos).
+
+## Arquivos de outros lugares
+
+O `[!FILE]` também aceita o endereço de outro site ou um arquivo da pasta `public` da aplicação. Nesses casos, o tamanho não aparece:
+
+```md
+[!FILE url="https://example.com/tabela.pdf" title="Tabela de preços"]
+
+[!FILE url="/downloads/contrato.pdf" title="Contrato"]
+```
+
+## Um arquivo para cada idioma
+
+Em manuais com vários idiomas, a pasta `_files` da raiz vale para todos. Para oferecer uma versão traduzida, salve-a com o mesmo nome na pasta do idioma, como `en/_files/guia-rapido.pdf`. As páginas não mudam.
+
+## Quem pode baixar
+
+As mesmas pessoas que podem abrir o manual inteiro. As regras de uma seção ou de uma página [não valem para os arquivos](../connect/access.md): quem tem o endereço de um arquivo consegue abri-lo, mesmo sem acesso à página em que ele está.
+
+[!WARNING]
+Todos os tipos de arquivo são aceitos. Deixe na pasta `_files` só o que qualquer leitor do manual pode ter.
+[/WARNING]
+
+Para desligar os arquivos ou mudar o nome da pasta, veja a [configuração](../options/configuration.md#arquivos).
+
+## Encontrar arquivos que faltam
+
+O `manual:build` avisa quando uma página usa um arquivo que não existe:
+
+```
+write/files.md: missing file in line 24: @file/guia-rapdo.pdf. Did you mean "@file/guia-rapido.pdf"?
+```
+
+Com `APP_DEBUG` ativo, o mesmo aviso aparece no topo da página. Maiúsculas e minúsculas fazem diferença.

@@ -41,6 +41,18 @@ Save the file in the manual's `_images` folder and set its path in `theme.logo`:
 
 Your logo replaces the symbol next to the name. If your app already has the file in `public/`, use its path inside that folder, such as `img/logo.svg`. A full URL works too. Pick a version that's easy to see on both light and dark backgrounds.
 
+## Favicon
+
+The icon on the browser tab is set in `theme.favicon`, which takes the same paths as the logo:
+
+```php
+'theme' => [
+    'favicon' => '@image/favicon.svg',
+],
+```
+
+Use a simple, square image, in `svg`, `png` or `ico`, that people can still recognize at a small size. Without this option, browsers show your app's `favicon.ico`.
+
 ## Main color
 
 The `accent` token sets the color of links, buttons and the active menu item. Give it two colors, one for the light theme and one for the dark theme:

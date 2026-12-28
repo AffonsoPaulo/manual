@@ -820,7 +820,7 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Links, images and videos that point to the folder of the files.
+     * Links, images and blocks that point to the folder of the files.
      *
      * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string): void}>  Path as written, suffix, path from the source folder and what changes the address.
      */
@@ -840,7 +840,7 @@ final class MarkdownRenderer {
         }
 
         foreach (iterator_to_array($dom->getElementsByTagName('div')) as $block) {
-            if ($block->getAttribute('data-manual-block') !== 'video') {
+            if (! in_array($block->getAttribute('data-manual-block'), ['video', 'file'], strict: true)) {
                 continue;
             }
 
@@ -848,8 +848,9 @@ final class MarkdownRenderer {
             $written = is_string($options['url'] ?? null) ? $options['url'] : '';
 
             if (preg_match('~^(@files?/[^?#]+)(.*)$~s', $written, $matches) && ($resolved = $this->pathFromSource(rawurldecode($matches[1]), $document)) !== null) {
-                yield [$matches[1], $matches[2], $resolved, function (string $url) use ($block, $options): void {
+                yield [$matches[1], $matches[2], $resolved, function (string $url) use ($block, $options, $resolved): void {
                     $block->setAttribute('data-options', (string) json_encode([...$options, 'url' => $url]));
+                    $block->setAttribute('data-file', $resolved);
                 }];
             }
         }

@@ -76,6 +76,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 | `theme.mode` | `'auto'`, `'light'` ou `'dark'` | `'auto'` | [Tema inicial](../style/appearance.md#tema-claro-e-escuro). `'auto'` segue o sistema operacional |
 | `theme.toggle` | `true` ou `false` | `true` | [Botão de tema](../style/appearance.md#tema-claro-e-escuro) |
 | `theme.logo` | `'@image/logo.svg'`, caminho dentro de `public/`, URL ou `null` | `null` | [Logo](../style/appearance.md#logo). `null` usa o símbolo padrão |
+| `theme.favicon` | Como em `theme.logo` | `null` | [Favicon](../style/appearance.md#favicon). `null` usa o da aplicação |
 | `theme.colors` | `'nome' => 'cor'` ou `'nome' => ['claro', 'escuro']` | `[]` | [Cores com nome](../style/appearance.md#cores-com-nome) para as seções |
 | `theme.tokens` | `'token' => 'valor'` ou `'token' => ['claro', 'escuro']` | `[]` | [Cores, fontes e medidas](../style/appearance.md#tokens) |
 | `section_colors` | `true` ou `false` | `true` | [Cores por seção](../organize/sections.md#ícone-e-cor-da-seção) |
@@ -99,7 +100,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 |---|---|---|---|
 | `images.enabled` | `true` ou `false` | `true` | Servir as imagens do manual |
 | `images.path` | Caminho dentro de `source_path` | `'_images'` | Pasta das imagens |
-| `images.extensions` | Lista de extensões de imagem | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico` | [Formatos aceitos](../write/images.md#formatos-aceitos) |
+| `images.extensions` | Lista de extensões de imagem | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico` | [Formatos aceitos](../write/images.md#formatos-de-imagem-aceitos) |
 
 Por exemplo, para guardar as imagens em uma pasta chamada `telas` e aceitar só dois formatos:
 
@@ -124,7 +125,7 @@ Se todas as suas imagens ficam em outro site, você pode desativar esse recurso.
 
 | Chave | Valores aceitos | Padrão | Para que serve |
 |---|---|---|---|
-| `files.enabled` | `true` ou `false` | `true` | Servir os [arquivos para baixar](../write/links.md#arquivos-para-baixar) |
+| `files.enabled` | `true` ou `false` | `true` | Servir os [arquivos para baixar](../write/files.md) |
 | `files.path` | Caminho dentro de `source_path` | `'_files'` | Pasta dos arquivos |
 
 ## Markdown

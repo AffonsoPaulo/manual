@@ -1,6 +1,6 @@
 ---
 description: Monte a página inicial e use cartões, botões e outros elementos em qualquer página.
-order: 4
+order: 5
 icon: layout-template
 ---
 
@@ -11,14 +11,14 @@ Os blocos acrescentam elementos que o Markdown não tem, como cartões, botões 
 ```md
 ## Leia também
 [!CARDS columns=2]
-- [Imagens](images.md)
+- [Imagens e vídeos](images.md)
 - [!ICON github] [Projeto no GitHub](https://github.com/) Relate um problema.
 [/CARDS]
 ```
 
 ## Leia também
 [!CARDS columns=2]
-- [Imagens](images.md)
+- [Imagens e vídeos](images.md)
 - [!ICON github] [Projeto no GitHub](https://github.com/) Relate um problema.
 [/CARDS]
 
@@ -132,20 +132,6 @@ Arraste o aplicativo para a pasta **Aplicativos**.
 
 A escolha do leitor vale para todos os grupos com uma aba de mesmo nome, também nas outras páginas. Se cada aba tem apenas um código, use [`tab` no próprio bloco de código](markdown.md#código-em-abas), que é mais curto.
 
-## Vídeos
-
-Informe a URL do vídeo e um título que diga o que ele mostra:
-
-```md
-[!VIDEO url="https://www.youtube.com/watch?v=…" title="Como emitir uma nota"]
-```
-
-Funciona com vídeos do YouTube, do Vimeo e com arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. Coloque os seus arquivos na pasta [`_files`](links.md#arquivos-para-baixar) e use `url="@file/emitir.mp4"`, ou use o caminho de um arquivo da pasta `public`, como `/videos/emitir.mp4`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
-
-[!NOTE]
-Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
-[/NOTE]
-
 ## Repetir um texto em várias páginas
 
 Para não copiar o mesmo aviso em dez páginas, salve-o uma vez na pasta `_includes` do manual, por exemplo em `docs/manual/_includes/backup.md`:
@@ -242,7 +228,8 @@ Sem `layout: home`, o `index.md` é exibido como uma página comum.
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Avisos](markdown.md#avisos) | `title` |
 | `[!DETAILS]` | Um título que [abre e fecha](#respostas-que-abrem-e-fecham) o conteúdo | `title` |
 | `[!TABS]` e `[!TAB]` | [Conteúdo em abas](#conteúdo-em-abas) | `title`, no `[!TAB]` |
-| `[!VIDEO]` | Um [vídeo](#vídeos) | `url`, `title` |
+| `[!VIDEO]` | Um [vídeo](images.md#vídeos) | `url`, `title` |
+| `[!FILE]` | Um [arquivo](files.md) para abrir ou baixar, com o tipo e o tamanho | `url`, `title` |
 | `[!INCLUDE]` | O [texto de outro arquivo](#repetir-um-texto-em-várias-páginas) | `file` |
 
 Para ocultar os ícones ou as descrições dos cartões, use `icons=false` ou `descriptions=false`.

@@ -76,6 +76,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 | `theme.mode` | `'auto'`, `'light'` or `'dark'` | `'auto'` | [Starting theme](../style/appearance.md#light-and-dark-themes). `'auto'` follows the reader's system |
 | `theme.toggle` | `true` or `false` | `true` | [Theme button](../style/appearance.md#light-and-dark-themes) |
 | `theme.logo` | `'@image/logo.svg'`, path inside `public/`, URL or `null` | `null` | [Logo](../style/appearance.md#logo). `null` uses the default symbol |
+| `theme.favicon` | Same as `theme.logo` | `null` | [Favicon](../style/appearance.md#favicon). `null` uses your app's |
 | `theme.colors` | `'name' => 'color'` or `'name' => ['light', 'dark']` | `[]` | [Named colors](../style/appearance.md#named-colors) for sections |
 | `theme.tokens` | `'token' => 'value'` or `'token' => ['light', 'dark']` | `[]` | [Colors, fonts and sizes](../style/appearance.md#tokens) |
 | `section_colors` | `true` or `false` | `true` | [Section colors](../organize/sections.md#section-icon-and-color) |
@@ -99,7 +100,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 |---|---|---|---|
 | `images.enabled` | `true` or `false` | `true` | Serving the manual's images |
 | `images.path` | Path inside `source_path` | `'_images'` | Images folder |
-| `images.extensions` | List of image extensions | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico` | [Supported formats](../write/images.md#supported-formats) |
+| `images.extensions` | List of image extensions | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico` | [Supported formats](../write/images.md#supported-image-formats) |
 
 For example, to keep your images in a folder called `screens` and allow only two formats:
 
@@ -124,7 +125,7 @@ If all of your images are hosted elsewhere, you can turn this feature off. `@ima
 
 | Key | Accepted values | Default | What it's for |
 |---|---|---|---|
-| `files.enabled` | `true` or `false` | `true` | Serving [files to download](../write/links.md#files-to-download) |
+| `files.enabled` | `true` or `false` | `true` | Serving [files to download](../write/files.md) |
 | `files.path` | Path inside `source_path` | `'_files'` | Folder for these files |
 
 ## Markdown

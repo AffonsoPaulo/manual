@@ -14,6 +14,7 @@ use Illuminate\View\View;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Markdown\ManualBlock;
+use ServeraCloud\Manual\Support\FileCard;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\RawHtml;
 use ServeraCloud\Manual\Support\Video;
@@ -30,6 +31,7 @@ final class BlockRenderer {
     public function __construct(
         private readonly ViewFactory $views,
         private readonly PageCards $cards,
+        private readonly FileLocator $files,
     ) {
     }
 
@@ -105,6 +107,7 @@ final class BlockRenderer {
             $name === 'hero' => $this->hero($element, $document, $manifest, $url, $imageUrl),
             $name === 'cards' => ['cards' => $this->cards($element, $options, $document, $manifest, $url, $imageUrl)],
             in_array($name, ManualBlock::CALLOUTS, strict: true) => ['title' => $options['title'] ?? ManualText::get('callout_' . $name)],
+            $name === 'file' => ['file' => FileCard::from($options['url'] ?? '', $this->files->details($element->getAttribute('data-file')))],
             $name === 'video' => ['video' => Video::from($options['url'] ?? '')],
             default => [],
         };

@@ -73,6 +73,10 @@ return [
     'callout_caution' => 'Caution',
     'details' => 'Details',
     'video' => 'Video',
+    'file' => 'File',
+    'file_download' => 'Download',
+    'file_open' => 'Open',
+    'decimal_separator' => '.',
 
     'not_found_title' => 'Page not found',
     'not_found_text' => 'The URL may have changed. Try a search or choose a section.',

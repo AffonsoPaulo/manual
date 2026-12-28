@@ -1,0 +1,104 @@
+---
+description: Offer PDFs, spreadsheets and other files for readers to open or download.
+order: 4
+icon: paperclip
+---
+
+# Files
+
+A spreadsheet template, a contract, a guide to print: anything readers need to open or download can live alongside your manual. The files on this page are real, so go ahead and click them.
+
+## Add a file
+
+Save the file in the `_files` folder at the root of your manual. You can create subfolders if you like:
+
+```
+docs/manual/
+├── _files/
+│   ├── import-template.xlsx
+│   └── quick-guide.pdf
+└── index.md
+```
+
+Then, on any page, use `@file/` followed by the path inside that folder:
+
+```md
+[!FILE url="@file/quick-guide.pdf" title="Quick guide"]
+```
+
+[!FILE url="@file/quick-guide.pdf" title="Quick guide"]
+
+The icon, type and size come from the file itself. Replace the file and they change with it. Without a `title`, the file name is shown.
+
+## In a sentence
+
+When the file is part of a sentence, use an ordinary link:
+
+```md
+Fill in the [import template](@file/import-template.xlsx) and upload it on the customers screen.
+```
+
+Fill in the [import template](@file/import-template.xlsx) and upload it on the customers screen.
+
+[!TIP]
+If a file name contains spaces, wrap the path in `<` and `>`: `[Contract](<@file/contract 2026.pdf>)`. In `[!FILE]`, the quotes are enough: `url="@file/contract 2026.pdf"`.
+[/TIP]
+
+## As a button
+
+To make it stand out, put `[!BUTTON]` in front of the link:
+
+```md
+[!BUTTON] [Download the template](@file/import-template.xlsx)
+```
+
+[!BUTTON] [Download the template](@file/import-template.xlsx)
+
+## What opens and what downloads
+
+| Type | What happens on click |
+|---|---|
+| PDF | Opens in the browser |
+| Images, except SVG | Open in the browser |
+| Audio and video | Play in the browser |
+| Everything else | Downloads |
+
+In `[!FILE]`, the icon on the right shows whether the file opens or downloads, as with this spreadsheet:
+
+[!FILE url="@file/import-template.xlsx" title="Import template"]
+
+To play a video inside the page, use the [`[!VIDEO]`](images.md#videos) block.
+
+## Files from other places
+
+`[!FILE]` also takes an address on another site, or a file in your app's `public` folder. The size isn't shown for these:
+
+```md
+[!FILE url="https://example.com/prices.pdf" title="Price list"]
+
+[!FILE url="/downloads/contract.pdf" title="Contract"]
+```
+
+## A file for each language
+
+In multilingual manuals, every language shares the `_files` folder at the root. To offer a translated version, save it under the same name in the language's folder, such as `pt_BR/_files/quick-guide.pdf`. Your pages stay the same.
+
+## Who can download
+
+The same people who can open the manual as a whole. Rules for a section or a page [don't apply to files](../connect/access.md): anyone with a file's address can open it, even without access to the page it's on.
+
+[!WARNING]
+Any type of file is accepted. Only put things in `_files` that every reader of the manual is allowed to have.
+[/WARNING]
+
+To turn files off or rename the folder, see the [configuration](../options/configuration.md#files).
+
+## Find missing files
+
+`manual:build` warns you when a page uses a file that doesn't exist:
+
+```
+write/files.md: missing file in line 24: @file/quick-gide.pdf. Did you mean "@file/quick-guide.pdf"?
+```
+
+While `APP_DEBUG` is on, the same warning appears at the top of the page. Uppercase and lowercase letters matter.

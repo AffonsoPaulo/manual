@@ -29,6 +29,7 @@ use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Markdown\ManualBlock;
 use ServeraCloud\Manual\Markdown\ManualSyntax;
 use ServeraCloud\Manual\Markdown\StrayBlockEnd;
+use ServeraCloud\Manual\Support\FileCard;
 use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\NumberedName;
@@ -47,7 +48,7 @@ final class BlockChecker {
     private const array TRANSLATED = [
         'nota' => 'note', 'observacao' => 'note', 'dica' => 'tip', 'importante' => 'important', 'atencao' => 'warning', 'aviso' => 'warning',
         'cuidado' => 'caution', 'perigo' => 'caution', 'detalhes' => 'details', 'pergunta' => 'details', 'abas' => 'tabs', 'aba' => 'tab',
-        'cartoes' => 'cards', 'continuar' => 'continue', 'incluir' => 'include', 'botao' => 'button', 'icone' => 'icon',
+        'cartoes' => 'cards', 'continuar' => 'continue', 'incluir' => 'include', 'botao' => 'button', 'icone' => 'icon', 'arquivo' => 'file',
     ];
 
     public function __construct(
@@ -355,7 +356,7 @@ final class BlockChecker {
         // "[!VIDEO](https://…)".
         if ($text instanceof Text && preg_match('/^!([a-z]+)\s*$/i', $text->getLiteral(), $matches) === 1 && isset(ManualBlock::OPTIONS[strtolower($matches[1])])) {
             $name = strtolower($matches[1]);
-            $option = ['video' => ' url="%s"', 'include' => ' file="%s"'][$name] ?? '';
+            $option = ['video' => ' url="%s"', 'file' => ' url="%s"', 'include' => ' file="%s"'][$name] ?? '';
 
             return sprintf('"%s" is the text of the link. Write [!%s%s], alone in its line.', trim($text->getLiteral()), strtoupper($name), sprintf($option, $link->getUrl()));
         }
@@ -604,6 +605,7 @@ final class BlockChecker {
             $block->name === 'cards' && $source !== null && $block->closed && $this->visibleChildren($block) !== [] => sprintf('what is between [!CARDS] and [/CARDS] does not appear, because from=%s creates the cards.', $source),
             $block->name === 'cards' && $source === null && ! $this->blocks->isCustom('cards') => $this->cardsProblem($block),
             $block->name === 'video' => $this->videoProblem($block),
+            $block->name === 'file' && FileCard::from($block->options['url'] ?? '') === null => '[!FILE] needs the "url" of a file, such as "@file/guide.pdf".',
             $block->name === 'tabs' => $this->tabsProblem($block),
             $block->name === 'tab' => match (true) {
                 ($block->options['title'] ?? '') === '' => '[!TAB] needs a name, such as [!TAB title="Windows"].',

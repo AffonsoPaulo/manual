@@ -19,6 +19,7 @@ final class ManualBlock extends AbstractBlock {
         'caution' => ['title'],
         'continue' => ['title', 'icons', 'descriptions'],
         'details' => ['title'],
+        'file' => ['url', 'title'],
         'hero' => ['align'],
         'important' => ['title'],
         'include' => ['file'],

@@ -64,24 +64,15 @@ Se a URL da tela mudar, o link acompanha.
 
 Rotas com parâmetros obrigatórios não funcionam aqui: a página é a mesma para todo mundo, então não há como saber qual pedido o usuário quer ver. Nesse caso, use a tela de listagem.
 
-## Arquivos para baixar
+## Link para um arquivo
 
-Planilhas, PDFs e outros arquivos ficam na pasta `_files`, na raiz do manual:
-
-```
-docs/manual
-├── _files/
-│   └── modelo-de-importacao.xlsx
-└── index.md
-```
-
-Em qualquer página, use `@file/`:
+PDFs, planilhas e outros arquivos ficam na pasta `_files` do manual, e o link começa com `@file/`:
 
 ```md
-Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx) e envie pela tela de clientes.
+Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx).
 ```
 
-PDFs, imagens (menos SVG), áudios e vídeos abrem no navegador, e os outros arquivos são baixados. Todos os tipos são aceitos, então deixe nessa pasta só o que o leitor pode ter. Quem pode baixar são as mesmas pessoas que podem ver as [imagens](../connect/access.md).
+Veja em [Arquivos](files.md) como mostrá-los em destaque, com o tipo e o tamanho.
 
 ## Link que não depende do caminho do arquivo
 

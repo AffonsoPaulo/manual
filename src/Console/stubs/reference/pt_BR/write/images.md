@@ -1,12 +1,12 @@
 ---
-description: Mostre as telas do sistema, com legendas, ícones no meio do texto, zoom e versões para o tema escuro.
+description: Mostre as telas do sistema com imagens e vídeos, legendas, zoom e versões para o tema escuro.
 order: 3
 icon: image
 ---
 
-# Imagens
+# Imagens e vídeos
 
-Uma captura de tela costuma explicar melhor do que um parágrafo inteiro. Veja como adicionar imagens ao manual. Os exemplos usam telas deste próprio manual.
+Uma captura de tela costuma explicar melhor do que um parágrafo inteiro, e um vídeo curto mostra o que uma imagem parada não consegue. Os exemplos desta página usam telas deste próprio manual.
 
 ## Adicionar uma imagem
 
@@ -113,17 +113,51 @@ O caminho parte da pasta da imagem clara. Se a escura estiver em outro lugar, es
 
 O `#dark=` também funciona com `@image/`, para quando a versão escura tem outro nome ou está em outra pasta. Ele tem prioridade sobre o arquivo `.dark`. No GitHub e no editor, aparece a imagem clara.
 
-## Formatos aceitos
+## Vídeos
+
+Salve o vídeo na pasta `_files`, na raiz do manual, e use o bloco `[!VIDEO]`:
+
+```md
+[!VIDEO url="@file/como-buscar.mp4" title="Como encontrar uma página pela busca"]
+```
+
+[!VIDEO url="@file/como-buscar.mp4" title="Como encontrar uma página pela busca"]
+
+O `title` diz o que o vídeo mostra para quem usa leitor de tela. São aceitos arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. O `.mp4` é o que funciona em mais navegadores.
+
+[!TIP]
+Grave uma tarefa por vídeo, com menos de um minuto, e escreva os passos no texto também. Quem está com pressa prefere ler, e a busca só encontra o que está escrito.
+[/TIP]
+
+### YouTube e Vimeo
+
+Cole o endereço do vídeo, o mesmo da barra do navegador:
+
+```md
+[!VIDEO url="https://www.youtube.com/watch?v=…" title="Como emitir uma nota"]
+```
+
+Para começar em um ponto do vídeo do YouTube, acrescente o tempo ao endereço, como em `&t=1m30s`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
+
+[!NOTE]
+Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
+[/NOTE]
+
+### Vídeos de outros lugares
+
+Também funcionam o endereço completo de um arquivo de vídeo em outro site e o caminho de um arquivo da pasta `public` da aplicação, como `url="/videos/emitir.mp4"`. Vídeos grandes ficam melhor fora do repositório, em um desses lugares ou no YouTube e no Vimeo.
+
+## Formatos de imagem aceitos
 
 O manual aceita `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico`. Para restringir os formatos, altere a [lista de extensões](../options/configuration.md#imagens).
 
-Só os arquivos das pastas `_images` e [`_files`](links.md#arquivos-para-baixar) são servidos. O restante da pasta do manual não fica exposto. Imagens de outros sites (`https://…`), caminhos absolutos (`/logo.png`) e URLs `data:` são mantidos como você escreveu.
+Só os arquivos das pastas `_images` e [`_files`](files.md) são servidos. O restante da pasta do manual não fica exposto. Imagens de outros sites (`https://…`), caminhos absolutos (`/logo.png`) e URLs `data:` são mantidos como você escreveu.
 
 As imagens seguem as mesmas regras de acesso das páginas: se o manual é restrito, elas também são. Antes de entregar um arquivo, o pacote verifica se ele está mesmo na pasta de imagens, inclusive quando há links simbólicos, e se o conteúdo é de fato uma imagem. Arquivos SVG abertos diretamente são baixados em vez de exibidos, porque podem conter scripts.
 
-## Encontrar imagens que faltam
+## Encontrar imagens e vídeos que faltam
 
-O `manual:build` avisa quando uma página usa uma imagem que não existe:
+O `manual:build` avisa quando uma página usa uma imagem ou um vídeo que não existe:
 
 ```
 write/images.md: missing image in line 14: @image/Busca.webp. Did you mean "@image/busca.webp"?

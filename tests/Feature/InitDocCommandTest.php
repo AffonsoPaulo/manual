@@ -100,6 +100,11 @@ final class InitDocCommandTest extends TestCase {
         $this->get('/manual/_images/busca.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/manual/_images/icons/gear.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 
+        $this->assertFileEquals($stubs . 'en/_files/quick-guide.pdf', $this->docsPath . '/_files/quick-guide.pdf');
+        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_files');
+        $this->assertSame([], $this->buildWarnings('missing file'));
+        $this->get('/manual/_files/como-buscar.mp4')->assertOk()->assertHeader('Content-Type', 'video/mp4');
+
         // An image of the author with the same name is kept.
         $this->files->put($this->docsPath . '/_images/busca.webp', 'mine');
         $this->artisan('manual:init', ['--reference' => true])->expectsOutputToContain('skipped _images/busca.webp')->assertSuccessful();

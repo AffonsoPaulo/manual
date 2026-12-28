@@ -73,6 +73,10 @@ return [
     'callout_caution' => 'Cuidado',
     'details' => 'Detalhes',
     'video' => 'Vídeo',
+    'file' => 'Arquivo',
+    'file_download' => 'Baixar',
+    'file_open' => 'Abrir',
+    'decimal_separator' => ',',
 
     'not_found_title' => 'Página não encontrada',
     'not_found_text' => 'O endereço pode ter mudado. Faça uma busca ou escolha uma seção.',

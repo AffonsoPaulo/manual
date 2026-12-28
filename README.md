@@ -126,7 +126,8 @@ Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index
 
 - [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md): everything you can use in the body of a page, with examples to copy
 - [Links](src/Console/stubs/reference/en/write/links.md): link to other pages, to screens in your app and to files readers can download
-- [Images](src/Console/stubs/reference/en/write/images.md): show what your app looks like, with captions, inline icons, zoom and dark theme versions
+- [Images and videos](src/Console/stubs/reference/en/write/images.md): show what your app looks like, with captions, zoom and dark theme versions
+- [Files](src/Console/stubs/reference/en/write/files.md): PDFs, spreadsheets and other files to open or download
 - [Blocks](src/Console/stubs/reference/en/write/blocks.md): build a home page and add cards, buttons and more to any page
 - [Page settings](src/Console/stubs/reference/en/write/page-settings.md): set each page's description, menu position, URL and visibility
 

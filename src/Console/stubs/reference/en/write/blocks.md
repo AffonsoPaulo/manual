@@ -1,6 +1,6 @@
 ---
 description: Build a home page and add cards, buttons and more to any page.
-order: 4
+order: 5
 icon: layout-template
 ---
 
@@ -11,14 +11,14 @@ Blocks add things that Markdown doesn't have, such as cards, buttons and page he
 ```md
 ## Read next
 [!CARDS columns=2]
-- [Images](images.md)
+- [Images and videos](images.md)
 - [!ICON github] [Project on GitHub](https://github.com/) Report a problem.
 [/CARDS]
 ```
 
 ## Read next
 [!CARDS columns=2]
-- [Images](images.md)
+- [Images and videos](images.md)
 - [!ICON github] [Project on GitHub](https://github.com/) Report a problem.
 [/CARDS]
 
@@ -132,20 +132,6 @@ Drag the app to your **Applications** folder.
 
 Picking a tab also switches every other group that has a tab of the same name, even on other pages. If all you have is one code block per tab, [`tab` on the code block itself](markdown.md#code-tabs) is shorter.
 
-## Videos
-
-Give the URL of the video, and a title that says what it shows:
-
-```md
-[!VIDEO url="https://www.youtube.com/watch?v=…" title="How to issue an invoice"]
-```
-
-This works with YouTube, Vimeo and `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. Put your own files in the [`_files`](links.md#files-to-download) folder and use `url="@file/issue.mp4"`, or use the path to a file in your `public` folder, such as `/videos/issue.mp4`. YouTube videos are loaded from its cookie-free address.
-
-[!NOTE]
-If your app sets a Content Security Policy, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
-[/NOTE]
-
 ## Reuse text on several pages
 
 Rather than pasting the same warning into ten pages, save it once in the manual's `_includes` folder, for example as `docs/manual/_includes/backup.md`:
@@ -242,7 +228,8 @@ Without `layout: home`, `index.md` looks like any other page.
 | `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` | [Callouts](markdown.md#callouts) | `title` |
 | `[!DETAILS]` | A title that [opens and closes](#collapsible-answers) its content | `title` |
 | `[!TABS]` and `[!TAB]` | [Content tabs](#content-tabs) | `title`, on `[!TAB]` |
-| `[!VIDEO]` | A [video](#videos) | `url`, `title` |
+| `[!VIDEO]` | A [video](images.md#videos) | `url`, `title` |
+| `[!FILE]` | A [file](files.md) to open or download, with its type and size | `url`, `title` |
 | `[!INCLUDE]` | The [text of another file](#reuse-text-on-several-pages) | `file` |
 
 To hide the icons or descriptions on cards, use `icons=false` or `descriptions=false`.

@@ -172,7 +172,7 @@ final class ConfigChecker {
      * @return list<string>
      */
     private function pictures(): array {
-        $written = ['theme.logo' => $this->config->get('manual.theme.logo')];
+        $written = ['theme.logo' => $this->config->get('manual.theme.logo'), 'theme.favicon' => $this->config->get('manual.theme.favicon')];
 
         foreach ((array) $this->config->get('manual.social', []) as $network => $item) {
             $written['social.' . $network] = is_array($item) ? $item['icon'] ?? null : null;

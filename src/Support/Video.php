@@ -22,15 +22,15 @@ final readonly class Video {
      */
     public static function from(string $url): ?self {
         $url = trim($url);
-        $parts = parse_url($url);
 
-        if ($parts === false || $url === '') {
+        // parse_url() reads "javascript:1/x.mp4" as a site with a port.
+        if (preg_match('~^(?:https?://|/)[^\x00-\x1F\x7F]*$~iD', $url) !== 1) {
             return null;
         }
 
-        $scheme = strtolower($parts['scheme'] ?? '');
+        $parts = parse_url($url);
 
-        if (! in_array($scheme, ['', 'http', 'https'], strict: true)) {
+        if ($parts === false) {
             return null;
         }
 

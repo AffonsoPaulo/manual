@@ -1,6 +1,6 @@
 ---
 description: Defina a descrição, a posição no menu, a URL e a visibilidade de cada página.
-order: 5
+order: 6
 icon: settings-2
 ---
 

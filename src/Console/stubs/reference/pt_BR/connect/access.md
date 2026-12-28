@@ -103,7 +103,7 @@ Na dúvida, o acesso é negado. Se o nome estiver errado ou o arquivo tiver um e
 ## O que é protegido
 
 - **As páginas e a busca.** O arquivo da busca só leva o que aquele leitor pode abrir.
-- **As imagens e os [arquivos para baixar](../write/links.md#arquivos-para-baixar)**, pelas regras do manual inteiro, na configuração ou no `index.md` da raiz. As de uma seção não se aplicam a elas, porque as pastas `_images` e `_files` são comuns a todas as páginas: quem descobrir a URL de um arquivo consegue abri-lo. Se eles também são sigilosos, restrinja o manual inteiro.
+- **As imagens e os [arquivos para baixar](../write/files.md)**, pelas regras do manual inteiro, na configuração ou no `index.md` da raiz. As de uma seção não se aplicam a elas, porque as pastas `_images` e `_files` são comuns a todas as páginas: quem descobrir a URL de um arquivo consegue abri-lo. Se eles também são sigilosos, restrinja o manual inteiro.
 
 Os arquivos CSS e JavaScript do pacote são sempre públicos, mas não contêm nada do seu manual.
 

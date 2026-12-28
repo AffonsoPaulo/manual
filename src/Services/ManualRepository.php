@@ -34,6 +34,7 @@ final class ManualRepository {
         private readonly PageChecker $checker,
         private readonly PageCards $cards,
         private readonly ImageLocator $images,
+        private readonly FileLocator $files,
         private readonly SharedFolders $folders,
         private readonly PageAccess $access,
         private readonly ConfigRepository $config,
@@ -348,6 +349,8 @@ final class ManualRepository {
             (string) (int) $this->config->get('manual.images.enabled', true),
             (string) $this->config->get('manual.images.path', '_images'),
             $this->images->signature(),
+            // Only this block shows the size of a file.
+            stripos($document->markdown, '[!file') === false ? '' : $this->files->signature(),
             (string) json_encode($this->config->get('manual.files'), JSON_PARTIAL_OUTPUT_ON_ERROR),
             (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
             // Cards and links do not tell what the reader cannot open.

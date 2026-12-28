@@ -1,12 +1,12 @@
 ---
-description: Show what your app looks like, with captions, inline icons, zoom and dark theme versions.
+description: Show what your app looks like with images and videos, captions, zoom and dark theme versions.
 order: 3
 icon: image
 ---
 
-# Images
+# Images and videos
 
-A screenshot often explains more than a whole paragraph. Here's how to add images to your manual. The examples use screenshots of this very manual.
+A screenshot often explains more than a whole paragraph, and a short video shows what a still image can't. The examples on this page come from this very manual.
 
 ## Add an image
 
@@ -113,17 +113,51 @@ The path starts from the light image's folder. If the dark one is somewhere else
 
 You can use `#dark=` with `@image/` too, when the dark version has a different name or lives in another folder. It takes priority over a `.dark` file. On GitHub and in your editor, the light image is shown.
 
-## Supported formats
+## Videos
+
+Save the video in the `_files` folder at the root of your manual, and use the `[!VIDEO]` block:
+
+```md
+[!VIDEO url="@file/how-to-search.mp4" title="How to find a page with search"]
+```
+
+[!VIDEO url="@file/how-to-search.mp4" title="How to find a page with search"]
+
+The `title` tells people who use a screen reader what the video shows. You can use `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. `.mp4` works in the most browsers.
+
+[!TIP]
+Record one task per video, keep it under a minute, and write the steps in the text too. People in a hurry would rather read, and search only finds what's written.
+[/TIP]
+
+### YouTube and Vimeo
+
+Paste the video's address, straight from the browser's address bar:
+
+```md
+[!VIDEO url="https://www.youtube.com/watch?v=…" title="How to issue an invoice"]
+```
+
+To start a YouTube video partway through, add the time to the address, as in `&t=1m30s`. YouTube videos are loaded from its cookie-free address.
+
+[!NOTE]
+If your app sets a *Content Security Policy*, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
+[/NOTE]
+
+### Videos from other places
+
+The full address of a video file on another site works too, and so does the path to a file in your app's `public` folder, such as `url="/videos/issue.mp4"`. Large videos are better kept out of your repository, in one of those places or on YouTube or Vimeo.
+
+## Supported image formats
 
 You can use `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico` files. To allow fewer formats, change the [list of extensions](../options/configuration.md#images).
 
-Only files in the `_images` and [`_files`](links.md#files-to-download) folders are served. The rest of the manual folder is never exposed. Images from other sites (`https://…`), absolute paths (`/logo.png`) and `data:` URLs are left exactly as you wrote them.
+Only files in the `_images` and [`_files`](files.md) folders are served. The rest of the manual folder is never exposed. Images from other sites (`https://…`), absolute paths (`/logo.png`) and `data:` URLs are left exactly as you wrote them.
 
 Images follow the same access rules as pages, so if your manual is restricted, they are too. Before serving a file, the package checks that it really is inside the images folder, even when symbolic links are involved, and that it really is an image. SVG files opened directly are downloaded instead of displayed, because they can contain scripts.
 
-## Find missing images
+## Find missing images and videos
 
-`manual:build` warns you when a page uses an image that doesn't exist:
+`manual:build` warns you when a page uses an image or video that doesn't exist:
 
 ```
 write/images.md: missing image in line 14: @image/Search.webp. Did you mean "@image/search.webp"?

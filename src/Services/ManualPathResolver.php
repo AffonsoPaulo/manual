@@ -50,6 +50,13 @@ final class ManualPathResolver {
     }
 
     /**
+     * Folder of the files to download, shared by every language.
+     */
+    public function filesPath(): string {
+        return $this->rootPath() . DIRECTORY_SEPARATOR . $this->filesFolder();
+    }
+
+    /**
      * Name of the folder of the images. Absolute paths are not supported.
      */
     public function imagesFolder(): string {

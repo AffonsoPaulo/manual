@@ -64,24 +64,15 @@ If the URL of that screen ever changes, the link changes with it.
 
 Routes with required parameters won't work here. Everyone sees the same page, so there's no way to know which order a particular reader has in mind. Link to the list instead.
 
-## Files to download
+## Link to a file
 
-Spreadsheets, PDFs and other files go in the `_files` folder at the root of your manual:
-
-```
-docs/manual
-├── _files/
-│   └── import-template.xlsx
-└── index.md
-```
-
-On any page, link to them with `@file/`:
+PDFs, spreadsheets and other files go in the manual's `_files` folder, and the link starts with `@file/`:
 
 ```md
-Fill in the [import template](@file/import-template.xlsx) and upload it on the customers screen.
+Fill in the [import template](@file/import-template.xlsx).
 ```
 
-PDFs, images (except SVG), audio and videos open in the browser, and everything else is downloaded. Any type of file works, so only put things in this folder that readers are allowed to have. The people who can see your [images](../connect/access.md) are the ones who can download them.
+See [Files](files.md) for how to make them stand out, with their type and size.
 
 ## Links that don't depend on the file path
 

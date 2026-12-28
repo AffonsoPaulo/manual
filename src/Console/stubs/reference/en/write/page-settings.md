@@ -1,6 +1,6 @@
 ---
 description: 'Set each page''s description, menu position, URL and visibility.'
-order: 5
+order: 6
 icon: settings-2
 ---
 

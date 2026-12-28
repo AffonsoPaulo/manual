@@ -35,7 +35,7 @@ final class FileController {
         $file = ($image === null ? $this->files->find($path) : $this->images->find($path)) ?? abort(404);
         $headers = ['Content-Type' => $file['type'], 'X-Content-Type-Options' => 'nosniff'];
 
-        if ($this->opensInTheBrowser($file['type'], $path)) {
+        if (FileLocator::opensInTheBrowser($file['type'], $path)) {
             // The viewer of PDF files does not work inside a sandbox, and is already isolated from the page.
             $response = response()->file($file['path'], $file['type'] === 'application/pdf' ? $headers : [...$headers, ...$this->sandbox()]);
         } else {
@@ -50,14 +50,6 @@ final class FileController {
         $response->isNotModified($request);
 
         return $response;
-    }
-
-    /**
-     * SVG and HTML can carry scripts. The detected type decides, whatever the extension says.
-     */
-    private function opensInTheBrowser(string $type, string $path): bool {
-        return preg_match('~^(?:image/(?!svg)|audio/|video/|application/pdf$)~', $type) === 1
-            && strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'svg';
     }
 
     /**

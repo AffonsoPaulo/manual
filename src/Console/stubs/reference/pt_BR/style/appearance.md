@@ -41,6 +41,18 @@ Salve o arquivo na pasta `_images` do manual e informe o caminho em `theme.logo`
 
 O logo substitui o símbolo ao lado do nome. Se a aplicação já tem o arquivo na pasta `public/`, use o caminho dentro dela, como `img/logo.svg`. Uma URL completa também funciona. Escolha uma versão que fique legível tanto no fundo claro quanto no escuro.
 
+## Favicon
+
+O ícone da aba do navegador fica em `theme.favicon` e aceita os mesmos caminhos do logo:
+
+```php
+'theme' => [
+    'favicon' => '@image/favicon.svg',
+],
+```
+
+Use uma imagem quadrada e simples, em `svg`, `png` ou `ico`, que continue reconhecível em tamanho pequeno. Sem essa opção, o navegador mostra o `favicon.ico` da sua aplicação.
+
 ## Cor principal
 
 A cor dos links, dos botões e do item ativo do menu é definida pelo token `accent`. Informe duas cores, uma para o tema claro e outra para o escuro:

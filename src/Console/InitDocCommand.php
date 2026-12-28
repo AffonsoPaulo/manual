@@ -66,9 +66,14 @@ final class InitDocCommand extends Command {
         $results = [];
 
         foreach ($writer->bundledFiles($directory) as $relativePath) {
-            $isImage = str_starts_with($relativePath, '_images/');
-            $target = $isImage
-                ? $paths->imagesPath() . substr($relativePath, strlen('_images'))
+            // Images and files have one folder for every language.
+            $shared = match (true) {
+                str_starts_with($relativePath, '_images/') => $paths->imagesPath() . substr($relativePath, strlen('_images')),
+                str_starts_with($relativePath, '_files/') => $paths->filesPath() . substr($relativePath, strlen('_files')),
+                default => null,
+            };
+            $target = $shared !== null
+                ? $shared
                 : $paths->resolveDocumentPath(strtr($relativePath, $names))->absolutePath;
             $result = ! $writer->exists($target)
                 ? 'created'
@@ -76,10 +81,10 @@ final class InitDocCommand extends Command {
 
             if ($result !== 'skipped') {
                 $contents = $writer->stub($directory . '/' . $relativePath);
-                $writer->write($target, $isImage ? $contents : strtr($contents, $names));
+                $writer->write($target, $shared !== null ? $contents : strtr($contents, $names));
             }
 
-            $this->line(sprintf('<%1$s>%2$s</%1$s> %3$s', $result === 'skipped' ? 'comment' : 'info', $result, ltrim(($isImage ? '' : $language . '/') . strtr($relativePath, $names), '/')));
+            $this->line(sprintf('<%1$s>%2$s</%1$s> %3$s', $result === 'skipped' ? 'comment' : 'info', $result, ltrim(($shared !== null ? '' : $language . '/') . strtr($relativePath, $names), '/')));
             $results[] = $result;
         }
 

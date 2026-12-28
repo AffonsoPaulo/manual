@@ -33,11 +33,11 @@ Se a página abrir em outro idioma, é porque ainda não foi traduzida.
 
 ## O link está sublinhado em vermelho
 
-O arquivo de destino não existe. Confira o nome e a pasta. Arquivos para baixar precisam estar na pasta `_files`, com [`@file/`](../write/links.md#arquivos-para-baixar) no link. Esse destaque só aparece com `APP_DEBUG` ativo.
+O arquivo de destino não existe. Confira o nome e a pasta. Arquivos para baixar precisam estar na pasta `_files`, com [`@file/`](../write/files.md) no link. Esse destaque só aparece com `APP_DEBUG` ativo.
 
 ## A imagem não aparece
 
-Confira se ela está na pasta `_images` e se tem um dos [formatos aceitos](../write/images.md#formatos-aceitos).
+Confira se ela está na pasta `_images` e se tem um dos [formatos aceitos](../write/images.md#formatos-de-imagem-aceitos).
 
 Se ela aparece no seu computador, mas não no servidor, compare as maiúsculas e minúsculas do nome. Se estiverem iguais, veja o próximo item.
 

@@ -75,7 +75,7 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 - links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
 - links e imagens com espaços no endereço, que aparecem como texto, linhas de tabela com mais células que o cabeçalho e títulos, listas, tabelas ou negritos que aparecem como texto por falta de um espaço ou de uma linha;
 - HTML e funções que sumiriam ou apareceriam como texto, e configurações fora do início do arquivo;
-- imagens e [arquivos para baixar](../write/links.md#arquivos-para-baixar) que não existem ou cujo nome difere em maiúsculas e minúsculas;
+- imagens e [arquivos para baixar](../write/files.md) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
 - [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e vídeos sem uma `url` válida ou sem `title`;
 - nomes errados nas [configurações da página](../write/page-settings.md), como `titel`, e campos que não têm efeito naquela página;

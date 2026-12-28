@@ -1,6 +1,9 @@
 * text=auto eol=lf
 *.woff2 binary
 *.webp binary
+*.mp4 binary
+*.pdf binary
+*.xlsx binary
 
 /.github            export-ignore
 /tests              export-ignore

@@ -103,7 +103,7 @@ When in doubt, access is denied. If a name is wrong or the file has an error, th
 ## What's protected
 
 - **Pages and search.** The search file only contains what that person is allowed to open.
-- **Images and [files to download](../write/links.md#files-to-download)**, by the rules for the whole manual, set in the config or in the root `index.md`. Rules for a section don't apply to them, because every page shares the `_images` and `_files` folders: anyone who finds a file's URL can open it. If those files are confidential too, restrict the whole manual.
+- **Images and [files to download](../write/files.md)**, by the rules for the whole manual, set in the config or in the root `index.md`. Rules for a section don't apply to them, because every page shares the `_images` and `_files` folders: anyone who finds a file's URL can open it. If those files are confidential too, restrict the whole manual.
 
 The package's CSS and JavaScript files are always public, but they don't contain any of your content.
 

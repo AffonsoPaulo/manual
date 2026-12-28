@@ -76,6 +76,9 @@ return [
         // Logo: '@image/logo.svg' (from the images folder), a path inside public/ or a URL. null uses the default mark.
         'logo' => null,
 
+        // Icon of the browser tab, written like the logo. null keeps the favicon.ico of the application.
+        'favicon' => null,
+
         // Named colors for the sections, used in their index.md as "color: finance". One color is adjusted to each
         // theme, and a pair is used as it is: 'finance' => ['#0f766e', '#2dd4bf'], 'support' => '#b45309'
         // violet, teal, pink, orange, green and slate are ready to use.

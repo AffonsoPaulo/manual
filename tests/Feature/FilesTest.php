@@ -7,6 +7,8 @@ namespace ServeraCloud\Manual\Tests\Feature;
 use Illuminate\Auth\GenericUser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\FileCard;
+use ServeraCloud\Manual\Support\Video;
 use ServeraCloud\Manual\Tests\TestCase;
 
 /**
@@ -118,6 +120,49 @@ final class FilesTest extends TestCase {
 
         $this->writeDoc('pt_BR/index.md', '[a](@file/a.txt?v=2#x)');
         $this->get('/manual')->assertSee('_files/a.txt?manual_language=pt_BR&amp;v=2#x', false);
+    }
+
+    public function test_a_file_block_shows_the_type_and_the_size(): void {
+        $this->writeDoc('_files/tabela 1.csv', str_repeat('a;b', 1000));
+        $this->writeDoc('_files/guia.pdf', "%PDF-1.4\n" . str_repeat(' ', 1_300_000));
+        $this->writeDoc('index.md', '[!FILE url="@file/tabela 1.csv"]' . "\n\n" . '[!FILE url="@file/guia.pdf" title="Guia <b>"]' . "\n\n" . '[!FILE url="https://x.test/a"]' . "\n\n" . '[!FILE url="/d/c.zip"]');
+
+        $html = $this->get('/manual')->assertOk()->getContent();
+        $this->assertSame([], app(ManualRepository::class)->build()['warnings']);
+
+        foreach (['_files/tabela%201.csv"', '<strong>tabela 1.csv</strong>', '<span>CSV · 3 KB</span>', 'Baixar</span>', '<strong>Guia &lt;b&gt;</strong>', '<span>PDF · 1,2 MB</span>', 'Abrir</span>', '<span>x.test</span>', '<span>ZIP</span>'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        $this->writeDoc('_files/tabela 1.csv', 'a;b');
+        $this->get('/manual')->assertSee('CSV · 3 B</span>', false);
+    }
+
+    public function test_a_file_block_never_runs_a_script(): void {
+        foreach (['javascript:1/alert(1)', 'JavaScript:1/a.pdf', "java\nscript:1/a.pdf", 'data:1/a.pdf', 'https:/a', '/', ''] as $url) {
+            $this->assertNull(FileCard::from($url), $url);
+        }
+
+        $this->assertNull(Video::from('javascript:1/a.mp4'));
+        $this->assertSame('/a b.mp4', Video::from('/a b.mp4')?->url);
+
+        foreach (['https://x.test/a.pdf', '//x.test/a.pdf', '/a.pdf', '@file/a b.pdf'] as $url) {
+            $this->assertSame($url, FileCard::from($url)?->url);
+        }
+    }
+
+    public function test_a_file_block_without_a_file_has_a_warning(): void {
+        $this->writeDoc('_files/guia.pdf', 'x');
+        $this->writeDoc('a.md', '[!FILE url="@file/gua.pdf"]' . "\n\n[!FILE]\n\n" . '[!FILE url="guia.pdf"]' . "\n\n" . '[!FILE url="javascript:x/a.pdf"]' . "\n\n[!ARQUIVO]");
+
+        $this->assertSame([
+            'line 3: [!FILE] needs the "url" of a file, such as "@file/guide.pdf".',
+            'line 5: [!FILE] needs the "url" of a file, such as "@file/guide.pdf".',
+            'line 7: [!FILE] needs the "url" of a file, such as "@file/guide.pdf".',
+            'line 9: there is no block named [!ARQUIVO]. Did you mean "[!FILE]"?',
+            'missing file in line 1: @file/gua.pdf. Did you mean "@file/guia.pdf"?',
+        ], app(ManualRepository::class)->build()['warnings']['a.md']);
+        $this->get('/manual/a')->assertOk()->assertDontSee('href="javascript', false);
     }
 
     public function test_a_video_can_be_one_of_the_files(): void {

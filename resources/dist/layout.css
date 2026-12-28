@@ -824,6 +824,9 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-card-wide small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .manual-card-wide > .manual-icon { width: 18px; height: 18px; margin-left: auto; color: var(--muted); }
 .manual-card-wide:hover > .manual-icon { color: var(--accent); translate: 3px; }
+.manual-file { padding-block: 14px; }
+.manual-file:hover > .manual-icon { translate: none; }
+.manual-file strong { margin: 0; overflow-wrap: anywhere; }
 
 .manual-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: center; }
 .manual-hero-single { grid-template-columns: minmax(0, 1fr); }
