@@ -10,7 +10,7 @@ Thanks for helping! Bug reports, ideas, documentation fixes and code are all wel
 - the smallest Markdown page that shows the problem
 - your PHP, Laravel and Manual versions, and the browser if it's something on the screen
 
-**Found a security problem?** Don't describe it in public. Open an issue that only asks for a private contact, and wait for a reply before sharing the details.
+**Found a security problem?** Don't open an issue. [Report it privately](https://github.com/AffonsoPaulo/manual/security/advisories/new) instead, so it can be fixed before anyone else knows about it.
 
 ## Suggest a change
 
