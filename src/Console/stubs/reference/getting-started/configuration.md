@@ -54,7 +54,7 @@ The URL prefix for every route the package registers: documents, images, and the
 
 **Default:** `env('APP_NAME', 'Documentation')`
 
-The title shown in the browser tab and on 404/500 error pages. By default it reads from your application's `APP_NAME` environment variable.
+The title shown in the sidebar and in the browser tab. By default it reads from your application's `APP_NAME` environment variable.
 
 ---
 
@@ -62,7 +62,7 @@ The title shown in the browser tab and on 404/500 error pages. By default it rea
 
 **Default:** `env('MANUAL_LOCALE')`, that is, `null`
 
-The language of the interface. `null` follows the locale of the application. Set `en`, `pt_BR` or any translation published with the `manual-lang` tag to use a language different from the application.
+The language of the interface. `null` follows the locale of the application. Set `en`, `pt_BR` or any translation published with the `manual-lang` tag to use a language different from the application. With several `languages`, it is the one readers start in.
 
 ---
 
@@ -114,6 +114,8 @@ Adds an "edit this page" link. `{path}` is replaced by the file path:
 ```env
 MANUAL_EDIT_URL=https://github.com/you/app/edit/main/docs/manual/{path}
 ```
+
+With several languages, `{path}` starts with the folder of the language, as in `es/first-steps.md`.
 
 ---
 
@@ -225,7 +227,7 @@ Enables or disables image serving. When disabled, requests to image URLs return 
 
 **Default:** `'_images'`
 
-The subdirectory inside `source_path` where image files are stored. Must be a relative path — absolute paths are ignored and the default is used.
+The subdirectory inside `source_path` where image files are stored. Must be a relative path — absolute paths are ignored and the default is used. With several languages, it is shared by all of them, and each one can replace images in a folder with the same name inside its own.
 
 ## `images.extensions`
 

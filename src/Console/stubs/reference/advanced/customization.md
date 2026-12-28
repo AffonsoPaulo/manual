@@ -75,6 +75,7 @@ The published files in `resources/views/vendor/manual` replace the bundled ones.
 | `not-found.blade.php`, `error.blade.php`, `empty.blade.php` | 404, error and manual without pages |
 | `partials/head.blade.php` | Styles, scripts and meta tags |
 | `partials/brand.blade.php` | Logo and title |
+| `partials/language-switcher.blade.php`, `partials/theme-toggle.blade.php` | Language menu and theme button |
 | `partials/footer.blade.php` | Empty by default: publish it to add a footer to every screen |
 | `partials/*.blade.php` | Sidebar, navigation, search, breadcrumbs, table of contents, pagination and others |
 
@@ -112,6 +113,10 @@ The interface follows the locale of the application and ships in English and Bra
 ```bash
 php artisan vendor:publish --tag=manual-lang
 ```
+
+To add Spanish, copy `lang/vendor/manual/en` to `lang/vendor/manual/es` and translate the values of `ui.php`. Folders are named by ISO 15897, as in the rest of Laravel: `es`, `pt_BR`, `en_GB`. Texts left out appear in English.
+
+This changes only the interface. To write the pages in more than one language, see [Several languages](../guides/languages.md).
 
 ---
 

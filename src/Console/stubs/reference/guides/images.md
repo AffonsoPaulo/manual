@@ -20,6 +20,8 @@ docs/manual/
 
 The package serves images automatically through the same URL prefix and middleware as your documents. No separate routes or controllers need to be configured.
 
+With [several languages](./languages.md), this folder is shared by all of them. To translate an image, put a file with the same name in the folder of the language, such as `es/_images/screenshot.png`.
+
 ---
 
 ## The `@image/` alias

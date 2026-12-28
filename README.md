@@ -9,11 +9,12 @@ A Laravel package that turns a directory of Markdown files into a searchable doc
 - **The folders are the navigation.** URLs, sidebar, breadcrumbs, and previous and next links come from the files.
 - **Save and reload.** Changes appear on the next request, and the cache takes care of itself.
 - **Ready to read.** Search, light and dark themes, table of contents, highlighted code, callouts, mobile and print.
+- **In your languages.** The interface follows Laravel, and the pages can exist in several languages, with a menu for readers to choose.
 - **Customizable.** Colors, fonts, logo, links and Markdown extensions in the configuration file, and every view can be replaced.
 
 ## Installation
 
-Requires PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**.
+Requires PHP **8.3+** with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions, and Laravel **12** or **13**. The `intl` extension is optional: it names the languages in the [language menu](#several-languages).
 
 The interface and the first pages follow the language of Laravel (`APP_LOCALE`). English and Brazilian Portuguese are included, and you can [add others](#translations).
 
@@ -152,20 +153,27 @@ docs/manual
     └── first-steps.md        /manual/first-steps
 ```
 
-- Readers start in the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
-- **A menu next to the theme button changes the language.** The choice is kept in a cookie and applies only to the manual. If your application already has a language switcher, set `'language_switcher' => false` and the manual follows only the application.
-- The menu shows each language by its own name, such as `Español`. That needs the `intl` extension of PHP; without it, languages other than English and Portuguese appear as `es`. To choose the names, use `['en' => 'English', 'es' => 'Español']`.
-- Folders are named by ISO 15897, as in Laravel: `es`, or `pt_BR` and `en_GB` when the country matters.
-- **Give the translations the same file name.** The address is the same in every language, and only the content changes.
-- A page without a translation is shown in a language that has it. `manual:build` checks every language and lists what is not translated.
+Folders are named by ISO 15897, as in Laravel: `es`, or `pt_BR` and `en_GB` when the country matters. **Give the translations the same file name**: the address is the same in every language, and only the content changes.
+
+**What readers see**
+
+- They start in the language of the application, set by `APP_LOCALE` or `App::setLocale()`. If it is not on the list, they see the first one.
+- A menu next to the theme button changes the language. The choice is kept in a cookie and applies only to the manual. If your application already has a language switcher, set `'language_switcher' => false` and the manual follows only the application.
+- A page without a translation is shown in a language that has it, instead of a 404. Links to it from translated pages do not work until it is translated, and `manual:build` lists them.
+
+**What to know when writing**
+
+- `manual:init` creates the first pages in every language, and `manual:make "First steps" --language=es` chooses the language of the page.
+- `manual:build` checks every language and lists what is not translated.
 - To translate an image, put a file with the same name in `es/_images`.
-- `manual:init` creates the first pages in every language. `manual:make --language=es` chooses the language of the page.
+- The interface is translated separately: for languages other than English and Portuguese, see [Translations](#translations).
+- The menu shows each language by its own name, such as `Español`, when PHP has the `intl` extension. To choose the names, use `['en' => 'English', 'es' => 'Español']`.
 
 ## Search
 
 The search box opens with `Ctrl K` (`⌘ K` on a Mac). It ignores case and accents, and ranks page titles first, then section titles, descriptions and content. The start of a word comes before the middle of one.
 
-It reads a JSON index at `/manual/_manual/search.json`, which you can use for your own integrations. Each document has `title`, `description`, `sections` (`title` and `anchor`), `content`, `path` and `url`. Hidden pages are left out.
+It reads a JSON index at `/manual/_manual/search.json`, which you can use for your own integrations. Each document has `title`, `description`, `sections` (`title` and `anchor`), `content`, `path` and `url`. Hidden pages are left out. With several languages, add `?manual_language=es` to choose one.
 
 ## Commands
 
@@ -173,7 +181,7 @@ It reads a JSON index at `/manual/_manual/search.json`, which you can use for yo
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `manual:init`          | Creates the first pages. `--reference` creates the complete package reference. `--force` overwrites. |
 | `manual:make {name}`   | Creates a page. Accepts `--title`, `--description`, `--order`, `--slug`, `--url`, `--key`, `--language`, `--hidden` and `--force`. |
-| `manual:build`         | Validates every page, lists broken links (also to sections) and missing images, and warms the cache. Fails on invalid pages.|
+| `manual:build`         | Validates every page, lists broken links (also to sections) missing images and pages without a translation, and warms the cache. Fails on invalid pages. |
 | `manual:clear`         | Removes the cache of the manual.                                                                   |
 
 ## Configuration
@@ -189,10 +197,10 @@ php artisan vendor:publish --tag=manual-config
 | `middleware`        | `['web']`                    | Applied to pages, images and search. Add `'auth'` to restrict the manual                 |
 | `site_title`        | `APP_NAME`                   | Title in the sidebar and in the browser tab                                              |
 | `locale`            | `MANUAL_LOCALE` or `null`    | `null` follows the application. Set `'en'`, `'pt_BR'` or your own [translation](#translations) to fix it |
-| `languages`         | `[]`                         | Languages of the pages. See [Several languages](#several-languages)                      |
+| `languages`         | `[]`                         | Languages of the pages, as `['en', 'es']`. See [Several languages](#several-languages)   |
 | `language_switcher` | `true`                       | Lets readers choose the language. Turn off to follow only the application                |
 | `links`             | `[]`                         | Links below the navigation: `'Label' => 'URL or path'`                                   |
-| `edit_url`          | `MANUAL_EDIT_URL`            | "Edit this page" link, e.g. `https://github.com/you/app/edit/main/docs/manual/{path}`    |
+| `edit_url`          | `MANUAL_EDIT_URL`            | "Edit this page" link, e.g. `https://github.com/you/app/edit/main/docs/manual/{path}`. `{path}` includes the folder of the language |
 | `theme.mode`        | `'auto'`                     | `auto` follows the system. `light` and `dark` set the initial theme                      |
 | `theme.toggle`      | `true`                       | Lets readers switch the theme                                                            |
 | `theme.logo`        | `null`                       | Path or URL of the logo                                                                  |
@@ -244,7 +252,7 @@ Run `php artisan manual:init --reference` in a test application to read the comp
 
 ### Translations
 
-To add a language, or change any text, publish the texts and copy the folder `en` with the name of the language:
+To add a language, or change any text, publish the texts and copy the folder `en` with the name of the language, in ISO 15897 as in the rest of Laravel:
 
 ```bash
 php artisan vendor:publish --tag=manual-lang

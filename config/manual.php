@@ -32,6 +32,7 @@ return [
     'links' => [],
 
     // Adds an "edit this page" link, e.g. 'https://github.com/you/app/edit/main/docs/manual/{path}'.
+    // {path} is the path of the file inside source_path.
     'edit_url' => env('MANUAL_EDIT_URL'),
 
     'theme' => [

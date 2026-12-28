@@ -25,6 +25,8 @@ The path is relative to the route prefix. With `route_prefix` set to `docs`, the
 
 The endpoint path is **reserved** while search is enabled. Do not create a documentation page at the same path.
 
+With [several languages](../guides/languages.md), the index has the pages of a single language: the one the reader sees. Add `?manual_language=es` to choose it.
+
 ---
 
 ## What is indexed
@@ -107,4 +109,4 @@ fetch('/manual/_manual/search.json')
   });
 ```
 
-The default Blade view ships with a built-in search UI that consumes this endpoint automatically. If you replace the view, the `$searchEndpoint` variable contains the full URL of the endpoint (or `null` if search is disabled).
+The default Blade view ships with a built-in search UI that consumes this endpoint automatically. If you replace the view, the `$searchEndpoint` variable contains the full URL of the endpoint, with the language of the page (or `null` if search is disabled).

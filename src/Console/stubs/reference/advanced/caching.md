@@ -19,6 +19,8 @@ The manifest cache stores the entire scanned document graph for the source direc
 
 **Automatic invalidation:** any file added, removed, or saved invalidates the manifest on the next request. The page is re-scanned transparently — no manual intervention is required in development. The parsed text of the other pages is reused.
 
+With [several languages](../guides/languages.md), each one has its own manifest, so a change in one does not affect the others.
+
 ---
 
 ## The page cache
@@ -83,6 +85,16 @@ Manual build complete: 16 documents scanned, 16 visible, 16 cached pages, 16 sea
 ```
 
 The command lists every invalid document and exits with a non-zero code, making it safe to use in CI pipelines. Links to pages or sections that do not exist, and images missing from the images folder, are listed as warnings.
+
+With several languages, the command checks each one and lists the pages that are not translated. They do not make it fail:
+
+```
+en
+Manual build complete: 2 documents scanned, 2 visible, 2 cached pages, 2 search documents.
+es
+Manual build complete: 1 documents scanned, 1 visible, 1 cached pages, 1 search documents.
+Not translated to "es": en/first-steps.md
+```
 
 ### `manual:clear`
 

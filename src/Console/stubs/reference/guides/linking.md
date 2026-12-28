@@ -84,6 +84,8 @@ Generates a URL for a documentation page using its `key` front matter value. Thi
 
 The target document must have a matching `key` in its front matter. If the key does not exist, the page with the link is left out of the manual and the error is reported.
 
+> With [several languages](./languages.md), `doc()` and `doc_public()` look only in the language of the page. Translate the target before linking to it.
+
 ---
 
 ### `doc_public('path')`

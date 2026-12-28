@@ -23,6 +23,7 @@ Manual turns a directory of Markdown files into a fully-rendered, searchable doc
 - **Two-layer cache** — a manifest cache for the document graph and a per-page HTML cache, both automatically invalidated when files change.
 - **Client-side search** — ranked, accent-insensitive results without a search server.
 - **Light and dark themes** — colors, fonts, logo and measures are set in the configuration file.
+- **Several languages** — one folder for each language, a menu for readers, and a list of what is left to translate.
 - **Image serving** — images are served through the same middleware stack as your documents.
 - **Dynamic helpers** — embed Laravel route URLs and links to other doc pages directly in Markdown.
 - **Callouts, captions and highlighted code** — plain Markdown, no custom components.

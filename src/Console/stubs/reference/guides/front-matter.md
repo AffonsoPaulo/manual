@@ -122,7 +122,7 @@ A stable, human-readable identifier for the document. Once set, you can referenc
 See the [installation guide]({{ doc('getting-started.installation') }}) for details.
 ```
 
-Keys are unique across the entire manual. Assigning a key is optional but strongly recommended for pages you expect to link to from multiple places.
+Keys are unique across the entire manual. With [several languages](./languages.md), they are unique in each language: give the translations of a page the same `key`. Assigning a key is optional but strongly recommended for pages you expect to link to from multiple places.
 
 ---
 

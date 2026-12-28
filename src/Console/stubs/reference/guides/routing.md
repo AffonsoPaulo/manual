@@ -25,6 +25,8 @@ Each file's URL is its path relative to `source_path`, without the `.md` extensi
 
 Two digits before a name only set the position in the sidebar: `guides/01-routing.md` also maps to `/manual/guides/routing`. See [Navigation](navigation.md#ordering-pages).
 
+With [several languages](languages.md), the path starts inside the folder of each one, so `en/guides/routing.md` and `es/guides/routing.md` share the address `/manual/guides/routing`.
+
 ### The `index.md` convention
 
 A file named `index.md` represents the URL of its **parent directory**, not a URL named `index`. This makes it the landing page for that section:
@@ -96,3 +98,5 @@ While search and images are enabled, their endpoint paths are reserved and canno
 - `_images/...` — the image serving path
 
 The path `_manual/assets/...` is always reserved for the styles and scripts of the package. A document that resolves to the search endpoint is reported and left out.
+
+With several languages, the query parameter `manual_language` is also reserved: the language menu uses it.

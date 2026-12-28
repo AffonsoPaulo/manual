@@ -1,6 +1,6 @@
 ---
 title: Guides
-description: In-depth guides on every authoring feature — front matter, routing, navigation, linking, and images.
+description: In-depth guides on every authoring feature — front matter, routing, navigation, linking, images and languages.
 order: 2
 key: guides
 ---

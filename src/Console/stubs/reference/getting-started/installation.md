@@ -11,6 +11,7 @@ key: getting-started.installation
 
 - PHP **8.3** or higher, with the `dom`, `fileinfo`, `libxml` and `mbstring` extensions
 - Laravel **12** or **13**
+- Optional: the `intl` extension, which names the languages in the menu of a manual in [several languages](../guides/languages.md)
 
 ## Step 1: install the package
 
@@ -28,9 +29,9 @@ php artisan manual:init
 
 The command creates a home page, a section and a page with Markdown examples, in the language of the application, and prints the address of the manual. Open it: the manual is live.
 
-The starter exists in English and Brazilian Portuguese. Set `MANUAL_LOCALE` in `.env` before running it to use a language different from `APP_LOCALE`.
+The starter exists in English and Brazilian Portuguese. Set `MANUAL_LOCALE` in `.env` before running it to use a language different from `APP_LOCALE`. To write in more than one, set [`languages`](./configuration.md#languages) first, and the starter is created in each of them.
 
-Existing files are skipped. Use `--force` to overwrite them, or `--reference` to create these reference pages instead of the short starter.
+Existing files are skipped. Use `--force` to overwrite them, or `--reference` to create these reference pages instead of the short starter. The reference exists only in English.
 
 ## Step 3: write
 
