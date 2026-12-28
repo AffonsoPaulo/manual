@@ -811,9 +811,15 @@
     }());
 
     /* ── Dialogs ─────────────────────────────────────────────────────────────── */
+    /* A text selected with the mouse may end outside, and that is not a click there. */
+    var pressedInside = false;
+    document.addEventListener('pointerdown', function (e) {
+        var dialog = e.target.closest('dialog.manual-dialog');
+        pressedInside = !!dialog && inside(dialog, e);
+    });
     document.addEventListener('click', function (e) {
         var dialog = e.target.closest('dialog.manual-dialog');
-        if (dialog && (e.target === dialog && !inside(dialog, e) || e.target.closest('[data-dialog-close]'))) { dialog.close(); }
+        if (dialog && (e.target === dialog && !inside(dialog, e) && !pressedInside || e.target.closest('[data-dialog-close]'))) { dialog.close(); }
     });
 
     /* A click on the space of the dialog itself is not a click outside. */
