@@ -238,14 +238,15 @@ final class DocumentScanner {
 
         foreach ($files as $file) {
             $key = ManualManifest::ruleKey($this->relativePath($file));
-            $contents = $file->isReadable() ? $this->toUtf8($this->files->get($file->getPathname())) : null;
-
-            if ($contents !== null && stripos($contents, 'middleware') === false) {
-                continue;
-            }
 
             try {
-                $rule = $contents === null ? false : $this->frontMatterParser->parse($contents, $key)->attributes['middleware'] ?? [];
+                $contents = $this->contents($file, $key);
+
+                if (stripos($contents, 'middleware') === false) {
+                    continue;
+                }
+
+                $rule = $this->frontMatterParser->parse($contents, $key)->attributes['middleware'] ?? [];
             } catch (ManualException) {
                 $rule = false;
             }
@@ -349,12 +350,28 @@ final class DocumentScanner {
     }
 
     /**
-     * A symbolic link could show any file of the server.
+     * A symbolic link, of the file or of a folder, could show any file of the server. And running out of memory here
+     * would take the whole manual down.
      */
-    private function isOutside(SplFileInfo $file): bool {
+    private function contents(SplFileInfo $file, string $relativePath): string {
+        if (! $file->isReadable()) {
+            throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
+        }
+
         $root = realpath($this->pathResolver->rootPath());
 
-        return $file->isLink() && ($root === false || ! str_starts_with((string) $file->getRealPath(), $root . DIRECTORY_SEPARATOR));
+        if ($root === false || ! str_starts_with((string) $file->getRealPath(), $root . DIRECTORY_SEPARATOR)) {
+            throw new UnreadableDocumentException(sprintf('The document "%s" is a link to a file outside the manual.', $relativePath));
+        }
+
+        // Checked before reading it, and again after: some encodings take less space than UTF-8.
+        $contents = $file->getSize() > self::MAX_BYTES ? null : $this->toUtf8($this->files->get($file->getPathname()));
+
+        if ($contents === null || strlen($contents) > self::MAX_BYTES || strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents)) > self::MAX_MARKS) {
+            throw new UnreadableDocumentException(sprintf('The document "%s" is too long. Split it into smaller pages.', $relativePath));
+        }
+
+        return $contents;
     }
 
     private function readDocument(SplFileInfo $file, string $relativePath): DocumentDescriptor {
@@ -362,21 +379,7 @@ final class DocumentScanner {
             throw new UnreadableDocumentException(sprintf('The name of the document "%s" is not valid UTF-8. Rename the file.', mb_scrub($relativePath)));
         }
 
-        if (! $file->isReadable()) {
-            throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
-        }
-
-        if ($this->isOutside($file)) {
-            throw new UnreadableDocumentException(sprintf('The document "%s" is a link to a file outside the manual.', $relativePath));
-        }
-
-        $contents = $this->toUtf8($this->files->get($file->getPathname()));
-
-        // Running out of memory here would take the whole manual down.
-        if (strlen($contents) > self::MAX_BYTES || strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents)) > self::MAX_MARKS) {
-            throw new UnreadableDocumentException(sprintf('The document "%s" is too long. Split it into smaller pages.', $relativePath));
-        }
-
+        $contents = $this->contents($file, $relativePath);
         $parsed = $this->frontMatterParser->parse($contents, $relativePath);
         $attributes = $parsed->attributes;
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);

@@ -122,9 +122,9 @@ final class UnusualContentTest extends TestCase {
     }
 
     public function test_code_that_would_never_finish_stays_without_colors(): void {
-        $html = $this->page("```css\na[href {color: red}\n[\n```\n\n```scss\ninput[type=\"text\"\n```\n\n```css\na[href] { color: red }\n```\n\n```pgsql\n" . str_repeat('$a', 3000) . "\n```");
+        $html = $this->page("```css\na[href {color: red}\n[\n```\n\n```scss\ninput[type=\"text\"\n```\n\n```css\na[href] { color: red }\n```\n\n```html\n<style>\na[href {}\n</style>\n```\n\n```js\ncss`a[href {`\n```\n\n```postgres\n" . str_repeat('$a', 3000) . "\n```");
 
-        $this->assertStringContainsString('a[href {color: red}', $html);
+        $this->assertStringContainsString('a[href {color: red}', html_entity_decode(strip_tags($html)));
         $this->assertStringContainsString('hljs-selector-attr', $html);
     }
 

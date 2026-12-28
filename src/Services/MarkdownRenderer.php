@@ -12,6 +12,7 @@ use DOMText;
 use Highlight\Highlighter;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Str;
+use ReflectionClass;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualIcon;
@@ -84,8 +85,27 @@ final class MarkdownRenderer {
         private readonly BlockRenderer $blocks,
         private readonly ConfigRepository $config,
     ) {
-        $this->highlighter = new Highlighter();
+        $this->highlighter = self::highlighter();
         $this->pageWithAnchors = new WeakMap();
+    }
+
+    /**
+     * An attribute selector without its end, as in "a[href {", kept css and scss running forever, also inside HTML and
+     * JavaScript: what tells the mistake matches the end of a line without taking anything from it.
+     */
+    private static function highlighter(): Highlighter {
+        $highlighter = new Highlighter();
+        $folder = dirname((string) (new ReflectionClass(Highlighter::class))->getFileName()) . '/languages/';
+
+        foreach (['css', 'scss'] as $name) {
+            foreach (Highlighter::registerLanguage($name, $folder . $name . '.json', true)->contains ?? [] as $mode) {
+                if (($mode->illegal ?? null) === '$') {
+                    $mode->illegal = '\\n';
+                }
+            }
+        }
+
+        return $highlighter;
     }
 
     public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
@@ -227,16 +247,19 @@ final class MarkdownRenderer {
         }
 
         // The time grows much faster than the code, and would exceed the limit of the request.
-        if ($language === null
-            || strlen($code->textContent) > self::MAX_HIGHLIGHTED_BYTES
-            || (isset(self::SLOW_CHARACTERS[$language]) && substr_count($code->textContent, self::SLOW_CHARACTERS[$language]) > 300)) {
+        if ($language === null || strlen($code->textContent) > self::MAX_HIGHLIGHTED_BYTES) {
             return null;
         }
 
         try {
-            // An attribute selector without its end, as in "a[href {", would keep these two running forever.
-            $isEndless = in_array($language, ['css', 'scss'], strict: true) && str_contains($code->textContent, '[');
-            $result = $this->highlighter->highlight($language, $code->textContent, ignoreIllegals: ! $isEndless);
+            // The first one is the name that the others, such as "postgres", stand for.
+            $slow = self::SLOW_CHARACTERS[$this->highlighter->getAliasesForLanguage($language)[0] ?? ''] ?? null;
+
+            if ($slow !== null && substr_count($code->textContent, $slow) > 300) {
+                return null;
+            }
+
+            $result = $this->highlighter->highlight($language, $code->textContent);
             $fragment = $dom->createDocumentFragment();
 
             // Control characters are not valid XML; such blocks stay without highlighting.

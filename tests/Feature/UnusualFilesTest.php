@@ -38,8 +38,16 @@ final class UnusualFilesTest extends TestCase {
             $this->get('/manual/fora')->assertServerError()->assertDontSee('Segredo');
             $this->get('/manual/dentro')->assertOk()->assertSee('Página A');
             $this->getJson('/manual/_manual/search.json')->assertDontSee('Segredo');
+
+            config()->set('manual.languages', ['pt_BR']);
+            mkdir($outside . '.d');
+            file_put_contents($outside . '.d/index.md', '# Segredo');
+            symlink($outside . '.d', $this->docsPath . '/pt_BR');
+            $this->get('/manual')->assertDontSee('Segredo');
         } finally {
             unlink($outside);
+            @unlink($outside . '.d/index.md');
+            @rmdir($outside . '.d');
         }
     }
 
