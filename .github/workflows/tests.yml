@@ -29,7 +29,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: dom, fileinfo, libxml, mbstring
           coverage: none
-      - run: composer update --no-interaction --no-progress --with "illuminate/contracts:^${{ matrix.laravel }}.0" --with "laravel/framework:^${{ matrix.laravel }}.0"
+      - run: composer update --no-interaction --no-progress --with "illuminate/contracts:${{ matrix.laravel }}.*" --with "laravel/framework:${{ matrix.laravel }}.*"
       - run: composer test
 
   quality:
