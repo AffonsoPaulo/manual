@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
 use ServeraCloud\Manual\Exceptions\ManualException;
+use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
@@ -90,6 +91,8 @@ final class DocumentController extends Controller {
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
             'homeUrl' => route('manual.document'),
             'path' => $path,
+            // The pages of a manual that got "languages" later.
+            'hasPagesOutside' => $isHome && ManualLanguages::all() !== [] && glob(app(ManualPathResolver::class)->rootPath() . '/*.md') !== [],
             'sourcePath' => rtrim((trim((string) config('manual.source_path')) ?: 'docs/manual') . '/' . ManualLanguages::current(), '/'),
         ], 404);
     }

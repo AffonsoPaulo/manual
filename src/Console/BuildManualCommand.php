@@ -123,7 +123,7 @@ final class BuildManualCommand extends Command {
             $this->warn(sprintf('"%s" has no light version, so it is never shown.', $image));
         }
 
-        if (preg_grep('/^missing image:/', array_merge(...array_values($result['warnings']))) !== []) {
+        if (preg_grep('/^missing image\b/', array_merge(...array_values($result['warnings']))) !== []) {
             $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
         }
 

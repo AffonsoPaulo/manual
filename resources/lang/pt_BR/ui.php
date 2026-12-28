@@ -90,6 +90,7 @@ return [
     'empty_title' => 'O manual ainda não tem páginas',
     'empty_text' => 'O conteúdo está sendo preparado. Volte em breve.',
     'empty_debug' => 'Crie a primeira página e volte ao navegador. Não é preciso rodar mais nada.',
+    'empty_languages' => 'Há páginas fora das pastas de idioma. Mova cada uma para a pasta do idioma dela.',
     'empty_init' => 'Comece com um modelo pronto para editar',
     'empty_make' => 'Ou crie só a página inicial',
     'empty_path' => 'Os arquivos Markdown ficam nesta pasta',

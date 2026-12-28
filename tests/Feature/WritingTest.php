@@ -434,6 +434,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('a.md', '[a](/manual/compras/rastrear) [b](/manual/compras/nada)');
 
         $this->get('/manual/compras')->assertRedirect('/manual/pedidos');
+        $this->get('/manual/compras/index')->assertRedirect('/manual/pedidos');
         $this->get('/manual/compras/rastrear')->assertRedirect('/manual/pedidos/rastrear');
         $this->get('/manual/antigo/compras/rastrear')->assertRedirect('/manual/pedidos/rastrear');
         $this->get('/manual/compras/outra')->assertRedirect('/manual/outra');
@@ -443,7 +444,7 @@ final class WritingTest extends TestCase {
         $this->get('/manual/longo/novo')->assertRedirect('/manual/curto/novo');
         $this->get('/manual/longo/velho')->assertRedirect('/manual/curto/novo');
         $this->writeDoc('volta/index.md', "---\nredirect_from: [volta/x, volta]\n---\n# V");
-        $this->get('/manual/volta/x/x/x')->assertRedirect('/manual/volta');
+        $this->get('/manual/volta/x/x/x')->assertNotFound();
         $this->assertStringNotContainsString('pedidos/dentro', (string) $this->get('/manual/compras/dentro')->headers->get('Location'));
         $this->assertSame(['broken link: /manual/compras/nada'], $this->warnings('a.md'));
     }
@@ -560,6 +561,17 @@ final class WritingTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/3.contas-a-pagar/estornar-boleto.md');
     }
 
+    public function test_a_folder_moved_into_itself_does_not_redirect_forever(): void {
+        $this->writeDoc('guia/antigo/index.md', "---\nredirect_from: guia\n---\n# G");
+        $this->writeDoc('guia/antigo/a.md', '# A');
+        $this->writeDoc('b/index.md', "---\nredirect_from: c\n---\n# B");
+        $this->writeDoc('c/d/index.md', "---\nredirect_from: b\n---\n# D");
+
+        $this->get('/manual/guia/a')->assertRedirect('/manual/guia/antigo/a');
+        $this->get('/manual/guia/nada')->assertNotFound();
+        $this->get('/manual/c/nada')->assertNotFound();
+    }
+
     public function test_new_folders_have_clean_names_and_keep_their_title(): void {
         $this->artisan('manual:make', ['name' => 'Contas a pagar/2. Gestão de ERP/Pagar um boleto'])->assertSuccessful();
 
@@ -569,6 +581,71 @@ final class WritingTest extends TestCase {
         $this->get('/manual/contas-a-pagar/gestao-de-erp')->assertOk()->assertSee('Pagar um boleto');
     }
 
+    public function test_new_folders_do_not_break_what_exists(): void {
+        $this->writeDoc('gestao.md', '# Gestão');
+        $this->artisan('manual:make', ['name' => 'Gestão/Pagar um boleto'])->assertSuccessful();
+        $this->assertFileDoesNotExist($this->docsPath . '/gestao/index.md');
+        $this->artisan('manual:make', ['name' => 'Férias/'])->assertSuccessful();
+        $this->assertStringContainsString('# Férias', (string) file_get_contents($this->docsPath . '/ferias.md'));
+        $this->artisan('manual:make', ['name' => 'Saúde / Index'])->assertSuccessful();
+        $this->assertStringContainsString('# Saúde', (string) file_get_contents($this->docsPath . '/saude/index.md'));
+        $this->artisan('manual:make', ['name' => 'Secretária/Plano', '--draft' => true])->assertSuccessful();
+        $this->artisan('manual:build', ['--strict' => true])->assertSuccessful();
+        config()->set('app.debug', false);
+        $this->get('/manual/secretaria')->assertNotFound();
+        $this->get('/manual')->assertDontSee('Secretária');
+    }
+
+    public function test_a_page_with_a_number_is_not_created_twice(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/2.p.md', '# P');
+        $this->writeDoc('en/1.p.md', '# P');
+        $this->writeDoc('en/versoes/11.0/a.md', '# A');
+
+        $this->artisan('manual:make', ['name' => 'p', '--language' => 'pt_BR'])->expectsOutputToContain('"2.p.md" already exists')->assertFailed();
+        $this->artisan('manual:make', ['name' => 'versoes/1.10/a', '--language' => 'pt_BR'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/pt_BR/versoes/1.10/a.md');
+        $this->writeDoc('en/C#/a.md', '# A');
+        $this->artisan('manual:make', ['name' => 'C++/a', '--language' => 'pt_BR'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/pt_BR/C++/a.md');
+        $this->artisan('manual:make', ['name' => 'Versão 1.10', '--language' => 'pt_BR'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/pt_BR/versao-1-10.md');
+    }
+
+    public function test_one_word_and_hyphens_are_titles_too(): void {
+        $this->artisan('manual:make', ['name' => 'Financeiro/Raio-X'])->assertSuccessful();
+        $this->artisan('manual:make', ['name' => 'Financeiro/Boletos'])->expectsOutputToContain('/manual/financeiro/boletos')->assertSuccessful();
+        $this->artisan('manual:make', ['name' => 'Check-in/FAQ'])->assertSuccessful();
+
+        $this->assertSame(['check-in', 'financeiro'], array_map(basename(...), glob($this->docsPath . '/*', GLOB_ONLYDIR) ?: []));
+        $this->get('/manual/financeiro/raio-x')->assertOk()->assertSee('<h1>Raio-X</h1>', false);
+        $this->get('/manual/check-in')->assertOk()->assertSee('<h1>Check-in</h1>', false);
+        $this->get('/manual/check-in/FAQ')->assertOk();
+    }
+
+    public function test_messages_name_the_file_to_fix(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('index.md', '# Antiga');
+        app()->setLocale('pt_BR');
+        $this->get('/manual')->assertNotFound()->assertSee('Há páginas fora das pastas de idioma')->assertDontSee('manual:init');
+
+        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png)');
+        $this->writeDoc('pt_BR/a.md', "[!INCLUDE file=\"aviso.md\"]\n\n[y](outra.md)");
+        $this->writeDoc('pt_BR/novo/index.md', "---\nredirect_from: velho\n---\n# N");
+        $this->writeDoc('pt_BR/novo/p.md', '# P');
+        $this->writeDoc('en/velho/index.md', '# V');
+
+        ManualLanguages::using('pt_BR', function (): void {
+            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
+            $this->assertStringContainsString('leads to "en/velho/index.md"', $this->warnings('novo/index.md')[0]);
+        });
+
+        rename($this->docsPath . '/en/velho', $this->docsPath . '/en/novo');
+        $this->writeDoc('en/novo/p.md', '# P');
+        app()->setLocale('en');
+        $this->get('/manual/velho/p')->assertRedirect('/manual/novo/p');
+    }
+
     public function test_a_translation_has_the_position_of_the_original(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/index.md', "# I\n\n[!CARDS from=sections only=\"alfa\"]");
@@ -576,7 +653,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('en/index.md', "---\nredirect_from: alfa/p\n---\n# I\n\n[!CARDS from=sections only=\"alfa, beta\"]");
 
         $warnings = ManualLanguages::using('en', fn(): array => $this->warnings('index.md'));
-        $this->assertStringContainsString('does nothing, because that address leads to "2.alfa/1.p.md"', $warnings[0]);
+        $this->assertStringContainsString('does nothing, because that address leads to "pt_BR/2.alfa/1.p.md"', $warnings[0]);
         $this->assertStringContainsString('there is no section named "beta"', $warnings[1]);
         $this->assertCount(2, $warnings);
 
@@ -665,7 +742,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('en/velho.md', '# Old');
 
         $this->get('/manual/velho')->assertOk()->assertSee('Old');
-        $this->assertStringContainsString('that address leads to "velho.md"', $this->warnings('novo.md')[0]);
+        $this->assertStringContainsString('that address leads to "en/velho.md"', $this->warnings('novo.md')[0]);
     }
 
     public function test_a_missing_section_page_gets_the_right_command(): void {
@@ -679,7 +756,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_strict_forgets_the_warnings_of_the_last_run(): void {
-        $this->writeDoc('index.md', '[x](nada.md)');
+        $this->writeDoc('index.md', '[x](nada.md) ![i](@image/nada.png)');
         $this->assertSame(1, Artisan::call('manual:build', ['--strict' => true]));
         $this->writeDoc('index.md', '# Certo');
         $this->assertSame(0, Artisan::call('manual:build', ['--strict' => true]));

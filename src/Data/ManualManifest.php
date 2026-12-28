@@ -212,36 +212,43 @@ final readonly class ManualManifest {
      * The page that had this address before. The old address of a section is also the one of what is inside it.
      */
     public function documentMovedFrom(string $routePath): ?DocumentDescriptor {
-        return $this->movedFrom($routePath, []);
+        $used = [];
+
+        return $this->movedFrom($routePath, $used);
     }
 
     /**
-     * @param  list<string>  $visited  Addresses already tried, since a page may move more than once.
+     * @param  array<string, true>  $used  A page may move more than once, but each section leads to its new address only once:
+     *                                     a folder moved into itself would give longer addresses forever.
      */
-    private function movedFrom(string $routePath, array $visited): ?DocumentDescriptor {
+    private function movedFrom(string $routePath, array &$used): ?DocumentDescriptor {
+        $folder = (string) preg_replace('~/index$~D', '', $routePath);
+
         foreach ($this->documents as $document) {
-            if (in_array($routePath, $document->redirectFrom, strict: true)) {
+            if (array_intersect([$routePath, $folder], $document->redirectFrom) !== []) {
                 return $document;
             }
         }
 
-        $routePath = (string) preg_replace('~/index$~D', '', $routePath);
-        $folder = $routePath;
+        $routePath = $folder;
 
         // From the closest section to the farthest one.
         while (($end = strrpos($folder, '/')) !== false) {
             $folder = substr($folder, 0, $end);
 
             foreach ($this->documents as $document) {
-                if (! $document->isIndex || ! in_array($folder, $document->redirectFrom, strict: true)) {
+                $rule = $document->relativePath . ':' . $folder;
+
+                if (! $document->isIndex || isset($used[$rule]) || ! in_array($folder, $document->redirectFrom, strict: true)) {
                     continue;
                 }
+
+                $used[$rule] = true;
 
                 // The "slug" of a section changes only its own page.
                 foreach (array_unique([$document->routePath, ManualPathResolver::routePathOf($document->relativePath)]) as $section) {
                     $address = ltrim($section . substr($routePath, $end), '/');
-                    $page = $this->documentForRoute($address)
-                        ?? (in_array($address, $visited, strict: true) ? null : $this->movedFrom($address, [...$visited, $address]));
+                    $page = $this->documentForRoute($address) ?? $this->movedFrom($address, $used);
 
                     if ($page !== null) {
                         return $page;

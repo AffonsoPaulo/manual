@@ -148,7 +148,7 @@ final class BlockChecker {
                     default => 'the caption is not between straight quotes',
                 },
                 str_contains($matches[1], ' ') ? '<' . $matches[1] . '>' : $matches[1],
-                isset($matches[2]) ? ' "' . preg_replace('/"([^"]*)"/', '“$1”', $matches[2]) . '"' : '',
+                isset($matches[2]) ? ' "' . str_replace('"', '”', (string) preg_replace('/"([^"]*)"/', '“$1”', $matches[2])) . '"' : '',
             )
             : null;
     }

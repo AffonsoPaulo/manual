@@ -41,6 +41,12 @@ A partir daí, páginas fora dessas pastas são ignoradas.
 
 Copie `pt_BR/primeiros-passos.md` para `es/primeiros-passos.md` e traduza o texto. **Mantenha o nome do arquivo** e, se houver, o `slug` ou a `url`: a tradução é encontrada pela URL, que precisa ser a mesma. Se a página tiver uma [`key`](../write/page-settings.md#identificador-fixo), mantenha-a também.
 
+Se preferir começar com uma página vazia, repita o caminho e informe o título traduzido:
+
+```bash
+php artisan manual:make primeiros-passos --language=es --title="Primeros pasos"
+```
+
 Abra `/manual/primeiros-passos`. No topo, ao lado do botão de tema, agora há um seletor de idioma. Escolha *Español*: o conteúdo muda e a URL continua a mesma.
 
 ### 4. Traduza a interface
@@ -60,7 +66,7 @@ Not translated to "es": pt_BR/clientes/cadastrar-um-cliente.md
 ```
 
 [!TIP]
-Em um manual novo, defina `languages` antes de rodar o `manual:init`. Assim, as primeiras páginas já são criadas na pasta de cada idioma. Depois, use `manual:make "Primeiros passos" --language=es` para escolher o idioma da página.
+Em um manual novo, defina `languages` antes de rodar o `manual:init`. Assim, as primeiras páginas já são criadas na pasta de cada idioma. Depois, use `manual:make "Primeiros passos" --language=pt_BR` para escolher o idioma da página.
 [/TIP]
 
 ## Publicar sem ter tudo traduzido

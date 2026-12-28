@@ -41,6 +41,12 @@ From now on, pages outside these folders are ignored.
 
 Copy `en/getting-started.md` to `es/getting-started.md` and translate the text. **Keep the file name the same**, along with the `slug` or `url` if there is one: a page is matched with its translation by the URL, which has to be the same. If the page has a [`key`](../write/page-settings.md#permanent-key), keep that too.
 
+If you'd rather start from an empty page, repeat the path and give the translated title:
+
+```bash
+php artisan manual:make getting-started --language=es --title="Primeros pasos"
+```
+
 Open `/manual/getting-started`. There's now a language menu at the top, next to the theme button. Choose *Español*: the content changes and the URL stays the same.
 
 ### 4. Translate the interface
@@ -60,7 +66,7 @@ Not translated to "es": en/customers/add-a-customer.md
 ```
 
 [!TIP]
-Starting from scratch? Set `languages` before you run `manual:init`, and the first pages will be created in each language's folder. After that, use `manual:make "Getting started" --language=es` to choose the language of a new page.
+Starting from scratch? Set `languages` before you run `manual:init`, and the first pages will be created in each language's folder. After that, use `manual:make "Getting started" --language=en` to choose the language of a new page.
 [/TIP]
 
 ## Publish before everything is translated

@@ -55,10 +55,15 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     private function create(ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): int {
         try {
             $this->checkAddress();
-            [$name, $title] = $this->fileNameAndTitle((string) $this->argument('name'));
+            // "guides/" is the page "guides".
+            [$name, $title] = $this->fileNameAndTitle(rtrim((string) $this->argument('name'), " \t\n\r/\\") ?: (string) $this->argument('name'));
             [$name, $folders] = $this->inNumberedFolders($name, $paths);
             $target = $paths->resolveDocumentPath($name);
             $exists = $writer->exists($target->absolutePath);
+
+            if ($target->isIndex) {
+                $title = $folders[implode('/', $target->directorySegments)] ?? null;
+            }
 
             if ($exists && ! $this->option('force')) {
                 throw new DocumentAlreadyExistsException(sprintf(
@@ -72,14 +77,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
                 $this->textOption('title') ?? $title ?? $target->suggestedTitle(),
             ));
 
-            foreach ($folders as $folder => $folderTitle) {
-                $index = $paths->resolveDocumentPath($folder . '/index.md')->absolutePath;
-
-                if (! $writer->exists($index)) {
-                    $writer->write($index, '# ' . $this->escapeMarkdown($folderTitle) . "\n");
-                    $this->info(sprintf('Section "%s" created: %s', $folderTitle, $index));
-                }
-            }
+            $this->writeSections($folders, $paths, $writer, $scanner);
         } catch (ManualException $exception) {
             $this->error($exception->getMessage());
 
@@ -89,6 +87,25 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $this->info(sprintf('Manual document %s: %s', $exists ? 'overwritten' : 'created', $target->absolutePath));
 
         return $this->reportUrl($scanner, $target);
+    }
+
+    /**
+     * @param  array<string, string>  $folders
+     */
+    private function writeSections(array $folders, ManualPathResolver $paths, DocumentWriter $writer, DocumentScanner $scanner): void {
+        foreach ($folders as $folder => $title) {
+            $index = $paths->resolveDocumentPath($folder . '/index.md');
+
+            // A page beside the folder, as in "billing.md", may already have the address.
+            if ($writer->exists($index->absolutePath) || $scanner->scanPortable()->documentForRoute(ManualPathResolver::routePathOf($index->relativePath)) !== null) {
+                continue;
+            }
+
+            // A page that readers do not see yet does not show its section either.
+            $settings = implode('', array_map(fn(string $name): string => $name . ": true\n", array_filter(['draft', 'hidden'], fn(string $name): bool => (bool) $this->option($name))));
+            $writer->write($index->absolutePath, ($settings === '' ? '' : "---\n" . $settings . "---\n\n") . '# ' . $this->escapeMarkdown($title) . "\n");
+            $this->info(sprintf('Section "%s" created: %s', $title, $index->absolutePath));
+        }
     }
 
     /**
@@ -120,16 +137,30 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      */
     private function fileNameAndTitle(string $name): array {
         if (! preg_match('~^(.*?)([^/\\\\]+?)(?:\.md)?$~isu', trim($name), $matches)
-            || ! preg_match(preg_match('/\.md$/i', trim($name)) ? '/\s|[^\x00-\x7F]/' : '/\s|[^\x00-\x7F]|^(?:\d+\.)?[A-Z][a-z]+$/', $matches[2])) {
+            || ! (preg_match('/\.md$/i', trim($name)) ? preg_match('/\s|[^\x00-\x7F]/', $matches[2]) : $this->isTitle($matches[2]))) {
             return [$name, null];
         }
 
         $title = NumberedName::without(trim($matches[2]));
-        $slug = Str::slug($title);
+        $slug = $this->slug($title);
         // "4. Error codes" keeps its position: 4.error-codes.
         $number = rtrim(substr(trim($matches[2]), 0, -strlen($title)));
 
         return $slug === '' ? [$name, null] : [$matches[1] . $number . $slug, $title];
+    }
+
+    /**
+     * "Billing", "Check-in" and "First steps" are titles. "billing", "check-in", "FAQ" and "README_old" are already names.
+     */
+    private function isTitle(string $name): bool {
+        return preg_match('/\s|[^\x00-\x7F]|^(?:\d+\.)?[A-Z](?:[a-z]+|[A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)$/', $name) === 1;
+    }
+
+    /**
+     * The point of "1.10" stays as a separator, or it would be the same name as "11.0".
+     */
+    private function slug(string $title): string {
+        return Str::slug((string) preg_replace('/(?<=\d)[.,](?=\d)/', '-', $title));
     }
 
     /**
@@ -139,7 +170,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
      * @return array{string, array<string, string>}  The path, and the title of each new folder that its name cannot tell.
      */
     private function inNumberedFolders(string $name, ManualPathResolver $paths): array {
-        $segments = explode('/', str_replace('\\', '/', $name));
+        $segments = array_map(trim(...), explode('/', str_replace('\\', '/', $name)));
         $file = (string) array_pop($segments);
         $languages = array_diff(ManualLanguages::all(), [ManualLanguages::current()]);
         $roots = [$paths->sourcePath(), ...array_map($paths->languagePath(...), array_values($languages))];
@@ -147,7 +178,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         $titles = [];
 
         foreach ($segments as $segment) {
-            if (in_array($segment, ['', '.', '..'], strict: true) || is_dir($roots[0] . $path . '/' . $segment)) {
+            if (in_array($segment, ['', '.', '..'], strict: true)) {
                 $path .= '/' . $segment;
 
                 continue;
@@ -155,9 +186,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
             $existing = $this->sameName($segment, $roots, $path, GLOB_ONLYDIR);
             $title = NumberedName::without($segment);
-            $slug = Str::slug($title);
+            $slug = $this->slug($title);
 
-            if ($existing === null && $slug !== '' && preg_match('/\s|[^\x00-\x7F]/', $segment)) {
+            if ($existing === null && $slug !== '' && $this->isTitle($segment)) {
                 $existing = rtrim(substr($segment, 0, -strlen($title))) . $slug;
 
                 if (FileLabel::of($existing) !== $title) {
@@ -169,9 +200,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
         }
 
         $basename = (string) preg_replace('/\.md$/i', '', $file);
-        $translated = NumberedName::position($basename) === null ? $this->sameName($basename, array_slice($roots, 1), $path, 0) : null;
+        $numbered = NumberedName::position($basename) === null ? $this->sameName($basename, $roots, $path, 0) : null;
 
-        return [substr($path . '/' . ($translated ?? $file), 1), $titles];
+        return [substr($path . '/' . ($numbered ?? $file), 1), $titles];
     }
 
     /**
@@ -183,9 +214,11 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             // The ones with "_", such as "_images", have no pages.
             $names = preg_grep('/^_/', $names, PREG_GREP_INVERT) ?: [];
             $plain = fn(string $name): string => NumberedName::without($flags === GLOB_ONLYDIR ? $name : substr($name, 0, -3));
-            $same = array_filter($names, fn(string $name): bool => $plain($name) === $written);
-            // As the menu shows it: "Accounts payable" for "3.accounts-payable".
-            $similar = array_filter($names, fn(string $name): bool => Str::slug($written) !== '' && Str::slug($plain($name)) === Str::slug($written));
+            $same = [...array_intersect($names, [$written]), ...array_filter($names, fn(string $name): bool => $plain($name) === $written)];
+            // A folder may be written as the menu shows it: "Accounts payable" for "3.accounts-payable". "C++" is not "C#".
+            $similar = $flags === GLOB_ONLYDIR && $this->slug($written) !== '' && ! preg_match('/[#+]/', $written)
+                ? array_filter($names, fn(string $name): bool => ! preg_match('/[#+]/', $name) && $this->slug($plain($name)) === $this->slug($written))
+                : [];
             $found = [...$same, ...$similar][0] ?? null;
 
             if ($found !== null) {

@@ -90,6 +90,7 @@ return [
     'empty_title' => "This manual doesn't have any pages yet",
     'empty_text' => 'The content is on its way. Come back soon.',
     'empty_debug' => "Create the first page and come back here. You don't need to run anything else.",
+    'empty_languages' => 'There are pages outside the language folders. Move each one to the folder of its language.',
     'empty_init' => 'Start from a ready-made template',
     'empty_make' => 'Or create just the home page',
     'empty_path' => 'Your Markdown files go in this folder',

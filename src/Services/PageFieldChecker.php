@@ -77,13 +77,22 @@ final class PageFieldChecker {
 
             // A translation may have the same name and another address.
             if ($owner !== null && ($owner->relativePath !== $document->relativePath || $owner->routePath !== $document->routePath)) {
-                $warnings[] = sprintf('"redirect_from: %s" does nothing, because that address leads to "%s".', $address, $owner->relativePath);
+                $warnings[] = sprintf('"redirect_from: %s" does nothing, because that address leads to "%s".', $address, $this->fileOf($owner, $document));
             } elseif ($owner?->routePath === $address) {
                 $warnings[] = sprintf('"redirect_from: %s" is the current address of the page. Write the one it had before.', $address);
             }
         }
 
         return $warnings;
+    }
+
+    /**
+     * With the folder of the language, when it is not the one of the page.
+     */
+    private function fileOf(DocumentDescriptor $owner, DocumentDescriptor $document): string {
+        $folder = fn(DocumentDescriptor $page): string => basename(substr($page->absolutePath, 0, -strlen($page->relativePath)));
+
+        return $folder($owner) === $folder($document) ? $owner->relativePath : $folder($owner) . '/' . $owner->relativePath;
     }
 
     private function middlewareExists(string $name): bool {

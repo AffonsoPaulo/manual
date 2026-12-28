@@ -56,7 +56,7 @@ final class PageChecker {
                 continue;
             }
 
-            $warnings[] = 'broken link: ' . $written . match (true) {
+            $warnings[] = 'broken link' . $this->includedFrom($written, $document) . ': ' . $written . match (true) {
                 $target !== null => Suggestion::sentence($this->section($written, $target)),
                 preg_match('~^[^/@\s]+@[^/@\s]+\.[a-z]+$~i', $written) === 1 => sprintf('. Did you mean "mailto:%s"?', $written),
                 preg_match('~^(?:www\.|[^/]+\.(?:com|org|net|gov|br|io|dev)(?:/|$))~i', $written) === 1 => sprintf('. Did you mean "https://%s"?', $written),
@@ -66,6 +66,20 @@ final class PageChecker {
         }
 
         return $warnings;
+    }
+
+    /**
+     * Where to fix a link that came from "_includes".
+     */
+    private function includedFrom(string $written, DocumentDescriptor $document): string {
+        if ($document->includes === []) {
+            return '';
+        }
+
+        $before = strstr($document->markdown, $written, before_needle: true);
+        $place = $before === false ? 'line' : $document->placeOf(substr_count($before, "\n") + 1);
+
+        return str_starts_with($place, 'line') ? '' : ' in ' . $place;
     }
 
     /**
@@ -154,7 +168,7 @@ final class PageChecker {
         $folder = $this->paths->imagesFolder() . '/';
         $names = $missing === [] ? [] : array_map(fn(string $path): string => '@image/' . substr($path, strlen($folder)), $this->images->all());
 
-        return array_map(fn(string $written): string => 'missing image: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
+        return array_map(fn(string $written): string => 'missing image' . $this->includedFrom($written, $document) . ': ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
     }
 
     /**
@@ -170,6 +184,6 @@ final class PageChecker {
         // The folder is only read when there is something to look for.
         $names = $missing === [] ? [] : $this->fileNames();
 
-        return array_map(fn(string $written): string => 'missing file: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
+        return array_map(fn(string $written): string => 'missing file' . $this->includedFrom($written, $document) . ': ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
     }
 }
