@@ -209,13 +209,23 @@ final class PageChecker {
         }
 
         // It has its own warning.
-        $missing = array_values((array) preg_grep('~^@images?/|' . BlockChecker::NOT_AN_IMAGE . '~i', $this->renderer->missingImages($document), PREG_GREP_INVERT));
+        $missing = array_values((array) preg_grep('~^@images?/~', $this->renderer->missingImages($document), PREG_GREP_INVERT));
         $folder = $this->paths->mediaFolder() . '/';
         $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), $this->media->all());
 
-        return array_map(fn(string $written): string => (Video::isFile($written) ? 'missing video' : 'missing image') . $this->placeOf($written, $document) . ': ' . $written . (in_array($written, $names, strict: true)
-            ? '. The file exists, but what is inside it does not match its extension, or the extension is not in "media.extensions".'
-            : Suggestion::sentence(Suggestion::closestFile($written, $names))), $missing);
+        return array_map(function(string $written) use ($document, $names): string {
+            $place = $this->placeOf($written, $document) . ': ' . $written;
+
+            return match (true) {
+                preg_match('~' . BlockChecker::NOT_AN_IMAGE . '~i', $written) === 1 => sprintf('broken link%s. Put it in the folder "%s" and write [Text](@file/%3$s) or [!FILE url="@file/%3$s"].', $place, $this->paths->filesFolder(), basename($written)),
+                in_array($written, $names, strict: true) => $this->kindOf($written) . $place . '. The file exists, but what is inside it does not match its extension, or the extension is not in "media.extensions".',
+                default => $this->kindOf($written) . $place . Suggestion::sentence(Suggestion::closestFile($written, $names)),
+            };
+        }, $missing);
+    }
+
+    private function kindOf(string $written): string {
+        return Video::isFile($written) ? 'missing video' : 'missing image';
     }
 
     /**

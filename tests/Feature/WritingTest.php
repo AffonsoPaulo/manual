@@ -475,7 +475,7 @@ final class WritingTest extends TestCase {
         $this->assertStringNotContainsString('e.mp4', $html);
         $this->assertMatchesRegularExpression('~href="http://localhost/manual/b".*?Outra.*?Texto~s', $html);
         $this->assertSame([
-            'line 7: the video "c" appears as a link, because it is not alone. Leave a blank line before and after it.',
+            'line 7: the video "c" appears as a link. Remove the link around it to show the player.',
             'line 12: the video "e" does not appear, because a card has a link and shows only images. Put it outside [!CARDS].',
         ], $this->warnings('index.md'));
     }
@@ -486,10 +486,19 @@ final class WritingTest extends TestCase {
 
         $this->assertSame([
             'line 1: "@file/guia.pdf" is not an image or a video, so it does not appear. Write [!FILE url="@file/guia.pdf" title="…"].',
-            'line 3: "@media/som.mp3" is not an image or a video, so it does not appear. Write [!FILE url="@file/som.mp3" title="…"].',
             'line 5: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](@media/a.mp4).',
             'line 7: "<video src="a.mp4">" does not appear, because HTML is removed. Write ![What it shows](@media/tour.mp4).',
-        ], $this->warnings('a.md'));
+            'broken link in line 3: @media/som.mp3. Put it in the folder "_files" and write [Text](@file/som.mp3) or [!FILE url="@file/som.mp3"].',
+        ], $this->warningsWithLines('a.md'));
+
+        // In the wrong folder, it is never served.
+        $this->writeDoc('_media/guia.pdf', '%PDF-1.4');
+        $this->writeDoc('a.md', "![x](nada.pdf) [Guia](@media/guia.pdf)\n\n[!CARDS]\n- ![Tour](https://youtu.be/abcdefghijk) Veja.\n[/CARDS]");
+        $this->assertSame([
+            'broken link in line 1: nada.pdf. Put it in the folder "_files" and write [Text](@file/nada.pdf) or [!FILE url="@file/nada.pdf"].',
+            'broken link in line 1: @media/guia.pdf. Put it in the folder "_files" and write [Text](@file/guia.pdf) or [!FILE url="@file/guia.pdf"].',
+        ], $this->warningsWithLines('a.md'));
+        $this->get('/manual/a')->assertSee('Broken link: <code>@media/guia.pdf</code>', false);
     }
 
     public function test_addresses_that_are_not_text_or_have_sentences(): void {

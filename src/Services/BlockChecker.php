@@ -637,11 +637,14 @@ final class BlockChecker {
         };
     }
 
+    /**
+     * One that should be in the folder of the images has another warning, as a missing one.
+     */
     private function notAnImage(Image $node): ?string {
         $url = trim($node->getUrl());
 
-        return preg_match('~' . self::NOT_AN_IMAGE . '~i', $url) === 1
-            ? sprintf('"%s" is not an image or a video, so it does not appear. Write [!FILE url="%s" title="…"].', $url, preg_replace('~^@media/~', '@file/', $url))
+        return preg_match('~' . self::NOT_AN_IMAGE . '~i', $url) === 1 && FileCard::from($url) !== null
+            ? sprintf('"%s" is not an image or a video, so it does not appear. Write [!FILE url="%s" title="…"].', $url, $url)
             : null;
     }
 
@@ -649,19 +652,26 @@ final class BlockChecker {
         $url = trim($node->getUrl());
         $title = StringContainerHelper::getChildText($node);
         $parent = $node->parent();
+        $card = $this->cardOf($node);
 
         return match (true) {
             ! Video::isFile($url) && Video::from($url) === null => preg_match('~^https?://(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com)(?:[/?#]|$)~i', $url) === 1
                 ? sprintf('"%s" is not the address of a video. Copy the one of the page that plays it.', $url)
                 : null,
-            $this->isInCard($node) => sprintf('the video "%s" does not appear, because a card has a link and shows only images. Put it outside [!CARDS].', $title ?: $url),
+            $card !== null && $this->hasLink($card) => sprintf('the video "%s" does not appear, because a card has a link and shows only images. Put it outside [!CARDS].', $title ?: $url),
             trim($title) === '' => sprintf('the video has no description, for those who cannot see it. Write ![What it shows](%s).', $url),
+            // It is the link of the card.
+            $card !== null => null,
+            $parent instanceof Link => sprintf('the video "%s" appears as a link. Remove the link around it to show the player.', $title),
             ! ($parent instanceof Paragraph || $parent instanceof TableCell) || $node->previous() !== null || $node->next() !== null => sprintf('the video "%s" appears as a link, because it is not alone. Leave a blank line before and after it.', $title),
             default => null,
         };
     }
 
-    private function isInCard(Node $node): bool {
+    /**
+     * The item of [!CARDS] that has it.
+     */
+    private function cardOf(Node $node): ?Node {
         $item = $node->parent();
 
         while ($item !== null && ! $item instanceof ListItem) {
@@ -670,11 +680,11 @@ final class BlockChecker {
 
         for ($block = $item; $block !== null; $block = $block->parent()) {
             if ($block instanceof ManualBlock && $block->name === 'cards') {
-                return $item !== null && $this->hasLink($item);
+                return $item;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -694,7 +704,7 @@ final class BlockChecker {
 
         foreach ($this->visibleChildren($block) as $child) {
             foreach ($child instanceof ListBlock ? $child->children() : [$child] as $item) {
-                if (! $child instanceof ListBlock || ! $this->hasLink($item)) {
+                if (! $child instanceof ListBlock || ! ($this->hasLink($item) || $this->hasVideoWithText($item))) {
                     return sprintf('"%s" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".', Str::limit(trim(StringContainerHelper::getChildText($item)), 40));
                 }
             }
@@ -711,6 +721,19 @@ final class BlockChecker {
             [...$block->children()],
             fn(Node $child): bool => ! $child instanceof HtmlBlock || ! str_starts_with(ltrim($child->getLiteral()), '<!--'),
         ));
+    }
+
+    /**
+     * Beside a text, a video is a link to it.
+     */
+    private function hasVideoWithText(Node $node): bool {
+        foreach ($node->iterator() as $child) {
+            if ($child instanceof Image && Video::from($child->getUrl()) !== null && ($child->previous() ?? $child->next()) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasLink(Node $node): bool {
