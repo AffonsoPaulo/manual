@@ -98,7 +98,15 @@ Por exemplo, para guardar as imagens em uma pasta chamada `telas` e aceitar só 
 ],
 ```
 
-Nas páginas, `@image/` continua igual e passa a procurar na pasta nova. Se as suas imagens estão todas em outro site, `'enabled' => false` desliga essa parte do pacote, e `@image/` deixa de funcionar.
+Nas páginas, `@image/` continua igual e passa a procurar na pasta nova.
+
+Se as suas imagens estão todas em outro site, desligue essa parte do pacote. `@image/` deixa de funcionar:
+
+```php
+'images' => [
+    'enabled' => false,
+],
+```
 
 ## Markdown
 

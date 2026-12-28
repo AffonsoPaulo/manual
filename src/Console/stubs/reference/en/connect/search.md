@@ -13,7 +13,7 @@ The search is ready to use. Press `Ctrl K` (`⌘ K` on a Mac) on any page of the
 
 All the words typed must be on the page. Upper case letters and accents make no difference, so "resume" finds "Résumé".
 
-The results come in this order: pages with the words in the title, in the titles of the parts, in the description and, last, in the text. To make a page easy to find, use in the title and in the [`description`](../write/page-settings.md#summarize-the-page) the words people use, and not those of the code.
+The results come in this order: pages with the words in the title, in the titles of the parts, in the description and, last, in the text. A word that starts with what was typed comes before one that only contains it. To make a page easy to find, use in the title and in the [`description`](../write/page-settings.md#summarize-the-page) the words people use, and not those of the code.
 
 [Hidden](../write/page-settings.md#hide-a-page) pages do not appear in the search.
 

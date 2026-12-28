@@ -98,7 +98,15 @@ For example, to keep the images in a folder called `screens` and accept only two
 ],
 ```
 
-On the pages, `@image/` stays the same and now looks in the new folder. If all your images are on another site, `'enabled' => false` turns off this part of the package, and `@image/` stops working.
+On the pages, `@image/` stays the same and now looks in the new folder.
+
+If all your images are on another site, turn off this part of the package. `@image/` stops working:
+
+```php
+'images' => [
+    'enabled' => false,
+],
+```
 
 ## Markdown
 

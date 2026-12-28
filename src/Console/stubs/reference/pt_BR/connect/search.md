@@ -13,7 +13,7 @@ A busca já vem pronta. Pressione `Ctrl K` (`⌘ K` no Mac) em qualquer página 
 
 Todas as palavras digitadas precisam estar na página. Letras maiúsculas e acentos não fazem diferença, então "emissao" encontra "Emissão".
 
-Os resultados vêm nesta ordem: páginas com as palavras no título, nos títulos das partes, na descrição e, por último, no texto. Para que uma página seja encontrada, use no título e na [`description`](../write/page-settings.md#resumir-a-página) as palavras que as pessoas usam, e não as do código.
+Os resultados vêm nesta ordem: páginas com as palavras no título, nos títulos das partes, na descrição e, por último, no texto. Uma palavra que começa com o que foi digitado vem antes de outra que só o contém. Para que uma página seja encontrada, use no título e na [`description`](../write/page-settings.md#resumir-a-página) as palavras que as pessoas usam, e não as do código.
 
 Páginas [escondidas](../write/page-settings.md#esconder-uma-página) não aparecem na busca.
 

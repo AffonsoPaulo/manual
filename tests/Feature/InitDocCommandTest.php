@@ -92,7 +92,7 @@ final class InitDocCommandTest extends TestCase {
 
         foreach (['en', 'pt_BR'] as $language) {
             foreach ($this->files->allFiles($folder . $language) as $file) {
-                $text = $file->getContents();
+                $text = $this->withUnixLines($file->getContents());
                 preg_match_all('/^(?:order|key)(?=:)|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^> \[!\w+\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
                 $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = [...$matches[0], ...preg_grep('/^(?:order|key): /', explode("\n", explode("\n---\n", $text)[0]))];
             }
@@ -112,15 +112,16 @@ final class InitDocCommandTest extends TestCase {
             array_push($settings, ...($isGroup ? array_map(fn(string $name): string => $key . '.' . $name, array_keys($value)) : [$key]));
         }
 
-        preg_match('/:root \{(.*?)\n\}/s', $this->files->get($package . '/resources/dist/layout.css'), $root);
+        preg_match('/:root \{(.*?)\n\}/s', $this->withUnixLines($this->files->get($package . '/resources/dist/layout.css')), $root);
         preg_match_all('/^    --([a-z-]+):\s*(?:light-dark\((.+), (.+)\)|(.+));$/m', $root[1], $tokens, PREG_SET_ORDER);
+        $this->assertNotEmpty($tokens);
 
         foreach (['en', 'pt_BR'] as $language) {
             $folder = $package . '/src/Console/stubs/reference/' . $language;
-            preg_match_all('/^\| `([a-z_.]+)` \|/m', $this->files->get($folder . '/options/configuration.md'), $listed);
+            preg_match_all('/^\| `([a-z_.]+)` \|/m', $this->withUnixLines($this->files->get($folder . '/options/configuration.md')), $listed);
             $this->assertEqualsCanonicalizing($settings, $listed[1]);
 
-            $appearance = $this->files->get($folder . '/style/appearance.md');
+            $appearance = $this->withUnixLines($this->files->get($folder . '/style/appearance.md'));
 
             foreach ($tokens as $token) {
                 $value = isset($token[4]) ? $token[4] : "['{$token[2]}', '{$token[3]}']";
@@ -140,7 +141,7 @@ final class InitDocCommandTest extends TestCase {
             $examples = '';
 
             foreach ($this->files->allFiles($package . '/src/Console/stubs/reference/' . $language) as $file) {
-                preg_match_all('/^(`{3,})\w*\n(.*?)^\1$/ms', $file->getContents(), $blocks);
+                preg_match_all('/^(`{3,})\w*\n(.*?)^\1$/ms', $this->withUnixLines($file->getContents()), $blocks);
                 $examples .= implode("\n", $blocks[2]);
             }
 
@@ -155,5 +156,12 @@ final class InitDocCommandTest extends TestCase {
                 $this->assertMatchesRegularExpression('/^' . $field . ': /m', $examples, $language);
             }
         }
+    }
+
+    /**
+     * Git may check the files out with Windows line endings.
+     */
+    private function withUnixLines(string $text): string {
+        return str_replace("\r\n", "\n", $text);
     }
 }

@@ -58,9 +58,9 @@ Try it: open `index.md`, change a sentence, save and reload the page. This is ho
 > [!IMPORTANT]
 > **The manual is public by default.** Anyone who reaches the address can read it. If the content is only for your team or for people with an account, [choose who can read it](../connect/access.md) before publishing.
 
-## Have this documentation in your application
+## Have this documentation on your computer
 
-The pages you are reading also come with the package. To consult them inside your application, create them in a folder separate from your manual, or in a test project:
+The pages you are reading also come with the package. To have them at hand, create them in a test project, and not in the application where you write your manual, because they would mix with your pages:
 
 ```bash
 php artisan manual:init --reference

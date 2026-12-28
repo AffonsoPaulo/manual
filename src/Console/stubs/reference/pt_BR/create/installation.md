@@ -58,9 +58,9 @@ Experimente: abra `index.md`, mude uma frase, salve e recarregue a página. É a
 > [!IMPORTANT]
 > **O manual é público por padrão.** Qualquer pessoa que chegue ao endereço pode ler. Se o conteúdo é só para a sua equipe ou para quem tem conta, [escolha quem pode ler](../connect/access.md) antes de publicar.
 
-## Ter esta documentação na sua aplicação
+## Ter esta documentação no seu computador
 
-As páginas que você está lendo também vêm no pacote. Para consultá-las dentro da sua aplicação, crie-as em uma pasta separada do seu manual, ou em um projeto de teste:
+As páginas que você está lendo também vêm no pacote. Para tê-las à mão, crie-as em um projeto de teste, e não na aplicação em que você escreve o seu manual, porque elas se misturariam às suas páginas:
 
 ```bash
 php artisan manual:init --reference
