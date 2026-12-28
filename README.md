@@ -54,7 +54,7 @@ You can't edit an invoice after it's issued. [Cancel it](cancel-an-invoice.md) a
 [/WARNING]
 ```
 
-The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, and images come from the `_images` folder.
+The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, images come from the `_images` folder, and files to download come from `_files`, as in `[Template](@file/template.xlsx)`.
 
 ## Organize the menu
 
@@ -125,7 +125,7 @@ Also available in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index
 **Writing pages**
 
 - [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md): everything you can use in the body of a page, with examples to copy
-- [Links](src/Console/stubs/reference/en/write/links.md): link to other pages, to part of a page and to screens in your app
+- [Links](src/Console/stubs/reference/en/write/links.md): link to other pages, to screens in your app and to files readers can download
 - [Images](src/Console/stubs/reference/en/write/images.md): show what your app looks like, with captions, inline icons, zoom and dark theme versions
 - [Blocks](src/Console/stubs/reference/en/write/blocks.md): build a home page and add cards, buttons and more to any page
 - [Page settings](src/Console/stubs/reference/en/write/page-settings.md): set each page's description, menu position, URL and visibility

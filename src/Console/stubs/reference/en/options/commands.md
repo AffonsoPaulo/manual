@@ -67,16 +67,19 @@ Problems that take a page down make the command fail, with a non-zero exit code:
 
 - an invalid value in the [page settings](../write/page-settings.md#page-errors);
 - a URL or `key` used by two pages;
-- a `route()`, `doc()` or `doc_public()` that points to something that doesn't exist.
+- a `route()`, `doc()` or `doc_public()` that points to something that doesn't exist;
+- an [`[!INCLUDE]`](../write/blocks.md#reuse-text-on-several-pages) whose file doesn't exist.
 
 Everything else is only a warning, because the page still opens:
 
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
-- images that don't exist, or whose names differ in uppercase and lowercase letters;
+- images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
-- [blocks](../write/blocks.md) and block options that don't exist, and blocks that were never closed;
-- misspelled [page settings](../write/page-settings.md), such as `titel`;
-- [code tabs](../write/markdown.md#code-tabs) with the same name in the same group;
+- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, and videos without a valid `url` or a `title`;
+- misspelled [page settings](../write/page-settings.md), such as `titel`, and settings that do nothing on that page;
+- [icons](../write/page-settings.md#card-icon-or-image) and [middleware](../connect/access.md) that don't exist;
+- an [old address](../organize/addresses.md) that already belongs to another page;
+- [code tabs](../write/markdown.md#code-tabs) with the same name in the same group, and [marked lines](../write/markdown.md) the code doesn't have;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
 - untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
 

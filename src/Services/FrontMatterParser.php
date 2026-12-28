@@ -12,6 +12,7 @@ use League\CommonMark\Parser\MarkdownParser;
 use Normalizer;
 use ServeraCloud\Manual\Data\ParsedFrontMatter;
 use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
+use ServeraCloud\Manual\Support\ManualUrl;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -68,11 +69,20 @@ final class FrontMatterParser {
                     $documentPath,
                 ));
             }
+
+            // More tolerant than the suggestions: a false alarm costs less than an open page.
+            if ($name !== 'middleware' && levenshtein(strtolower((string) $name), 'middleware') <= 3) {
+                throw new InvalidFrontMatterException(sprintf(
+                    'The "%s" front matter for "%s" must be written as "middleware", or the page would be open to anyone.',
+                    $name,
+                    $documentPath,
+                ));
+            }
         }
 
         // A field left blank is the same as a missing one.
         $attributes = array_filter($attributes, fn(mixed $value): bool => $value !== null);
-        $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath);
+        $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath, $yaml);
 
         if (! array_key_exists('middleware', $normalized)) {
             $this->guardMisplacedMiddleware($contents, $documentPath);
@@ -209,7 +219,7 @@ final class FrontMatterParser {
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
      */
-    private function normalizeAttributes(array $attributes, string $documentPath): array {
+    private function normalizeAttributes(array $attributes, string $documentPath, string $yaml): array {
         foreach (self::TEXT_FIELDS as $key) {
             if (array_key_exists($key, $attributes) && ! is_string($attributes[$key])) {
                 throw new InvalidFrontMatterException(sprintf(
@@ -274,12 +284,12 @@ final class FrontMatterParser {
 
         if (array_key_exists('redirect_from', $attributes)) {
             $addresses = is_array($attributes['redirect_from']) ? array_values($attributes['redirect_from']) : [$attributes['redirect_from']];
-            // An address may be a number, such as "2024".
-            $addresses = array_map(fn(mixed $address): string => is_scalar($address) ? ManualPathResolver::normalizeRoutePath((string) $address) : '', $addresses);
+            // An address may be a number, such as "2024", unless YAML changed it, as in "2024-01-01" and "1.10".
+            $addresses = array_map(fn(mixed $address): string => is_string($address) || (is_scalar($address) && str_contains($yaml, (string) $address)) ? $this->oldAddress((string) $address) : '', $addresses);
 
             if (in_array('', $addresses, strict: true)) {
                 throw new InvalidFrontMatterException(sprintf(
-                    'The "redirect_from" front matter for "%s" must be an old address of the page or a list of them, such as [guides/old-name].',
+                    'The "redirect_from" front matter for "%s" must be an old address of the page or a list of them, such as [guides/old-name]. Dates and numbers with a dot need quotes.',
                     $documentPath,
                 ));
             }
@@ -314,6 +324,22 @@ final class FrontMatterParser {
         }
 
         return $attributes;
+    }
+
+    /**
+     * As it is in the address bar, or as the name of the file: what counts is the part after the address of the manual.
+     */
+    private function oldAddress(string $written): string {
+        $path = preg_replace('~^https?://[^/]*~i', '', trim($written), count: $isFull) ?? '';
+        $prefix = '/' . ManualUrl::prefix() . '/';
+
+        if (str_starts_with($path, '/') && str_starts_with($path . '/', $prefix)) {
+            $path = substr($path, strlen($prefix) - 1);
+        }
+
+        $path = explode('?', explode('#', $path)[0])[0];
+
+        return ManualPathResolver::normalizeRoutePath((string) preg_replace('/\.md$/i', '', $isFull > 0 || str_contains($path, '%') ? rawurldecode($path) : $path));
     }
 
     private function date(mixed $value): ?string {

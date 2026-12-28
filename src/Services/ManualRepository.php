@@ -55,6 +55,7 @@ final class ManualRepository {
         $debug = (bool) $this->config->get('app.debug', false);
         $html = $this->portableUrls->expand($this->portableHtml($portableDocument, $portable));
         $navigation = $this->navigation($manifest, $document);
+        $children = $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [];
         $warnings = $debug ? $this->checker->warnings($portableDocument, $portable) : [];
 
         return new RenderedManualPage(
@@ -66,11 +67,11 @@ final class ManualRepository {
             next: $this->linkPayload($manifest->nextVisibleDocument($document)),
             siteTitle: (string) $this->config->get('manual.site_title', 'Documentation'),
             searchEndpoint: $this->searchEndpointUrl(),
-            children: $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [],
+            children: $children,
             editUrl: $this->editUrl($document),
             problems: $this->problems($manifest),
             warnings: $warnings,
-            version: $this->version([$html, $navigation, $manifest->errors, $warnings, $document->frontMatter]),
+            version: $this->version([$html, $navigation, $children, $manifest->errors, $warnings, $document->frontMatter]),
             actions: $this->pageActions($document),
             sectionColor: SectionColor::cssClass($this->cards->color($manifest, $document->directorySegments)),
             sectionColors: $this->sectionColors($manifest),
@@ -99,7 +100,7 @@ final class ManualRepository {
     /**
      * What the screens without a document need.
      *
-     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, version: string, sectionColors: string}
+     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, warnings: list<string>, version: string, sectionColors: string}
      */
     public function layout(): array {
         $manifest = $this->scanner->localize($this->portableForReader());
@@ -109,6 +110,7 @@ final class ManualRepository {
             'navigation' => $this->navigation($manifest, null),
             'searchEndpoint' => $manifest->visibleDocuments === [] ? null : $this->searchEndpointUrl(),
             'problems' => $this->problems($manifest),
+            'warnings' => [],
             'version' => $this->version([$manifest->visibleDocuments, $manifest->errors]),
             'sectionColors' => $this->sectionColors($manifest),
         ];
@@ -131,13 +133,16 @@ final class ManualRepository {
     }
 
     /**
-     * Where a page that changed its address is now.
+     * Where a page that changed its address is now, or the section of an address that ends in "index".
      *
      * @return array{url: string, middleware: list<string>|false}|null
      */
     public function movedPage(string $routePath): ?array {
         $manifest = $this->scanner->scanPortable();
-        $document = $manifest->documentMovedFrom(Normalizer::normalize($routePath) ?: $routePath);
+        $routePath = Normalizer::normalize($routePath) ?: $routePath;
+        $document = $manifest->documentMovedFrom($routePath)
+            // The name of the file in the place of the address of its folder.
+            ?? (preg_match('~^(?:(.+)/)?index$~D', $routePath, $matches) ? $manifest->documentForRoute($matches[1] ?? '') : null);
 
         return $document === null ? null : ['url' => ManualUrl::document($document->routePath), 'middleware' => $manifest->middlewareOf($document->relativePath)];
     }
@@ -333,6 +338,7 @@ final class ManualRepository {
             (string) (int) $this->config->get('manual.images.enabled', true),
             (string) $this->config->get('manual.images.path', '_images'),
             $this->images->signature(),
+            (string) json_encode($this->config->get('manual.files'), JSON_PARTIAL_OUTPUT_ON_ERROR),
             (string) json_encode($this->config->get(['manual.section_colors', 'manual.theme.colors', 'manual.assets.enabled']), JSON_PARTIAL_OUTPUT_ON_ERROR),
             // Cards and links do not tell what the reader cannot open.
             implode("\n", array_keys($manifest->denied)),
@@ -346,17 +352,20 @@ final class ManualRepository {
                 $document,
                 $manifest,
                 fn(string $path): string => ManualUrl::document($path, $urls),
-                $this->imageUrlGenerator($urls),
+                $this->fileUrlGenerator('images', 'manual.image', ManualUrl::image(...), $urls),
+                $this->fileUrlGenerator('files', 'manual.file', ManualUrl::download(...), $urls),
             );
         });
     }
 
-    private function imageUrlGenerator(UrlGenerator $urls): ?Closure {
-        if (! (bool) $this->config->get('manual.images.enabled', true) || ! Route::has('manual.image')) {
-            return null;
-        }
-
-        return fn(string $path): string => ManualUrl::image($path, $urls);
+    /**
+     * @param  Closure(string, UrlGenerator): string  $url
+     * @return (Closure(string): string)|null
+     */
+    private function fileUrlGenerator(string $settings, string $route, Closure $url, UrlGenerator $urls): ?Closure {
+        return (bool) $this->config->get('manual.' . $settings . '.enabled', true) && Route::has($route)
+            ? fn(string $path): string => $url($path, $urls)
+            : null;
     }
 
     /**

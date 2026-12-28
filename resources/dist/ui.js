@@ -443,7 +443,7 @@
         startLine();
         source.forEach(visit);
         if (lines.length > 1 && !lines[lines.length - 1].textContent) { lines.pop(); }
-        markedLines(code.closest('.manual-code'), lines.length).forEach(function (number) { lines[number - 1].setAttribute('data-marked', ''); });
+        markedLines(code.closest('.manual-code'), lines.length).forEach(function (number) { lines[number - 1].setAttribute('data-marked', ''); lines[number - 1].setAttribute('role', 'mark'); });
 
         lines.forEach(function (line) { line.style.setProperty('--indent', line.textContent.match(/^ */)[0].length + 2 + 'ch'); });
         code.replaceChildren.apply(code, lines);
@@ -835,10 +835,11 @@
         var dialog   = document.querySelector('[data-search-dialog]');
         var input    = document.querySelector('[data-manual-search]');
         var results  = document.querySelector('[data-manual-search-results]');
+        var list     = results && results.querySelector('[role="listbox"]');
         var status   = document.querySelector('[data-search-status]');
         var scope    = document.querySelector('[data-search-scope]');
 
-        if (!endpoint || !dialog || !input || !results || !status) { return; }
+        if (!endpoint || !dialog || !input || !list || !status) { return; }
 
         var MAX_RESULTS = 30;
         var MAX_PARTS   = 2;
@@ -1028,10 +1029,10 @@
             if (small) { appendHighlighted(body.appendChild(create('small')), small, terms); }
             link.appendChild(body);
             if (!part && place.section && place.section !== page.title) { link.appendChild(create('em', {}, place.section)); }
-            results.appendChild(link);
+            list.appendChild(link);
         }
 
-        function heading(key) { results.appendChild(create('p', { 'class': 'manual-search-heading', role: 'presentation' }, text(key))); }
+        function heading(key) { list.appendChild(create('p', { 'class': 'manual-search-heading', role: 'presentation' }, text(key))); }
 
         /* Before typing: the last page read and where the manual starts. */
         function suggest() {
@@ -1051,10 +1052,12 @@
 
         function empty(query) {
             var scoped = scope && scope.checked;
-            var box = results.appendChild(create('div', { 'class': 'manual-search-empty' }, [
+            /* Before the list, which can only have what is chosen with the arrows. */
+            var box = create('div', { 'class': 'manual-search-empty' }, [
                 create('p', {}, create('strong', {}, text('searchEmpty', { query: query }))),
                 create('p', {}, text('searchHint') + (scoped ? ' ' + text('searchScoped') : '')),
-            ]));
+            ]);
+            list.before(box);
 
             if (scoped) {
                 box.appendChild(create('button', { type: 'button', 'class': 'manual-button manual-button-outline' }, text('searchAll')))
@@ -1077,7 +1080,8 @@
                 return term.replace(/^[,;!?¿¡'‘`]+|[,;:.!?'’`]+$/g, '');
             }).filter(Boolean);
 
-            results.textContent = '';
+            list.textContent = '';
+            all('.manual-search-empty', results).forEach(function (box) { box.remove(); });
             results.scrollTop = 0;
             status.textContent = '';
 
@@ -1183,7 +1187,7 @@
             if (e.key === 'Escape') { closeSidebar(); return; }
 
             if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (single && !single.checked) || document.querySelector('dialog[open]')
-                || e.target.closest('input, select, textarea, [contenteditable], [role="tablist"], [role="region"], [data-manual-menu][open], .manual-sidebar[data-open]')) { return; }
+                || e.target.closest('input, select, textarea, video, audio, [contenteditable], [role="tablist"], [role="region"], [data-manual-menu][open], .manual-sidebar[data-open]')) { return; }
 
             if (e.key === '/' && openSearch) {
                 e.preventDefault();

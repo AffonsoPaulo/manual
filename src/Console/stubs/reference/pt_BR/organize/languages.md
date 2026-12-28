@@ -24,7 +24,7 @@ Em [`config/manual.php`](../options/configuration.md#criar-o-arquivo-de-configur
 
 ### 2. Separe as páginas por pasta
 
-Crie uma pasta para cada idioma, com o mesmo código usado na lista, e mova todo o conteúdo atual para `pt_BR`. Só a pasta `_images` continua onde está:
+Crie uma pasta para cada idioma, com o mesmo código usado na lista, e mova todo o conteúdo atual para `pt_BR`. As pastas que começam com `_`, como `_images` e `_includes`, continuam onde estão:
 
 ```
 docs/manual
@@ -77,7 +77,7 @@ docs/manual
 └── es/_images/login.png      só espanhol
 ```
 
-Nas páginas, nada muda: você continua escrevendo `@image/login.png`, e cada idioma mostra a sua versão.
+Nas páginas, nada muda: você continua escrevendo `@image/login.png`, e cada idioma mostra a sua versão. Os [arquivos para baixar](../write/links.md#arquivos-para-baixar), na pasta `_files`, seguem a mesma regra.
 
 Se a imagem tiver uma [versão para o tema escuro](../write/images.md#imagens-para-o-tema-escuro), traduza as duas. Quando só a clara existe na pasta do idioma, ela é usada nos dois temas, para que a captura não mude de idioma junto com o tema.
 

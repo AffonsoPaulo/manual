@@ -20,6 +20,7 @@ final class BuildManualCommand extends Command {
     public function handle(ManualRepository $manual, ManualPathResolver $paths): int {
         $languages = ManualLanguages::all();
         $status = self::SUCCESS;
+        $this->hasWarnings = false; // Tests call the command more than once.
         $routes = [];
 
         foreach ($languages ?: [null] as $language) {
@@ -87,7 +88,7 @@ final class BuildManualCommand extends Command {
      */
     private function report(array $result, string $sourcePath, string $imagesPath): int {
         if ($result['documents'] === 0 && $result['errors'] === []) {
-            $this->warn(sprintf('No documents found in "%s". Check manual.source_path.', $sourcePath));
+            $this->warn(sprintf('No documents found in "%s". Run "php artisan manual:init" to start from a template, or check manual.source_path.', $sourcePath));
         }
 
         foreach ($result['warnings'] as $document => $messages) {

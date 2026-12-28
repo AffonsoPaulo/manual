@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Tests\Feature;
 
 use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ManualRepository;
@@ -323,5 +324,105 @@ final class WritingTest extends TestCase {
         $this->assertStringContainsString('data-language="php" data-overflow="wrap" data-mark="1,3-4"', $html);
         $this->assertCount(2, $this->warnings('index.md'));
         $this->assertStringContainsString('line 8: mark="9" must have the numbers of lines of this code, which has 1', $this->warnings('index.md')[0]);
+    }
+
+    public function test_an_error_in_a_page_does_not_open_its_translation(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/financas.md', "---\nurl: financeiro\n---\nSegredo");
+
+        foreach (["url: financeiro\nmiddleware: auth\n---\n[!INCLUDE file=nada.md]", "url: 'financeiro' # novo\nmiddleware: auth\norder: primeira\n---\nx", "slug: financeiro\nmiddleware: auth\ntitle: a: b\n---\nx"] as $settings) {
+            $this->writeDoc('en/money.md', "---\n" . $settings);
+            $response = $this->getJson('/manual/financeiro')->assertDontSee('Segredo');
+            $this->assertContains($response->getStatusCode(), [401, 403, 500]);
+        }
+    }
+
+    public function test_the_size_of_a_page_counts_what_is_added_to_the_included_text(): void {
+        $this->writeDoc('_includes/a.md', str_repeat("a\n", 40_000));
+        $this->writeDoc('a.md', str_repeat('>', 90) . ' [!INCLUDE file=a.md]');
+        $this->writeDoc('b.md', str_repeat("a\n", 60_000));
+
+        $this->assertCount(2, app(ManualRepository::class)->build()['errors']);
+        $this->assertLessThan(120 * 1024 * 1024, memory_get_peak_usage());
+    }
+
+    public function test_a_draft_does_not_break_the_manual(): void {
+        $this->writeDoc('index.md', "[r]({{ doc('r') }})");
+        $this->writeDoc('ok.md', "---\nkey: ok\n---\n# Ok");
+        $this->writeDoc('r.md', "---\nkey: r\ndraft: true\n---\n[!INCLUDE file=falta.md]");
+        $this->writeDoc('_includes/falta.md', 'x');
+
+        $this->assertSame(['link to a draft, which takes this page down after publishing: r.md'], $this->warnings('index.md'));
+
+        $this->writeDoc('index.md', "[ok]({{ doc('ok') }})");
+        unlink($this->docsPath . '/_includes/falta.md');
+        config()->set('app.debug', false);
+        $this->assertSame([], app(ManualRepository::class)->build()['errors']);
+    }
+
+    public function test_wrong_values_of_blocks_and_code_are_shown(): void {
+        $this->writeDoc('notas/index.md', '# Notas');
+        $this->writeDoc('a.md', "[!CARDS from=sections only=\"nota,xyz\" columns=5 icons=no]\n\n[!CARDS from=recent limit=abc]\n\n```php marks=\"2\" title=\"x\"\na\n```\n\ntexto\n[!INCLUDE a.md]\n\n[!BUTON] [x](a.md) e [!ICON gihub] [y](a.md) e [!BUTTON outlin] [z](a.md)\n\n[!CALLOUT]\nx\n[/CALLOUT]");
+
+        $this->assertSame([
+            'line 1: columns="5" does not exist in [!CARDS]. Use 1, 2, 3, 4.',
+            'line 1: icons="no" does not exist in [!CARDS]. Use true, false.',
+            'line 1: there is no section named "nota", in the "only" of [!CARDS]. Did you mean "notas"?',
+            'line 1: there is no section named "xyz", in the "only" of [!CARDS]. Use notas.',
+            'line 3: limit="abc" in [!CARDS] must be a number.',
+            'line 5: "marks" does nothing in a block of code. Use tab="Name", mark="2,4-6" or wrap.',
+            'line 9: [!INCLUDE] appears as text. A block must be alone in its line, with its options written as name="value".',
+            'line 12: [!BUTON] appears as text. Did you mean "[!BUTTON]"?',
+            'line 12: there is no icon named "gihub". Did you mean "github"?',
+            'line 12: "outlin" does not exist in [!BUTTON]. Did you mean "outline"?',
+            'line 14: there is no block named [!CALLOUT].',
+        ], $this->warnings('a.md'));
+        $this->get('/manual/a')->assertOk();
+    }
+
+    public function test_old_addresses_are_read_as_people_write_them(): void {
+        $this->writeDoc('novo.md', "---\nredirect_from: [guia/velho.md, /manual/antigo, 'https://x.test/manual/Guia%20A?b=1', 2024]\n---\n# N");
+
+        foreach (['guia/velho', 'antigo', 'Guia%20A', '2024'] as $address) {
+            $this->get('/manual/' . $address)->assertRedirect('/manual/novo');
+        }
+
+        // YAML turns the date into a number of seconds.
+        $this->writeDoc('novo.md', "---\nredirect_from: 2024-01-01\n---\n# N");
+        $this->get('/manual/novo')->assertStatus(500)->assertSee('need quotes');
+    }
+
+    public function test_a_page_of_another_language_comes_before_an_old_address(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/novo.md', "---\nredirect_from: velho\n---\n# N");
+        $this->writeDoc('en/velho.md', '# Old');
+
+        $this->get('/manual/velho')->assertOk()->assertSee('Old');
+        $this->assertStringContainsString('that address leads to "velho.md"', $this->warnings('novo.md')[0]);
+    }
+
+    public function test_a_missing_section_page_gets_the_right_command(): void {
+        $this->writeDoc('index.md', '[x](novo/index.md)');
+        $this->get('/manual')->assertSee('href="http://localhost/manual/novo/index"', false);
+        $this->get('/manual/novo/index')->assertNotFound()->assertSee('manual:make novo/index');
+
+        $this->writeDoc('novo/index.md', '# N');
+        $this->get('/manual/novo/index')->assertRedirect('/manual/novo');
+        $this->get('/manual/index')->assertRedirect('/manual');
+    }
+
+    public function test_strict_forgets_the_warnings_of_the_last_run(): void {
+        $this->writeDoc('index.md', '[x](nada.md)');
+        $this->assertSame(1, Artisan::call('manual:build', ['--strict' => true]));
+        $this->writeDoc('index.md', '# Certo');
+        $this->assertSame(0, Artisan::call('manual:build', ['--strict' => true]));
+    }
+
+    public function test_the_page_knows_when_its_cards_change(): void {
+        $this->writeDoc('g/index.md', '# G');
+        $this->writeDoc('g/a.md', "---\ndescription: um\n---\n# A");
+        $before = app(ManualRepository::class)->page('g')->version;
+        $this->writeDoc('g/a.md', "---\ndescription: dois\n---\n# A");
+        $this->assertNotSame($before, app(ManualRepository::class)->page('g')->version);
     }
 }

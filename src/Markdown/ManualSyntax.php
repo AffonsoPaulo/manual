@@ -17,6 +17,9 @@ use League\CommonMark\Node\Inline\Text;
  * Everything is read into the syntax tree, so the page, the table of contents and the search agree.
  */
 final class ManualSyntax implements ExtensionInterface {
+    /** What can go in front of a link. */
+    public const array MARKERS = ['button', 'icon'];
+
     public function register(EnvironmentBuilderInterface $environment): void {
         $renderer = new ManualBlockRenderer();
 

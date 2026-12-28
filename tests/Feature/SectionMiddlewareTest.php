@@ -129,6 +129,10 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'blank' => ['middleware:'];
         yield 'number' => ['middleware: 5'];
         yield 'empty name' => ["middleware: ['']"];
+        yield 'missing letter' => ['midleware: auth'];
+        yield 'plural' => ['middlewares: [auth]'];
+        yield 'letters out of order' => ['middelware: auth'];
+        yield 'two wrong letters' => ['midlewear: auth'];
         yield 'capital letter' => ['Middleware: auth'];
         yield 'unknown name' => ['middleware: autenticado'];
         yield 'text instead of a list' => ["middleware: 'auth, can:notas'"];
@@ -321,12 +325,9 @@ final class SectionMiddlewareTest extends TestCase {
 
     public function test_build_shows_the_rules_and_the_mistakes(): void {
         $this->writeDoc('a.md', "---\nmiddleware: nada\n---\n# A");
-        $this->writeDoc('b.md', "---\nmidleware: auth\n---\n# B");
-
         $this->artisan('manual:build')
             ->expectsOutputToContain('Pages with the middleware "auth, can:notas": 3')
             ->expectsOutputToContain('a.md: there is no middleware named "nada"')
-            ->expectsOutputToContain('b.md: "midleware" does nothing. Did you mean "middleware"?')
             ->doesntExpectOutputToContain('there is no middleware named "auth"')
             ->assertSuccessful();
     }

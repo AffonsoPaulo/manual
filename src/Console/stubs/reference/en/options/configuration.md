@@ -118,6 +118,13 @@ If all of your images are hosted elsewhere, you can turn this feature off. `@ima
 ],
 ```
 
+## Files
+
+| Key | Accepted values | Default | What it's for |
+|---|---|---|---|
+| `files.enabled` | `true` or `false` | `true` | Serving [files to download](../write/links.md#files-to-download) |
+| `files.path` | Path inside `source_path` | `'_files'` | Folder for these files |
+
 ## Markdown
 
 | Key | Accepted values | Default | What it's for |

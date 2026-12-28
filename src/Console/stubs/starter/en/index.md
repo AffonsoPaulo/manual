@@ -18,5 +18,5 @@ Replace this text with a sentence that says who the manual is for and what it he
 [!CARDS from=sections]
 
 [!TIP]
-This page is the file `index.md`. Edit it, save it and refresh. There's nothing else to run.
+This page is the file `index.md`. Edit it, save it and go back to the browser. There's nothing else to run.
 [/TIP]

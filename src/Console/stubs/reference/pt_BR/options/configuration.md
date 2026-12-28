@@ -118,6 +118,13 @@ Se todas as suas imagens ficam em outro site, você pode desativar esse recurso.
 ],
 ```
 
+## Arquivos
+
+| Chave | Valores aceitos | Padrão | Para que serve |
+|---|---|---|---|
+| `files.enabled` | `true` ou `false` | `true` | Servir os [arquivos para baixar](../write/links.md#arquivos-para-baixar) |
+| `files.path` | Caminho dentro de `source_path` | `'_files'` | Pasta dos arquivos |
+
 ## Markdown
 
 | Chave | Valores aceitos | Padrão | Para que serve |

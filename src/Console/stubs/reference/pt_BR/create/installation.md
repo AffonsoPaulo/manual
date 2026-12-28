@@ -53,7 +53,7 @@ docs/manual
     └── como-escrever.md   exemplos para copiar
 ```
 
-Faça um teste: abra o `index.md`, mude uma frase, salve e recarregue a página. O trabalho no dia a dia é só isso.
+Faça um teste: abra o `index.md`, mude uma frase, salve e volte ao navegador: a página se atualiza sozinha. O trabalho no dia a dia é só isso.
 
 [!IMPORTANT]
 **Por padrão, o manual é público.** Qualquer pessoa que tenha a URL consegue ler. Se o conteúdo é interno ou só para quem tem conta, [restrinja o acesso](../connect/access.md) antes de publicar.

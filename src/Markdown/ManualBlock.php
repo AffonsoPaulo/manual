@@ -30,6 +30,14 @@ final class ManualBlock extends AbstractBlock {
         'warning' => ['title'],
     ];
 
+    /** Options that only accept some values. The others accept any text. */
+    public const array VALUES = [
+        'align' => 'center',
+        'columns' => '1|2|3|4',
+        'descriptions' => 'true|false',
+        'icons' => 'true|false',
+    ];
+
     /** False for the ones that take a single line, and for those someone forgot to close. */
     public bool $closed = false;
 

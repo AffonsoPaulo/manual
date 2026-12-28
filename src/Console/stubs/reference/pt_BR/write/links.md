@@ -1,5 +1,5 @@
 ---
-description: Crie links para outras páginas, para partes de uma página e para as telas da aplicação.
+description: Crie links para outras páginas, para as telas da aplicação e para arquivos que o leitor pode baixar.
 order: 2
 icon: link
 ---
@@ -54,6 +54,25 @@ Se a URL da tela mudar, o link acompanha.
 
 Rotas com parâmetros obrigatórios não funcionam aqui: a página é a mesma para todo mundo, então não há como saber qual pedido o usuário quer ver. Nesse caso, use a tela de listagem.
 
+## Arquivos para baixar
+
+Planilhas, PDFs e outros arquivos ficam na pasta `_files`, na raiz do manual:
+
+```
+docs/manual
+├── _files/
+│   └── modelo-de-importacao.xlsx
+└── index.md
+```
+
+Em qualquer página, use `@file/`:
+
+```md
+Preencha o [modelo de importação](@file/modelo-de-importacao.xlsx) e envie pela tela de clientes.
+```
+
+PDFs, imagens, áudios e vídeos abrem no navegador, e os outros arquivos são baixados. Todos os tipos são aceitos, então deixe nessa pasta só o que o leitor pode ter. Quem pode baixar são as mesmas pessoas que podem ver as [imagens](../connect/access.md).
+
 ## Link que não depende do caminho do arquivo
 
 Se os arquivos mudam de pasta com frequência, os links por caminho precisam ser corrigidos a cada mudança. Para evitar isso, dê à página um identificador fixo com `key`:
@@ -84,7 +103,7 @@ Dentro de blocos de código, como os desta página, `{{ }}` é exibido como foi 
 
 ## Encontrar links quebrados
 
-Com `APP_DEBUG` ativo, links para arquivos que não existem aparecem sublinhados em vermelho, e um aviso no topo da página mostra quais são. Para verificar o manual inteiro, incluindo os links para partes de uma página, rode:
+Com `APP_DEBUG` ativo, links para páginas que não existem aparecem sublinhados em vermelho, e um aviso no topo da página mostra quais são. Para verificar o manual inteiro, incluindo os links para partes de uma página, rode:
 
 ```bash
 php artisan manual:build
@@ -92,6 +111,7 @@ php artisan manual:build
 
 ```
 notas/emitir-uma-nota.md: broken link: cancelar-nota.md. Did you mean "cancelar-uma-nota.md"?
+notas/emitir-uma-nota.md: missing file: @file/modelo.xlsx
 ```
 
 Um link quebrado não impede a página de abrir. Já um erro em `route()`, `doc()` ou `doc_public()`, como o nome de uma rota que não existe, é mais sério: a página sai do ar até ser corrigida, e o `manual:build` falha. Veja [Erros na página](page-settings.md#erros-na-página).

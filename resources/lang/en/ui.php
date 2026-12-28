@@ -77,11 +77,11 @@ return [
     'not_found_title' => 'Page not found',
     'not_found_text' => 'The URL may have changed. Try a search or choose a section.',
     'not_found_text_no_search' => 'The URL may have changed. Check that you typed it correctly.',
-    'not_found_debug' => 'Or create the page and reload. This command only appears while APP_DEBUG is on.',
+    'not_found_debug' => 'Or create the page and come back here. This command only appears while APP_DEBUG is on.',
 
     'error_tag' => 'Error',
     'error_title' => "This page can't be displayed",
-    'error_debug' => 'Fix the problem below and refresh. These details only appear while APP_DEBUG is on.',
+    'error_debug' => 'Fix the problem below, save and come back here. These details only appear while APP_DEBUG is on.',
     'error_public' => 'Try again later. If the problem continues, let the people in charge of this manual know.',
     'problems' => ':count page has an error and was left out of the manual|:count pages have errors and were left out of the manual',
     'warnings' => ':count thing to review on this page|:count things to review on this page',
@@ -89,7 +89,7 @@ return [
 
     'empty_title' => "This manual doesn't have any pages yet",
     'empty_text' => 'The content is on its way. Come back soon.',
-    'empty_debug' => "Create the first page and refresh. You don't need to run anything else.",
+    'empty_debug' => "Create the first page and come back here. You don't need to run anything else.",
     'empty_init' => 'Start from a ready-made template',
     'empty_make' => 'Or create just the home page',
     'empty_path' => 'Your Markdown files go in this folder',

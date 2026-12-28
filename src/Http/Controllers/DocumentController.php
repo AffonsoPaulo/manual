@@ -32,6 +32,15 @@ final class DocumentController extends Controller {
             }
         }
 
+        // Only then an old address: it may be the one of a page that another language still has.
+        foreach (ManualLanguages::byPreference() as $language) {
+            $target = ManualLanguages::using($language, fn(): ?array => $manual->movedPage($path));
+
+            if ($target !== null) {
+                return $this->access->run($request, $target['middleware'], fn(): Response => redirect()->to($target['url']));
+            }
+        }
+
         return $this->notFound($request, $manual, $path);
     }
 
@@ -40,7 +49,7 @@ final class DocumentController extends Controller {
             $page = $manual->page($path);
         } catch (DocumentNotFoundException) {
             // Without a root index.md, the manual opens on its first page.
-            $target = $path === '' ? $manual->firstPage() : $manual->movedPage($path);
+            $target = $path === '' ? $manual->firstPage() : null;
 
             return $target === null ? null : $this->access->run($request, $target['middleware'], fn(): Response => redirect()->to($target['url']));
         } catch (ManualException $exception) {

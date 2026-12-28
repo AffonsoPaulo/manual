@@ -1,5 +1,5 @@
 ---
-description: Link to other pages, to part of a page and to screens in your app.
+description: Link to other pages, to screens in your app and to files readers can download.
 order: 2
 icon: link
 ---
@@ -54,6 +54,25 @@ If the URL of that screen ever changes, the link changes with it.
 
 Routes with required parameters won't work here. Everyone sees the same page, so there's no way to know which order a particular reader has in mind. Link to the list instead.
 
+## Files to download
+
+Spreadsheets, PDFs and other files go in the `_files` folder at the root of your manual:
+
+```
+docs/manual
+├── _files/
+│   └── import-template.xlsx
+└── index.md
+```
+
+On any page, link to them with `@file/`:
+
+```md
+Fill in the [import template](@file/import-template.xlsx) and upload it on the customers screen.
+```
+
+PDFs, images, audio and videos open in the browser, and everything else is downloaded. Any type of file works, so only put things in this folder that readers are allowed to have. The people who can see your [images](../connect/access.md) are the ones who can download them.
+
 ## Links that don't depend on the file path
 
 If your files move around a lot, you'll have to fix the links that use their paths every time. To avoid that, give the page a permanent identifier with `key`:
@@ -84,7 +103,7 @@ Inside code blocks, like the ones on this page, `{{ }}` is shown exactly as you 
 
 ## Find broken links
 
-While `APP_DEBUG` is on, links to files that don't exist are underlined in red, and a warning at the top of the page lists them. To check the whole manual, including links to part of a page, run:
+While `APP_DEBUG` is on, links to pages that don't exist are underlined in red, and a warning at the top of the page lists them. To check the whole manual, including links to part of a page, run:
 
 ```bash
 php artisan manual:build
@@ -92,6 +111,7 @@ php artisan manual:build
 
 ```
 invoices/issue-an-invoice.md: broken link: cancel-invoice.md. Did you mean "cancel-an-invoice.md"?
+invoices/issue-an-invoice.md: missing file: @file/template.xlsx
 ```
 
 A broken link doesn't stop a page from opening. An error in `route()`, `doc()` or `doc_public()`, such as the name of a route that doesn't exist, is more serious: the page is taken down until you fix it, and `manual:build` fails. See [Page errors](page-settings.md#page-errors).

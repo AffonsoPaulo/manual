@@ -12,7 +12,7 @@ use ServeraCloud\Manual\Console\InitDocCommand;
 use ServeraCloud\Manual\Console\MakeDocCommand;
 use ServeraCloud\Manual\Http\Controllers\AssetController;
 use ServeraCloud\Manual\Http\Controllers\DocumentController;
-use ServeraCloud\Manual\Http\Controllers\ImageController;
+use ServeraCloud\Manual\Http\Controllers\FileController;
 use ServeraCloud\Manual\Http\Controllers\SearchIndexController;
 use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
 use ServeraCloud\Manual\Services\ContentMetadataExtractor;
@@ -97,10 +97,11 @@ final class ManualServiceProvider extends ServiceProvider {
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
         $imagesEnabled = (bool) config('manual.images.enabled', true);
         // Not make(): the shared instance would keep the configuration of the boot for every request of Octane.
-        $imagesPath = $this->app->build(ManualPathResolver::class)->imagesFolder();
+        $paths = $this->app->build(ManualPathResolver::class);
+        $filesConstraint = (bool) config('manual.files.enabled', true) ? preg_quote($paths->filesFolder(), '#') . '/.+' : null;
         $imagesExtensions = (array) config('manual.images.extensions', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico']);
 
-        $imageConstraint = preg_quote($imagesPath, '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
+        $imageConstraint = preg_quote($paths->imagesFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
 
         // Public files of the package itself: no session, no authentication.
         Route::get(ltrim($prefix . '/_manual/assets/{file}', '/'), AssetController::class)
@@ -109,16 +110,23 @@ final class ManualServiceProvider extends ServiceProvider {
 
         Route::middleware([...(array) config('manual.middleware', ['web']), SetManualLanguage::class])
             ->as('manual.')
-            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {
-                $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint): void {
+            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
+                $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
                     if ($searchEnabled && $searchEndpoint !== '') {
                         Route::get($searchEndpoint, SearchIndexController::class)->name('search');
                     }
 
                     if ($imagesEnabled) {
-                        Route::get('/{path}', ImageController::class)
+                        Route::get('/{path}', FileController::class)
                             ->where('path', $imageConstraint)
                             ->name('image');
+                    }
+
+                    if ($filesConstraint !== null) {
+                        // Another name for the parameter: two routes with the same address would be only one.
+                        Route::get('/{file}', FileController::class)
+                            ->where('file', $filesConstraint)
+                            ->name('file');
                     }
 
                     Route::get('/{path?}', DocumentController::class)

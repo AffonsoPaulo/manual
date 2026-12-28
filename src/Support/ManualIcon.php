@@ -19,6 +19,13 @@ final class ManualIcon {
     }
 
     /**
+     * @return list<string>
+     */
+    public static function names(): array {
+        return array_map(strval(...), array_keys(self::shapes()));
+    }
+
+    /**
      * Safe to print without escaping. Empty when there is no icon with this name.
      */
     public static function svg(?string $name, string $class = 'manual-icon'): string {

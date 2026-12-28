@@ -15,7 +15,8 @@
 <div class="manual-problems"><p>{!! ManualIcon::svg('pencil') !!}{{ ManualText::get('draft') }}</p></div>
 @endif
 @if (($warnings ?? []) !== [])
-<details class="manual-problems">
+{{-- A few are read at once. A long list would push the page out of the screen. --}}
+<details class="manual-problems" @if (count($warnings) <= 3) open @endif>
     <summary>{!! ManualIcon::svg('triangle-alert') !!}<span>{{ ManualText::choice('warnings', count($warnings)) }}</span>{!! ManualIcon::svg('chevron-down') !!}</summary>
     <ul>
         @foreach ($warnings as $warning)

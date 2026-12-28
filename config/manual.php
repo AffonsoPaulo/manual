@@ -127,6 +127,14 @@ return [
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'],
     ],
 
+    // Files to download, such as spreadsheets and PDFs: [Template](@file/template.xlsx).
+    'files' => [
+        'enabled' => true,
+
+        // Folder inside source_path.
+        'path' => '_files',
+    ],
+
     // Name of a store in config/cache.php. null uses the default one of the application.
     'cache_store' => env('MANUAL_CACHE_STORE'),
 

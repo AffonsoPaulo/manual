@@ -666,7 +666,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 .manual-code-word { white-space: nowrap; }
 .manual-code[data-mark] code { display: block; width: max-content; min-width: 100%; }
 .manual-code[data-mark][data-wrapped] code { width: auto; }
-.manual-code-line[data-marked] { margin-inline: -16px; padding-inline: 16px; background: var(--accent-subtle); }
+.manual-code-line[data-marked] { margin-inline: -16px; padding-inline: 16px; background: var(--accent-subtle); box-shadow: inset 3px 0 var(--accent); }
 [data-wrapped] .manual-code-line[data-marked] { padding-left: calc(16px + var(--indent)); }
 
 .manual-table { position: relative; margin: 0 0 24px; }
@@ -1072,6 +1072,9 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
 :root[data-animations="off"] :is(*, ::before, ::after), :root[data-animations="off"] ::backdrop { transition: none !important; animation: none !important; }
 
 /* ── High contrast ─────────────────────────────────────────────────────────── */
+@media (prefers-contrast: more) {
+    .manual-nav-toggle { opacity: 1; }
+}
 /* The system removes backgrounds, and these say what is selected. */
 @media (forced-colors: active) {
     .manual-glide-current, .manual-glide-hover, .manual-glide-result { background: none; outline: 1px solid GrayText; outline-offset: -1px; }
@@ -1079,6 +1082,7 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
     .manual-glide-line, .manual-glide-tab { border-color: Highlight; }
     .manual-segmented::before { outline: 2px solid Highlight; }
     .manual-social-image::before { forced-color-adjust: none; background: LinkText; }
+    .manual-code-line[data-marked] { border-left: 3px solid Highlight; padding-left: 13px; }
 }
 
 /* ── Print ─────────────────────────────────────────────────────────────────── */
@@ -1101,6 +1105,10 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
     /* Every tab, one below the other. */
     .manual-tabs { border: 0 !important; background: none !important; }
     .manual-code[data-mark] code { width: auto; }
+    /* Browsers do not print backgrounds. */
+    .manual-code-line[data-marked] { border-left: 3px solid var(--accent); padding-left: 13px; box-shadow: none; }
+    /* Also without JavaScript. */
+    .manual-details::details-content { content-visibility: visible; block-size: auto; }
     .manual-tabs > .manual-code { position: relative !important; display: block !important; margin: 0 0 16px !important; border: 1px solid var(--border) !important; border-radius: 10px !important; }
     .manual-tabs > .manual-code > .manual-code-head { position: static !important; padding-left: 16px !important; border-bottom: 1px solid var(--border) !important; }
     .manual-tabs > .manual-code > .manual-code-head span { display: inline !important; }

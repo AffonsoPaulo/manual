@@ -58,7 +58,7 @@ redirect_from: ajuda/notas
 # Notas fiscais
 ```
 
-Se a página já mudou mais de uma vez, use uma lista: `[ajuda/notas, notas-antigas]`. As URLs são escritas sem o `/manual`. Se outra página usar uma delas, é essa página que abre, e o `manual:build` avisa.
+Se a página já mudou mais de uma vez, use uma lista: `[ajuda/notas, notas-antigas]`. O `/manual` do início é opcional. Se outra página usar uma delas, é essa página que abre, e o `manual:build` avisa.
 
 ## Duas páginas com a mesma URL
 
@@ -66,6 +66,6 @@ Isso acontece, por exemplo, com `notas/1.emitir.md` e `notas/2.emitir.md`. O pri
 
 ## URLs reservadas
 
-O manual usa algumas URLs internamente: `_images/…` para as imagens, `_manual/assets/…` para os estilos e scripts e `_manual/search.json` para a busca. Nenhuma página pode usá-las. Em manuais com vários idiomas, o parâmetro `?manual_language=` também é reservado.
+O manual usa algumas URLs internamente: `_images/…` para as imagens, `_files/…` para os arquivos, `_manual/assets/…` para os estilos e scripts e `_manual/search.json` para a busca. Nenhuma página pode usá-las. Em manuais com vários idiomas, o parâmetro `?manual_language=` também é reservado.
 
 Para trocar o `/manual`, que vale para todas as páginas, veja [URL do manual](../connect/location.md#url-do-manual).

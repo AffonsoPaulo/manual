@@ -16,7 +16,7 @@ If it doesn't find anything, look for your problem below.
 
 ## A page shows an error screen
 
-Either one of the page's settings is invalid, or a `route()`, `doc()` or `doc_public()` points to something that doesn't exist. To see the reason, turn on `APP_DEBUG` and refresh. In production, check your app's log, which has the same details.
+Either one of the page's settings is invalid, or a `route()`, `doc()`, `doc_public()` or `[!INCLUDE]` points to something that doesn't exist. To see the reason, turn on `APP_DEBUG` and refresh. In production, check your app's log, which has the same details.
 
 Most of the time, it's [text with a colon and no quotes](../write/page-settings.md#page-errors).
 
@@ -58,7 +58,7 @@ Set `APP_URL` with `https`. If there's a proxy or load balancer in front of your
 If a page shows `[!CARDS]` instead of the cards, check that:
 
 - the tag is on a line of its own, with its options written as `name="value"`;
-- the name is spelled correctly. A warning at the top of the page tells you what wasn't recognized;
+- the name is spelled correctly. While `APP_DEBUG` is on, a warning at the top of the page tells you what wasn't recognized;
 - the [block's view](../write/blocks.md#create-your-own-block) is in the right folder, if it's one of yours.
 
 If the content appears but isn't formatted, you're missing the closing `[/CARDS]`.

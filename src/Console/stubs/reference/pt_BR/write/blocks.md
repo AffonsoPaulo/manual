@@ -32,7 +32,7 @@ São só três regras:
 - **Blocos sem conteúdo** ocupam uma linha só, como `[!CONTINUE]` e `[!CARDS from=sections]`.
 - **Marcações de link** vêm antes do link e valem só para ele, como `[!BUTTON]` e `[!ICON github]`.
 
-As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas. Se você errar um nome ou esquecer de fechar um bloco, um aviso no topo da página mostra a linha e, quando possível, a correção.
+As opções vão dentro dos colchetes, como em `[!CARDS columns=2]`. Se o valor tiver espaços, use aspas. Se você errar um nome ou esquecer de fechar um bloco, e `APP_DEBUG` estiver ativo, um aviso no topo da página mostra a linha e, quando possível, a correção.
 
 ## Abertura da página
 
@@ -140,7 +140,7 @@ Informe a URL do vídeo e um título que diga o que ele mostra:
 [!VIDEO url="https://www.youtube.com/watch?v=…" title="Como emitir uma nota"]
 ```
 
-Funciona com vídeos do YouTube, do Vimeo e com arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. Coloque os seus arquivos na pasta `public` e use um caminho como `/videos/emitir.mp4`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
+Funciona com vídeos do YouTube, do Vimeo e com arquivos `.mp4`, `.webm`, `.ogv`, `.mov` e `.m4v`. Coloque os seus arquivos na pasta [`_files`](links.md#arquivos-para-baixar) e use `url="@file/emitir.mp4"`, ou use o caminho de um arquivo da pasta `public`, como `/videos/emitir.mp4`. Os vídeos do YouTube são carregados pelo endereço sem cookies.
 
 [!NOTE]
 Se a sua aplicação define uma *Content Security Policy*, libere `https://www.youtube-nocookie.com` e `https://player.vimeo.com` em `frame-src`.
@@ -164,7 +164,7 @@ E use o `[!INCLUDE]` onde ele deve aparecer:
 
 O texto entra na página como se tivesse sido escrito ali, com títulos, blocos e busca. Por isso, os links dele partem da página que o inclui. Para que funcionem em qualquer pasta, comece o caminho com `/`, como em `/notas/index.md`.
 
-Os arquivos dessa pasta não viram páginas. Em manuais com [vários idiomas](../organize/languages.md), cada idioma pode ter a sua pasta `_includes`. O que não estiver nela é procurado na pasta `_includes` da raiz, que vale para todos.
+Se o arquivo não existir, a página fica fora do ar até você corrigir o nome. Os arquivos dessa pasta não viram páginas. Em manuais com [vários idiomas](../organize/languages.md), cada idioma pode ter a sua pasta `_includes`. O que não estiver nela é procurado na pasta `_includes` da raiz, que vale para todos.
 
 ## Cartões automáticos
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 
 /**
- * Addresses of the pages and images. The path is encoded here because many Laravel versions
+ * Addresses of the pages, images and files. The path is encoded here because many Laravel versions
  * leave "#", "?" and "%" as they are, and none accepts "{id}" in the value of a parameter.
  */
 final class ManualUrl {
@@ -39,6 +39,13 @@ final class ManualUrl {
     }
 
     /**
+     * A file to download.
+     */
+    public static function download(string $path, ?UrlGenerator $urls = null): string {
+        return self::withLanguage(self::generate('manual.file', $path, $urls, 'file'));
+    }
+
+    /**
      * A file of the settings: "@image/logo.svg" from the images folder, a path inside public/ or a full address.
      */
     public static function file(string $path): string {
@@ -56,12 +63,12 @@ final class ManualUrl {
         return $language === null ? $url : $url . '?' . ManualLanguages::PARAMETER . '=' . rawurlencode($language);
     }
 
-    private static function generate(string $route, string $path, ?UrlGenerator $urls): string {
+    private static function generate(string $route, string $path, ?UrlGenerator $urls, string $parameter = 'path'): string {
         // The last one, because the host or the prefix may have the same text.
         return Str::replaceLast(
             self::PATH,
             strtr(rawurlencode($path), self::READABLE),
-            ($urls ?? url())->route($route, ['path' => self::PATH]),
+            ($urls ?? url())->route($route, [$parameter => self::PATH]),
         );
     }
 }

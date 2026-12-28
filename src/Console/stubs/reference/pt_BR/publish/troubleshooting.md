@@ -16,7 +16,7 @@ Se ele não apontar nada, procure o seu caso abaixo.
 
 ## A página mostra uma tela de erro
 
-Há um valor inválido nas configurações da página, ou um `route()`, `doc()` ou `doc_public()` aponta para algo que não existe. Para ver o motivo, ative o `APP_DEBUG` e recarregue. Em produção, consulte o log da aplicação, que tem os mesmos detalhes.
+Há um valor inválido nas configurações da página, ou um `route()`, `doc()`, `doc_public()` ou `[!INCLUDE]` aponta para algo que não existe. Para ver o motivo, ative o `APP_DEBUG` e recarregue. Em produção, consulte o log da aplicação, que tem os mesmos detalhes.
 
 Na maioria das vezes, é um [texto com dois-pontos sem aspas](../write/page-settings.md#erros-na-página).
 
@@ -58,7 +58,7 @@ Defina o `APP_URL` com `https`. Se há um proxy ou balanceador de carga na frent
 Se a página mostra `[!CARDS]` em vez dos cartões, confira se:
 
 - a marcação está sozinha na linha, e as opções estão escritas como `nome="valor"`;
-- o nome está correto. Um aviso no topo da página mostra o que não foi reconhecido;
+- o nome está correto. Com `APP_DEBUG` ativo, um aviso no topo da página mostra o que não foi reconhecido;
 - a [view do bloco](../write/blocks.md#criar-um-bloco) está na pasta certa, se foi você quem o criou.
 
 Se o conteúdo aparece, mas sem a formatação do bloco, faltou fechá-lo com `[/CARDS]`.

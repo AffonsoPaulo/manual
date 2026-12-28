@@ -58,7 +58,7 @@ redirect_from: help/invoices
 # Invoices and receipts
 ```
 
-If the page has moved more than once, use a list: `[help/invoices, old-invoices]`. Write the URLs without the `/manual` part. If another page uses one of them, that page opens instead, and `manual:build` lets you know.
+If the page has moved more than once, use a list: `[help/invoices, old-invoices]`. The `/manual` at the start is optional. If another page uses one of them, that page opens instead, and `manual:build` lets you know.
 
 ## Two pages with the same URL
 
@@ -66,6 +66,6 @@ This happens, for example, with `invoices/1.issue.md` and `invoices/2.issue.md`.
 
 ## Reserved URLs
 
-The manual uses a few URLs itself: `_images/…` for images, `_manual/assets/…` for styles and scripts, and `_manual/search.json` for search. Your pages can't use them. In multilingual manuals, the `?manual_language=` parameter is reserved too.
+The manual uses a few URLs itself: `_images/…` for images, `_files/…` for files, `_manual/assets/…` for styles and scripts, and `_manual/search.json` for search. Your pages can't use them. In multilingual manuals, the `?manual_language=` parameter is reserved too.
 
 To change the `/manual` part, which applies to every page, see [Manual URL](../connect/location.md#manual-url).

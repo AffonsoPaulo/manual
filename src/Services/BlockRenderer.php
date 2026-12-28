@@ -37,6 +37,11 @@ final class BlockRenderer {
      * The view of a block, or null when the block does not exist.
      */
     public function view(string $name): ?string {
+        // The view that the callouts share, which is not a block.
+        if ($name === 'callout') {
+            return null;
+        }
+
         $candidates = ['manual::blocks.' . $name];
 
         if (in_array($name, ManualBlock::CALLOUTS, strict: true)) {

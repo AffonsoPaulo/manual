@@ -18,5 +18,5 @@ Troque este texto por uma frase que diga para quem é o manual e o que ele resol
 [!CARDS from=sections]
 
 [!TIP]
-Esta página é o arquivo `index.md`. Edite, salve e recarregue: não há outro comando para rodar.
+Esta página é o arquivo `index.md`. Edite, salve e volte ao navegador: não há outro comando para rodar.
 [/TIP]

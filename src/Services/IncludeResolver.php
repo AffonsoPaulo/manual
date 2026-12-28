@@ -19,7 +19,7 @@ final class IncludeResolver {
     }
 
     /**
-     * @param  Closure(string): string  $read  Gives the text of a file, from its path inside the folder.
+     * @param  Closure(string, int): string  $read  Gives the text of a file, from its path inside the folder and the size of what goes before each line.
      * @return array{string, list<array{line: int, lines: int, file: string}>}  The text, and where each file is in it.
      */
     public function resolve(string $markdown, string $documentPath, Closure $read): array {
@@ -48,7 +48,8 @@ final class IncludeResolver {
                 continue;
             }
 
-            $text = $this->indented(trim($read($file), "\n"), (string) strstr($line, '[', before_needle: true));
+            $before = (string) strstr($line, '[', before_needle: true);
+            $text = $this->indented(trim($read($file, strlen($before)), "\n"), $before);
             $places[] = ['line' => count($output) + 1, 'lines' => count($text), 'file' => self::FOLDER . '/' . $file];
             array_push($output, ...$text);
         }

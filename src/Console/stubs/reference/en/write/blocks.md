@@ -32,7 +32,7 @@ There are only three rules:
 - **Blocks without content** take up a single line, like `[!CONTINUE]` and `[!CARDS from=sections]`.
 - **Link markers** go in front of a link and only affect that link, like `[!BUTTON]` and `[!ICON github]`.
 
-Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in quotes. If you misspell a name or forget to close a block, a warning at the top of the page tells you the line and, whenever possible, how to fix it.
+Options go inside the square brackets, as in `[!CARDS columns=2]`. If a value contains spaces, put it in quotes. If you misspell a name or forget to close a block while `APP_DEBUG` is on, a warning at the top of the page tells you the line and, whenever possible, how to fix it.
 
 ## Page header
 
@@ -140,7 +140,7 @@ Give the URL of the video, and a title that says what it shows:
 [!VIDEO url="https://www.youtube.com/watch?v=…" title="How to issue an invoice"]
 ```
 
-This works with YouTube, Vimeo and `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. Put your own files in the `public` folder and use a path like `/videos/issue.mp4`. YouTube videos are loaded from its cookie-free address.
+This works with YouTube, Vimeo and `.mp4`, `.webm`, `.ogv`, `.mov` and `.m4v` files. Put your own files in the [`_files`](links.md#files-to-download) folder and use `url="@file/issue.mp4"`, or use the path to a file in your `public` folder, such as `/videos/issue.mp4`. YouTube videos are loaded from its cookie-free address.
 
 [!NOTE]
 If your app sets a Content Security Policy, allow `https://www.youtube-nocookie.com` and `https://player.vimeo.com` in `frame-src`.
@@ -164,7 +164,7 @@ Then use `[!INCLUDE]` wherever it should appear:
 
 The text becomes part of the page, just as if you'd written it there: headings, blocks, search and all. That also means its links start from the page that includes it. For links that work from any folder, start the path with a `/`, as in `/invoices/index.md`.
 
-Files in this folder never become pages. In [multilingual manuals](../organize/languages.md), each language can have its own `_includes` folder. Anything that isn't there comes from the `_includes` folder at the root, which all languages share.
+If the file doesn't exist, the page is taken down until you fix the name. Files in this folder never become pages. In [multilingual manuals](../organize/languages.md), each language can have its own `_includes` folder. Anything that isn't there comes from the `_includes` folder at the root, which all languages share.
 
 ## Automatic cards
 

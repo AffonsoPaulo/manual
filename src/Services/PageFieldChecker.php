@@ -28,7 +28,7 @@ final class PageFieldChecker {
         $warnings = [];
 
         if (isset($fields['icon']) && ! ManualIcon::exists($fields['icon'])) {
-            $warnings[] = sprintf('there is no icon named "%s". The names are in https://lucide.dev/icons.', $fields['icon']);
+            $warnings[] = sprintf('there is no icon named "%s"', $fields['icon']) . (Suggestion::sentence(Suggestion::closest($fields['icon'], ManualIcon::names())) ?: '. The names are in https://lucide.dev/icons.');
         }
 
         if (isset($fields['color'])) {
@@ -61,7 +61,7 @@ final class PageFieldChecker {
         }
 
         foreach ($document->redirectFrom as $address) {
-            $owner = $manifest->documentForRoute($address) ?? $manifest->documentMovedFrom($address);
+            $owner = $manifest->documentForRoute($address) ?? $manifest->others?->documentForRoute($address) ?? $manifest->documentMovedFrom($address);
 
             if ($owner !== null && $owner->relativePath !== $document->relativePath) {
                 $warnings[] = sprintf('"redirect_from: %s" does nothing, because that address leads to "%s".', $address, $owner->relativePath);

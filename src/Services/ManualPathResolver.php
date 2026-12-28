@@ -53,12 +53,23 @@ final class ManualPathResolver {
      * Name of the folder of the images. Absolute paths are not supported.
      */
     public function imagesFolder(): string {
-        $configured = trim((string) $this->config->get('manual.images.path', '_images'));
+        return $this->folder('manual.images.path', '_images');
+    }
+
+    /**
+     * Name of the folder of the files to download.
+     */
+    public function filesFolder(): string {
+        return $this->folder('manual.files.path', '_files');
+    }
+
+    private function folder(string $setting, string $default): string {
+        $configured = trim((string) $this->config->get($setting, $default));
         $folder = $this->isAbsolutePath($configured) || str_starts_with($configured, '/')
             ? ''
             : self::normalizeRoutePath($configured);
 
-        return $folder === '' ? '_images' : $folder;
+        return $folder === '' ? $default : $folder;
     }
 
     public function resolveDocumentPath(string $path): ResolvedDocumentPath {

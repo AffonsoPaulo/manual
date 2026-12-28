@@ -77,11 +77,11 @@ return [
     'not_found_title' => 'Página não encontrada',
     'not_found_text' => 'O endereço pode ter mudado. Faça uma busca ou escolha uma seção.',
     'not_found_text_no_search' => 'O endereço pode ter mudado. Confira se ele foi digitado corretamente.',
-    'not_found_debug' => 'Ou crie a página e recarregue. Este comando só aparece com APP_DEBUG ativo.',
+    'not_found_debug' => 'Ou crie a página e volte ao navegador. Este comando só aparece com APP_DEBUG ativo.',
 
     'error_tag' => 'Erro',
     'error_title' => 'Não foi possível exibir esta página',
-    'error_debug' => 'Corrija o problema abaixo e recarregue. Estes detalhes só aparecem com APP_DEBUG ativo.',
+    'error_debug' => 'Corrija o problema abaixo, salve e volte ao navegador. Estes detalhes só aparecem com APP_DEBUG ativo.',
     'error_public' => 'Tente de novo mais tarde. Se o problema continuar, avise quem cuida deste manual.',
     'problems' => ':count página com erro ficou fora do manual|:count páginas com erro ficaram fora do manual',
     'warnings' => ':count ponto para revisar nesta página|:count pontos para revisar nesta página',
@@ -89,7 +89,7 @@ return [
 
     'empty_title' => 'O manual ainda não tem páginas',
     'empty_text' => 'O conteúdo está sendo preparado. Volte em breve.',
-    'empty_debug' => 'Crie a primeira página e recarregue. Não é preciso rodar mais nada.',
+    'empty_debug' => 'Crie a primeira página e volte ao navegador. Não é preciso rodar mais nada.',
     'empty_init' => 'Comece com um modelo pronto para editar',
     'empty_make' => 'Ou crie só a página inicial',
     'empty_path' => 'Os arquivos Markdown ficam nesta pasta',

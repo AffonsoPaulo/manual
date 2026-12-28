@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Services;
+
+use Normalizer;
+use ServeraCloud\Manual\Support\ManualLanguages;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * Finds what the pages use from a folder such as "_images": first in the folder of the current language, then in the one
+ * that every language shares, and then in the other languages, whose pages are shown while they are not translated.
+ */
+final class SharedFolders {
+    public function __construct(private readonly ManualPathResolver $paths) {
+    }
+
+    /**
+     * @param  string  $folder  Such as "_images".
+     * @param  string  $path  Relative to the source folder, such as "_images/logo.svg".
+     * @return array{root: string, file: string}|null
+     */
+    public function locate(string $folder, string $path): ?array {
+        if (str_contains($path, "\0") || array_intersect(['', '.', '..'], explode('/', str_replace('\\', '/', $path))) !== []) {
+            return null;
+        }
+
+        foreach ($this->roots() as $root) {
+            $file = $this->fileInside($root, $folder, $path);
+
+            if ($file !== null) {
+                return ['root' => $root, 'file' => $file];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Windows and macOS open "Photo.PNG" when the file is "photo.png". Most servers do not.
+     */
+    public function hasExactName(string $folder, string $path): bool {
+        $root = $this->locate($folder, $path)['root'] ?? null;
+
+        return $root !== null && $this->isExactName($root, $path);
+    }
+
+    /**
+     * Whether a file is in one of the languages, with this exact name.
+     */
+    public function has(string $root, string $folder, string $path): bool {
+        return $this->fileInside($root, $folder, $path) !== null && $this->isExactName($root, $path);
+    }
+
+    /**
+     * @return array<string, list<string>>  Files of each language, relative to the source folder.
+     */
+    public function names(string $folder): array {
+        $names = [];
+
+        foreach ($this->roots() as $root) {
+            $path = $root . DIRECTORY_SEPARATOR . $folder;
+            $names[$root] = [];
+
+            if (is_dir($path) && is_readable($path)) {
+                foreach (Finder::create()->files()->ignoreUnreadableDirs()->in($path)->sortByName() as $file) {
+                    $names[$root][] = $folder . '/' . str_replace('\\', '/', $file->getRelativePathname());
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Changes when a file is added, renamed, replaced or removed.
+     */
+    public function signature(string $folder): string {
+        $files = [];
+
+        foreach ($this->names($folder) as $root => $names) {
+            foreach ($names as $name) {
+                $path = $root . DIRECTORY_SEPARATOR . $name;
+                $files[] = [$path, @filemtime($path), @filesize($path)];
+            }
+        }
+
+        return sha1((string) json_encode($files, JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * @return list<string>  Every file, relative to the source folder.
+     */
+    public function all(string $folder): array {
+        return array_values(array_unique(array_merge(...array_values($this->names($folder)))));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function roots(): array {
+        $languages = array_map($this->paths->languagePath(...), ManualLanguages::byPreference());
+
+        return array_values(array_unique([$languages[0], $this->paths->rootPath(), ...$languages]));
+    }
+
+    private function fileInside(string $root, string $folder, string $path): ?string {
+        // The real paths are compared, so a symbolic link cannot lead out of the folder.
+        $folder = realpath($root . DIRECTORY_SEPARATOR . $folder);
+        $file = false;
+
+        // The same accent can be written in two ways, and macOS often uses the other one in file names.
+        foreach (array_filter([$path, Normalizer::normalize($path), Normalizer::normalize($path, Normalizer::FORM_D)]) as $candidate) {
+            $file = $file ?: realpath($root . DIRECTORY_SEPARATOR . $candidate);
+        }
+
+        return $folder !== false && $file !== false && is_file($file) && str_starts_with($file, $folder . DIRECTORY_SEPARATOR)
+            ? $file
+            : null;
+    }
+
+    private function isExactName(string $folder, string $path): bool {
+        foreach (explode('/', $path) as $name) {
+            // A folder that cannot be listed says nothing about the name.
+            $names = @scandir($folder) ?: [$name];
+
+            if (! in_array(Normalizer::normalize($name), array_map(Normalizer::normalize(...), $names), strict: true)) {
+                return false;
+            }
+
+            $folder .= DIRECTORY_SEPARATOR . $name;
+        }
+
+        return true;
+    }
+}

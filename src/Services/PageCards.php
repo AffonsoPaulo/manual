@@ -89,11 +89,7 @@ final class PageCards {
      */
     public function sections(ManualManifest $manifest, Closure $url, ?array $only = null, array $except = []): array {
         $sections = array_filter($manifest->navigationRoot->entries(), fn(mixed $entry): bool => $entry instanceof NavigationNode);
-        $named = fn(NavigationNode $section, string $name): bool => in_array(
-            $name,
-            [$section->name, NumberedName::without($section->name), $section->visibleIndex()?->routePath],
-            strict: true,
-        );
+        $named = fn(NavigationNode $section, string $name): bool => in_array($name, $this->namesOf($section), strict: true);
         $sections = array_filter($sections, fn(NavigationNode $section): bool => array_filter($except, fn(string $name): bool => $named($section, $name)) === []);
 
         if ($only !== null) {
@@ -104,6 +100,22 @@ final class PageCards {
         }
 
         return array_values(array_map(fn(NavigationNode $section): array => $this->section($manifest, $section, $url), $sections));
+    }
+
+    /**
+     * What "only" and "except" accept for each section of the first level.
+     *
+     * @return list<list<string>>
+     */
+    public function sectionNames(ManualManifest $manifest): array {
+        return array_values(array_map($this->namesOf(...), array_filter($manifest->navigationRoot->entries(), fn(mixed $entry): bool => $entry instanceof NavigationNode)));
+    }
+
+    /**
+     * @return list<string>  The address first, which is what an author sees.
+     */
+    private function namesOf(NavigationNode $section): array {
+        return array_values(array_unique(array_filter([$section->visibleIndex()?->routePath, NumberedName::without($section->name), $section->name], filled(...))));
     }
 
     /**

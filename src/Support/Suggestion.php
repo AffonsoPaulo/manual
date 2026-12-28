@@ -18,11 +18,11 @@ final class Suggestion {
     public static function closest(string $written, iterable $names): ?string {
         $plain = self::plain($written);
         // A short name is easily one letter away from another one that has nothing to do with it.
-        $limit = max(1, min(4, intdiv(strlen($plain), 4) + 1));
+        $limit = max(1, min(4, intdiv(strlen($plain) - 2, 4) + 1));
         $closest = null;
 
         foreach ($names as $name) {
-            $distance = $name === $written ? $limit + 1 : levenshtein($plain, self::plain($name));
+            $distance = $name === $written ? $limit + 1 : self::distance($plain, self::plain($name), $limit);
 
             if ($distance <= $limit) {
                 [$closest, $limit] = [$name, $distance - 1];
@@ -48,6 +48,16 @@ final class Suggestion {
      */
     public static function sentence(?string $suggestion): string {
         return $suggestion === null ? '' : sprintf('. Did you mean "%s"?', $suggestion);
+    }
+
+    private static function distance(string $written, string $name, int $limit): int {
+        // Different sizes are reason enough, and measuring a long text takes time.
+        if (abs(strlen($written) - strlen($name)) > $limit) {
+            return $limit + 1;
+        }
+
+        // Letters out of order, as in "titel", are a single mistake.
+        return $written !== $name && count_chars($written) === count_chars($name) ? 1 : levenshtein($written, $name);
     }
 
     private static function plain(string $name): string {

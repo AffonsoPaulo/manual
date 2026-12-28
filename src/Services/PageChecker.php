@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
+use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\Suggestion;
 
 /**
@@ -19,7 +20,9 @@ final class PageChecker {
         private readonly PageFieldChecker $fields,
         private readonly BlockChecker $blocks,
         private readonly ImageLocator $images,
+        private readonly FileLocator $files,
         private readonly ManualPathResolver $paths,
+        private readonly PortableUrls $portableUrls,
         private readonly ConfigRepository $config,
     ) {
     }
@@ -30,9 +33,10 @@ final class PageChecker {
     public function warnings(DocumentDescriptor $document, ManualManifest $manifest): array {
         return [
             ...$this->fields->warnings($document, $manifest),
-            ...$this->blocks->warnings($document),
+            ...$this->blocks->warnings($document, $manifest),
             ...$this->links($document, $manifest),
             ...$this->images($document),
+            ...$this->files($document),
         ];
     }
 
@@ -40,7 +44,10 @@ final class PageChecker {
      * @return list<string>
      */
     private function links(DocumentDescriptor $document, ManualManifest $manifest): array {
-        $warnings = [];
+        $warnings = array_map(
+            fn(DocumentDescriptor $draft): string => sprintf('link to a draft, which takes this page down after publishing: %s', $draft->relativePath),
+            $document->draft ? [] : $this->draftsInHelpers($document, $manifest),
+        );
 
         foreach ($this->renderer->brokenLinks($document, $manifest) as ['written' => $written, 'target' => $target]) {
             if ($target?->draft === true && ! $document->draft) {
@@ -56,6 +63,21 @@ final class PageChecker {
         }
 
         return $warnings;
+    }
+
+    /**
+     * The helpers "doc()" and "doc_public()" are already an address here. Without the draft, they are an error.
+     *
+     * @return list<DocumentDescriptor>
+     */
+    private function draftsInHelpers(DocumentDescriptor $document, ManualManifest $manifest): array {
+        $urls = $this->portableUrls->generator();
+
+        return array_values(array_filter(
+            [...$manifest->documents, ...$manifest->others->documents ?? []],
+            fn(DocumentDescriptor $page): bool => $page->draft
+                && preg_match('~' . preg_quote(ManualUrl::document($page->routePath, $urls), '~') . '(?![\w/%.-])~', $document->markdown) === 1,
+        ));
     }
 
     private function section(string $written, DocumentDescriptor $target): ?string {
@@ -106,6 +128,23 @@ final class PageChecker {
         return array_map(
             fn(string $written): string => 'missing image: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)),
             $this->renderer->missingImages($document),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function files(DocumentDescriptor $document): array {
+        if (! $this->files->enabled()) {
+            return [];
+        }
+
+        $folder = $this->paths->filesFolder() . '/';
+        $names = array_map(fn(string $path): string => '@file/' . substr($path, strlen($folder)), $this->files->all());
+
+        return array_map(
+            fn(string $written): string => 'missing file: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)),
+            $this->renderer->missingFiles($document),
         );
     }
 }

@@ -67,16 +67,19 @@ Os problemas que tiram uma página do ar fazem o comando falhar, com código de 
 
 - um valor inválido nas [configurações da página](../write/page-settings.md#erros-na-página);
 - uma URL ou uma `key` usada por duas páginas;
-- um `route()`, `doc()` ou `doc_public()` que não encontra o destino.
+- um `route()`, `doc()` ou `doc_public()` que não encontra o destino;
+- um [`[!INCLUDE]`](../write/blocks.md#repetir-um-texto-em-várias-páginas) cujo arquivo não existe.
 
 Os demais geram apenas avisos, porque a página continua abrindo:
 
 - links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
-- imagens que não existem ou cujo nome difere em maiúsculas e minúsculas;
+- imagens e [arquivos para baixar](../write/links.md#arquivos-para-baixar) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
-- [blocos](../write/blocks.md) e opções de blocos que não existem e blocos que não foram fechados;
-- nomes errados nas [configurações da página](../write/page-settings.md), como `titel`;
-- [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo;
+- [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]` e vídeos sem uma `url` válida ou sem `title`;
+- nomes errados nas [configurações da página](../write/page-settings.md), como `titel`, e campos que não têm efeito naquela página;
+- [ícones](../write/page-settings.md#ícone-ou-imagem-do-cartão) e [middlewares](../connect/access.md) que não existem;
+- um [endereço antigo](../organize/addresses.md) que já é de outra página;
+- [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo e [linhas destacadas](../write/markdown.md) que o código não tem;
 - [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
 - páginas sem tradução (que não contam como aviso no `--strict`) e pastas de idioma com o nome errado, em manuais com vários idiomas.
 

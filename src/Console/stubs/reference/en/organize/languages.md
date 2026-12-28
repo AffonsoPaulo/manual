@@ -24,7 +24,7 @@ Add the languages to [`config/manual.php`](../options/configuration.md#create-th
 
 ### 2. Split the pages into folders
 
-Create a folder for each language, named with the same code you used in the list, and move everything you have into `en`. Only the `_images` folder stays where it is:
+Create a folder for each language, named with the same code you used in the list, and move everything you have into `en`. Folders that start with `_`, such as `_images` and `_includes`, stay where they are:
 
 ```
 docs/manual
@@ -77,7 +77,7 @@ docs/manual
 └── es/_images/login.png      Spanish only
 ```
 
-Nothing changes in your pages. Keep writing `@image/login.png`, and each language shows its own version.
+Nothing changes in your pages. Keep writing `@image/login.png`, and each language shows its own version. The same goes for [files to download](../write/links.md#files-to-download), in the `_files` folder.
 
 If the image has a [dark theme version](../write/images.md#images-for-the-dark-theme), translate both. When a language's folder only has the light one, it's used in both themes, so a screenshot never switches language along with the theme.
 

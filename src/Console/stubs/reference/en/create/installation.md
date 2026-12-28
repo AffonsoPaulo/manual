@@ -53,7 +53,7 @@ docs/manual
     └── writing-pages.md   examples to copy
 ```
 
-Try it out: open `index.md`, change a sentence, save and refresh the page. That's all there is to the everyday workflow.
+Try it out: open `index.md`, change a sentence, save and go back to the browser, where the page refreshes itself. That's all there is to the everyday workflow.
 
 [!IMPORTANT]
 **Manuals are public by default.** Anyone with the URL can read yours. If it's meant for your team or for people with an account, [restrict access](../connect/access.md) before you publish it.

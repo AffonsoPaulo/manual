@@ -81,6 +81,7 @@ final class MarkdownRenderer {
         private readonly MarkdownEngine $markdown,
         private readonly ManualPathResolver $paths,
         private readonly ImageLocator $images,
+        private readonly FileLocator $files,
         private readonly PageCards $cards,
         private readonly BlockRenderer $blocks,
         private readonly ConfigRepository $config,
@@ -108,13 +109,13 @@ final class MarkdownRenderer {
         return $highlighter;
     }
 
-    public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
+    public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null, ?Closure $fileUrlGenerator = null): string {
         $html = $this->markdown->toHtml($document->markdown);
 
-        return $this->postProcessHtml($html, $document, $manifest, $urlGenerator, $imageUrlGenerator);
+        return $this->postProcessHtml($html, $document, $manifest, $urlGenerator, $imageUrlGenerator, $fileUrlGenerator);
     }
 
-    private function postProcessHtml(string $html, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator): string {
+    private function postProcessHtml(string $html, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator, ?Closure $fileUrlGenerator): string {
         $dom = $this->dom($html);
 
         /** @var DOMElement|null $container */
@@ -137,6 +138,12 @@ final class MarkdownRenderer {
 
         if ($imageUrlGenerator !== null) {
             $this->rewriteImageSources($dom, $document, $imageUrlGenerator);
+        }
+
+        if ($fileUrlGenerator !== null) {
+            foreach ($this->fileReferences($dom, $document) as [$written, $suffix, $path, $replace]) {
+                $replace($fileUrlGenerator($path) . $suffix);
+            }
         }
 
         $this->decorateLinks($dom, $raw);
@@ -422,10 +429,8 @@ final class MarkdownRenderer {
 
     /**
      * What is written in "#dark=": a full address, @image/ or a path from the folder of the light image.
-     *
-     * @param  bool  $evenMissing  Also returns a file that does not exist.
      */
-    private function darkReference(string $light, string $written, DocumentDescriptor $document, bool $evenMissing = false): ?string {
+    private function darkReference(string $light, string $written, DocumentDescriptor $document): ?string {
         if (preg_match('~^https?://~i', $written)) {
             return $written;
         }
@@ -438,7 +443,7 @@ final class MarkdownRenderer {
         $reference = preg_match('~^@images?/~', $written) ? $written : preg_replace('~[^/]*$~', '', explode('?', $light)[0]) . $written;
         $path = $this->imagePath($reference, $document);
 
-        return $path === null || $evenMissing || ($this->images->find($path) !== null && $this->images->hasExactName($path)) ? $reference : null;
+        return $path === null || ($this->images->find($path) !== null && $this->images->hasExactName($path)) ? $reference : null;
     }
 
     /**
@@ -546,7 +551,10 @@ final class MarkdownRenderer {
                 $this->nameAfterPage($dom, $node, isset($manifest->denied[$target->relativePath]) ? ManualText::get('restricted_page') : $target->title);
             } elseif (str_ends_with(strtolower($path), '.md')) {
                 // To the screen of a missing page, which helps the author to create it.
-                $node->setAttribute('href', $urlGenerator($this->paths->routePathOf($this->resolveRelativePath($document, $path))) . $suffix);
+                $missing = $this->resolveRelativePath($document, $path);
+                // "guide/index" and not "guide", which would create another file. It leads to the section once it exists.
+                $isIndex = preg_match('~(?:^|/)index\.md$~i', $missing) === 1;
+                $node->setAttribute('href', $urlGenerator(ltrim($this->paths->routePathOf($missing) . ($isIndex ? '/index' : ''), '/')) . $suffix);
                 $node->setAttribute('data-broken-link', '');
             }
         }
@@ -649,14 +657,15 @@ final class MarkdownRenderer {
      */
     public function missingImages(DocumentDescriptor $document): array {
         $missing = [];
+        $dom = $this->dom($this->markdown->toHtml($document->markdown));
 
-        foreach ($this->imageReferences($this->dom($this->markdown->toHtml($document->markdown)), $document) as [, , $written, , $path]) {
+        foreach ($this->imageReferences($dom, $document) as [, , $written, , $path]) {
             if ($this->images->find($path) === null || ! $this->images->hasExactName($path)) {
                 $missing[$written] = $written;
             }
         }
 
-        foreach ($this->dom($this->markdown->toHtml($document->markdown))->getElementsByTagName('img') as $image) {
+        foreach ($dom->getElementsByTagName('img') as $image) {
             [$light, $written] = array_pad(explode('#dark=', $image->getAttribute('src'), 2), 2, null);
 
             if ($written !== null && $this->darkReference($light, $written, $document) === null) {
@@ -671,6 +680,57 @@ final class MarkdownRenderer {
         }
 
         return array_values($missing);
+    }
+
+    /**
+     * Files offered for download that do not exist, as written by the author.
+     *
+     * @return list<string>
+     */
+    public function missingFiles(DocumentDescriptor $document): array {
+        $missing = [];
+
+        foreach ($this->fileReferences($this->dom($this->markdown->toHtml($document->markdown)), $document) as [$written, , $path]) {
+            if ($this->files->find($path) === null || ! $this->files->hasExactName($path)) {
+                $missing[$written] = $written;
+            }
+        }
+
+        return array_values($missing);
+    }
+
+    /**
+     * Links and videos that point to the folder of the files.
+     *
+     * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string): void}>  Path as written, suffix, path from the source folder and what changes the address.
+     */
+    private function fileReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
+        $folder = $this->paths->filesFolder() . '/';
+
+        foreach ($this->localReferences($dom, 'a', 'href') as [$link, $path, $suffix]) {
+            $resolved = $this->pathFromSource($path, $document);
+
+            if ($resolved !== null && str_starts_with($resolved, $folder)) {
+                yield [$path, $suffix, $resolved, function (string $url) use ($link): void {
+                    $link->setAttribute('href', $url);
+                }];
+            }
+        }
+
+        foreach (iterator_to_array($dom->getElementsByTagName('div')) as $block) {
+            if ($block->getAttribute('data-manual-block') !== 'video') {
+                continue;
+            }
+
+            $options = (array) json_decode($block->getAttribute('data-options'), true);
+            $written = is_string($options['url'] ?? null) ? $options['url'] : '';
+
+            if (preg_match('~^(@files?/[^?#]+)(.*)$~s', $written, $matches) && ($resolved = $this->pathFromSource(rawurldecode($matches[1]), $document)) !== null) {
+                yield [$matches[1], $matches[2], $resolved, function (string $url) use ($block, $options): void {
+                    $block->setAttribute('data-options', (string) json_encode([...$options, 'url' => $url]));
+                }];
+            }
+        }
     }
 
     /**
@@ -702,15 +762,13 @@ final class MarkdownRenderer {
     }
 
     private function pathFromSource(string $path, DocumentDescriptor $document): ?string {
-        if (str_starts_with($path, '/') || preg_match('~^@images?/+$~', $path)) {
+        if (str_starts_with($path, '/') || preg_match('~^@(?:image|file)s?/+$~', $path)) {
             return null;
         }
 
-        $resolved = (string) preg_replace('~^@images?/+~', $this->paths->imagesFolder() . '/', $path, count: $aliases);
-
-        if ($aliases === 0) {
-            $resolved = $this->resolveRelativePath($document, $path);
-        }
+        $resolved = preg_match('~^@(image|file)s?/+(.*)$~s', $path, $matches)
+            ? ($matches[1] === 'image' ? $this->paths->imagesFolder() : $this->paths->filesFolder()) . '/' . $matches[2]
+            : $this->resolveRelativePath($document, $path);
 
         return $resolved === '' ? null : $resolved;
     }
