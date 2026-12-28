@@ -42,6 +42,12 @@ Se for na mesma página, basta o `#`: `[Emissão](#emissão)`.
 
 Os acentos são opcionais. Você pode escrever com eles, como no GitHub, ou sem.
 
+Se o título mudar, o link também muda. Para mantê-lo sempre igual, defina-o depois do título. Ele não aparece na página:
+
+```md
+## O que fazer quando o botão está desabilitado {#botao-desabilitado}
+```
+
 ## Link para uma tela da aplicação
 
 Em vez de escrever "acesse o menu Pedidos", leve o usuário direto para lá. Use o nome da rota, como em uma view Blade:

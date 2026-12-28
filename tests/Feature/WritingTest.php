@@ -859,6 +859,18 @@ final class WritingTest extends TestCase {
         $this->artisan('manual:build')->expectsOutputToContain('Move each page and section to the one of its language, such as "en".')->doesntExpectOutputToContain('manual:init')->assertSuccessful();
     }
 
+    public function test_a_title_may_have_an_address_of_its_own(): void {
+        $this->writeDoc('a.md', "# **Compras** {#compras}\n\n[um](#1.-solicitação) [dois](b.md#prazo) [três](#prazo)\n\n## **1\\. Solicitação** {#1.-solicitação}\n\n## Prazo\n\n## Um `código` {#x_y_z}\n\n## Outro {#x_y_z}\n\n## Menu {#manual-toc}\n\n## {#so}\n\n## `{#fica}`");
+        $this->writeDoc('b.md', "# B\n\n## Prazo de entrega até sexta {#prazo}");
+
+        $this->assertSame([], $this->warnings('a.md'));
+        $html = (string) $this->get('/manual/a')->assertOk()->assertSee('<title>Compras ·', false)->getContent();
+
+        foreach (['id="1.-solicitação"><strong>1. Solicitação</strong></h2>', 'id="prazo">Prazo<', 'id="x_y_z">Um <code>código</code></h2>', 'id="outro">Outro<', 'id="menu">Menu<', '>{#so}<', '<code>{#fica}</code>'] as $expected) {
+            $this->assertStringContainsString($expected, $html);
+        }
+    }
+
     public function test_a_language_without_pages_is_only_not_translated(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/index.md', '# I');

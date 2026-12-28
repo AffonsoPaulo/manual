@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Support\Str;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Node\Inline\Text;
 
 /**
  * Gives every heading a unique id, in reading order. Runs on the syntax tree, so the page, the
@@ -28,8 +29,8 @@ final class HeadingAnchors {
                 continue;
             }
 
-            // Ids set by the author, through an extension, are kept.
-            $id = $node->data->get('attributes/id', null);
+            // Ids set by the author, in the title or through an extension, are kept.
+            $id = $node->data->get('attributes/id', null) ?? $this->takeId($node, $used);
 
             if (is_string($id) && $id !== '') {
                 $used[$id] = true;
@@ -56,6 +57,30 @@ final class HeadingAnchors {
             $used[$anchor] = true;
             $heading->data->set('attributes/id', $anchor);
         }
+    }
+
+    /**
+     * "## Deadlines {#deadlines}", as Google Docs, Docusaurus and Pandoc write it. The link still works when the title changes.
+     *
+     * @param  array<string, true>  $used
+     */
+    private function takeId(Heading $heading, array $used): ?string {
+        $end = $heading->lastChild();
+
+        if (! $end instanceof Text || preg_match('/^(.*?)\s*\{#([^\s{}]+)\}\s*$/su', $end->getLiteral(), $matches) !== 1 || ($matches[1] === '' && $end->previous() === null)) {
+            return null;
+        }
+
+        $end->setLiteral($matches[1]);
+
+        // One that is taken, or that belongs to the layout, gives place to the one made from the title.
+        if (isset($used[$matches[2]]) || str_starts_with($matches[2], 'manual-')) {
+            return null;
+        }
+
+        $heading->data->set('attributes/id', $matches[2]);
+
+        return $matches[2];
     }
 
     private function slug(string $text): string {

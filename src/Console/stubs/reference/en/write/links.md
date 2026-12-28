@@ -42,6 +42,12 @@ Within the same page, the `#` part is enough: `[Issue the invoice](#issue-the-in
 
 Accents are optional. You can keep them, as GitHub does, or leave them out.
 
+Changing the heading also changes the link. To keep it the same, write it after the heading. It doesn't appear on the page:
+
+```md
+## What to do when the button is disabled {#disabled-button}
+```
+
 ## Link to a screen in your app
 
 Instead of telling people to "go to the Orders menu", take them there. Use the route name, just as you would in a Blade view:

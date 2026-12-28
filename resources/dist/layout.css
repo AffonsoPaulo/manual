@@ -171,7 +171,8 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
     top: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 420px) 1fr;
+    /* The tools never shrink: the search does, and then the social links go to the menu. */
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 420px) minmax(max-content, 1fr);
     align-items: center;
     gap: 20px;
     height: var(--topbar-h);
@@ -960,7 +961,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 @media (max-width: 1000px) {
     :root { --sidebar-w: 252px; }
     .manual-page, .manual-home, :root[data-width] .manual-page-with-side { padding-inline: 32px; }
-    .manual-topbar { grid-template-columns: auto minmax(0, 360px) auto; justify-content: space-between; }
+    .manual-topbar { grid-template-columns: auto minmax(0, 360px) max-content; justify-content: space-between; }
     .manual-outline summary { padding-left: 32px; }
     .manual-outline > strong, .manual-outline .manual-toc { padding-inline: 32px; }
     .manual-page-actions-icons { padding-right: 22px; }
