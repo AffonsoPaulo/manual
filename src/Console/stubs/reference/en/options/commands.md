@@ -77,7 +77,10 @@ Everything else is only a warning, because the page still opens:
 - HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
 - images, videos and [files to download](../write/files.md) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
-- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and videos without a valid `url` or a `title`;
+- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and block names in Portuguese, such as `[!ATENÇÃO]`;
+- [videos](../write/images.md#videos) without a description, in the middle of a sentence, or with the address of a YouTube or Vimeo page that isn't a video;
+- syntax from other tools, such as `[[Page]]`, `:::note` and `!!! note`, with what to write instead;
+- files that would never appear in the manual, such as `page.md.txt` and `page.markdown`;
 - misspelled [page settings](../write/page-settings.md), such as `titel`, and settings that do nothing on that page;
 - [icons](../write/page-settings.md#card-icon-or-image) and [middleware](../connect/access.md) that don't exist;
 - an [old address](../organize/addresses.md) that already belongs to another page;

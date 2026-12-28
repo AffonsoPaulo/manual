@@ -118,6 +118,7 @@ O manual também tem atalhos de teclado:
 | Atalho | O que faz |
 |---|---|
 | `Ctrl + K` ou `/` | Abre a busca. No Mac, `⌘ + K` |
+| `Ctrl + Enter` | Na busca, abre o resultado em outra aba. No Mac, `⌘ + Enter` |
 | `←` e `→` | Vai para a página anterior ou para a próxima |
 | `?` | Mostra a lista de atalhos |
 | `Esc` | Fecha o que estiver aberto |

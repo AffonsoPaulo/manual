@@ -77,7 +77,10 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 - HTML e funções que sumiriam ou apareceriam como texto, e configurações fora do início do arquivo;
 - imagens, vídeos e [arquivos para baixar](../write/files.md) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
-- [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e vídeos sem uma `url` válida ou sem `title`;
+- [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e nomes de blocos em português, como `[!ATENÇÃO]`;
+- [vídeos](../write/images.md#vídeos) sem descrição, no meio de uma frase ou com o endereço de uma página do YouTube ou do Vimeo que não é a de um vídeo;
+- marcações de outras ferramentas, como `[[Página]]`, `:::note` e `!!! note`, com o que escrever no lugar;
+- arquivos que nunca apareceriam no manual, como `pagina.md.txt` e `pagina.markdown`;
 - nomes errados nas [configurações da página](../write/page-settings.md), como `titel`, e campos que não têm efeito naquela página;
 - [ícones](../write/page-settings.md#ícone-ou-imagem-do-cartão) e [middlewares](../connect/access.md) que não existem;
 - um [endereço antigo](../organize/addresses.md) que já é de outra página;

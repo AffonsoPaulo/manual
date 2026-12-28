@@ -118,6 +118,7 @@ There are keyboard shortcuts too:
 | Shortcut | What it does |
 |---|---|
 | `Ctrl + K` or `/` | Opens search. On a Mac, `⌘ + K` |
+| `Ctrl + Enter` | In search, opens the result in another tab. On a Mac, `⌘ + Enter` |
 | `←` and `→` | Go to the previous or next page |
 | `?` | Shows the list of shortcuts |
 | `Esc` | Closes whatever is open |
