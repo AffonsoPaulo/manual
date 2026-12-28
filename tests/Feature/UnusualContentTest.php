@@ -16,7 +16,7 @@ final class UnusualContentTest extends TestCase {
         $this->assertStringContainsString('<strong>x</strong>', $html);
         $this->assertStringNotContainsString('<pre', $html);
         $this->assertStringNotContainsString('/NOTE', $html);
-        $this->assertSame([], app(ManualRepository::class)->build()['warnings']);
+        $this->assertSame([], preg_grep('/HTML is removed/', array_merge(...array_values(app(ManualRepository::class)->build()['warnings'])), PREG_GREP_INVERT));
     }
 
     public static function indentedBlocks(): iterable {

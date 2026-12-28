@@ -243,6 +243,6 @@ The checkboxes are just for show. Readers can't check them off.
 
 ## HTML and other features
 
-For security reasons, any HTML in your pages is removed. A `<script>` tag, for instance, could run code in your readers' browsers. If only people you trust edit the manual, you can [allow HTML](../options/configuration.md#allow-html-in-pages).
+For security reasons, any HTML in your pages is removed. A `<script>` tag, for instance, could run code in your readers' browsers. The same happens to any word between `<` and `>`, such as `<name>`. To show it, put it between backticks or write `\<name>`. If only people you trust edit the manual, you can [allow HTML](../options/configuration.md#allow-html-in-pages).
 
 You don't need HTML for buttons, cards or page headers, because there are [blocks](blocks.md) for those. For features such as footnotes, [add a Markdown extension](../options/configuration.md#add-markdown-extensions).

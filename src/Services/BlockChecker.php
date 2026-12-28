@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\ListBlock;
+use League\CommonMark\Extension\CommonMark\Node\Block\ThematicBreak;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
@@ -38,6 +42,7 @@ final class BlockChecker {
         private readonly MarkdownEngine $markdown,
         private readonly BlockRenderer $blocks,
         private readonly PageCards $cards,
+        private readonly ConfigRepository $config,
     ) {
     }
 
@@ -56,7 +61,11 @@ final class BlockChecker {
                 $node instanceof FencedCode => [$this->repeatedTab($node, $names), $this->invalidMark($node), $this->unknownCodeOption($node)],
                 // With "\[!", appearing as text is what the author wants.
                 $node instanceof Paragraph => [$this->isEscaped($node, $lines) ? null : $this->unreadBlock($node), $this->brokenAddress($node)],
-                $node instanceof Link => [$this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
+                $node instanceof HtmlInline, $node instanceof HtmlBlock => [$this->removedHtml($node->getLiteral())],
+                $node instanceof Text => [$this->unknownHelper($node->getLiteral())],
+                $node instanceof Heading => [$this->misplacedSettings($node)],
+                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl())],
+                $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
             };
 
@@ -65,7 +74,40 @@ final class BlockChecker {
             }
         }
 
-        return $warnings;
+        return array_values(array_unique($warnings));
+    }
+
+    /**
+     * "Type <name>", where the name is not a tag for who wrote it.
+     */
+    private function removedHtml(string $html): ?string {
+        return ($this->config->get('manual.markdown.options.html_input') ?? 'strip') === 'strip' && preg_match('/^\s*(<[a-z][^>]*>)/i', $html, $matches) === 1
+            ? sprintf('"%s" does not appear, because HTML is removed. To show it, write "\%s" or put it between backticks.', $matches[1], $matches[1])
+            : null;
+    }
+
+    /**
+     * The ones that exist are already an address here.
+     */
+    private function unknownHelper(string $text): ?string {
+        return preg_match('/\{\{\s*(\w+)\(/', $text, $matches) === 1
+            ? sprintf('{{ %s() }} appears as text. In a page, only route(), doc() and doc_public() work.', $matches[1])
+            : null;
+    }
+
+    /**
+     * "draft: true" between two lines, but below the title.
+     */
+    private function misplacedSettings(Heading $heading): ?string {
+        return $heading->previous() instanceof ThematicBreak && preg_match('/^(' . implode('|', FrontMatterParser::FIELDS) . '): /', StringContainerHelper::getChildText($heading), $matches) === 1
+            ? sprintf('"%s" does nothing here. The settings of a page only work at the start of the file, before any text.', $matches[1])
+            : null;
+    }
+
+    private function fileOfTheComputer(string $url): ?string {
+        return preg_match('~^(?:[a-z]:(?:[\\\\/]|%5C)|file:)~i', $url) === 1
+            ? sprintf('"%s" is on your computer, where readers cannot open it. Copy it to the folder of the images or of the files.', rawurldecode($url))
+            : null;
     }
 
     /**
@@ -300,6 +342,7 @@ final class BlockChecker {
                 $source,
                 implode(', ', self::SOURCES),
             ),
+            $block->name === 'cards' && $source !== null && $block->closed && $this->visibleChildren($block) !== [] => sprintf('what is between [!CARDS] and [/CARDS] does not appear, because from=%s creates the cards.', $source),
             $block->name === 'cards' && $source === null && ! $this->blocks->isCustom('cards') => $this->cardsProblem($block),
             $block->name === 'video' => $this->videoProblem($block),
             $block->name === 'tabs' => $this->tabsProblem($block),

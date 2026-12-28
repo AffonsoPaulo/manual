@@ -423,7 +423,7 @@ final class WritingTest extends TestCase {
             'broken link: planilha.csv. Put it in the folder "_files" and write "@file/planilha.csv".',
             'broken link: modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
             'broken link: @flie/modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
-            'broken link: example.com',
+            'broken link: example.com. Did you mean "https://example.com"?',
         ], $this->warnings('guia/a.md'));
     }
 
@@ -449,9 +449,41 @@ final class WritingTest extends TestCase {
         yield 'spaces in the address' => ['See [B](@file/my b.pdf) (a note.md)', 'line 1: the address has spaces, so the link appears as text. Write (<@file/my b.pdf>).'];
         yield 'spaces and caption' => ['![B](@image/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@image/my b.png> "My caption").'];
         yield 'spaces and section' => ['[B](my b.md#top)', 'line 1: the address has spaces, so the link appears as text. Write (<my b.md#top>).'];
+        yield 'word taken as HTML' => ['Type <name> and go.', 'line 1: "<name>" does not appear, because HTML is removed. To show it, write "\\<name>" or put it between backticks.'];
+        yield 'draft below the title' => ["# A\n\n---\ndraft: true\n---\n\ntext", 'line 4: "draft" does nothing here. The settings of a page only work at the start of the file, before any text.'];
+        yield 'draft in Portuguese' => ["---\nrascunho: true\n---\n# A", '"rascunho" does nothing. Did you mean "draft"?'];
+        yield 'link without file' => ['[x](nowhere-at-all)', 'broken link: nowhere-at-all'];
+        yield 'address of the manual that does not exist' => ['[x](/manual/nowhere) [b](/manual/b) [home](/manual) [app](/painel) [app](../painel)', 'broken link: /manual/nowhere'];
+        yield 'file of the computer' => ['![x](C:\\Users\\eu\\tela.png)', 'line 1: "C:\\Users\\eu\\tela.png" is on your computer, where readers cannot open it. Copy it to the folder of the images or of the files.'];
+        yield 'items in automatic cards' => ["[!CARDS from=pages]\n- [B](b.md)\n[/CARDS]", 'line 1: what is between [!CARDS] and [/CARDS] does not appear, because from=pages creates the cards.'];
+        yield 'unknown helper' => ["[P]({{ url('/p') }}) and `{{ url('/p') }}`", 'line 1: {{ url() }} appears as text. In a page, only route(), doc() and doc_public() work.'];
+        yield 'mail' => ['[x](a@b.com)', 'broken link: a@b.com. Did you mean "mailto:a@b.com"?'];
+        yield 'site' => ['[x](www.google.com)', 'broken link: www.google.com. Did you mean "https://www.google.com"?'];
+        yield 'emoji as icon' => ["---\nicon: 📄\n---\n# A", 'there is no icon named "📄". The names are in https://lucide.dev/icons.'];
         yield 'slug and url' => ["---\nslug: a\nurl: c\n---\n# A", '"slug" does nothing together with "url", which already is the whole address.'];
         yield 'settings without end' => ["---\ntitle: A\n\ntext", 'the settings at the start of the page appear as text. Close them with a line that has only "---".'];
         yield 'middleware with the name of a facade' => ["---\nmiddleware: Auth\n---\n# A", 'there is no middleware named "Auth", so nobody can open the page.'];
+    }
+
+    public function test_titles_and_descriptions_are_written_freely(): void {
+        $this->writeDoc('a.md', "---\ntitle: Nota: o \"erro\" #42 da nota\ndescription: Impostos: como são\ncolor: #fff\n---\ntexto");
+        $this->get('/manual/a')->assertOk()->assertSee('Nota: o "erro" #42 da nota')->assertSee('Impostos: como são');
+
+        $this->writeDoc('a.md', "---\ntitle: 'A: b' # comentário\ndescription: >\n  c: d\n---\ntexto");
+        $this->get('/manual/a')->assertOk()->assertSee('A: b')->assertSee('c: d')->assertDontSee('comentário');
+    }
+
+    public function test_a_missing_space_in_the_settings_is_explained(): void {
+        foreach (["title:Oi" => 2, "order: 1\ntitle:Oi" => 3] as $settings => $line) {
+            $this->writeDoc('a.md', "---\n$settings\n---\n# A");
+            $this->artisan('manual:build')->expectsOutputToContain('Add a space after "title:", at line ' . $line . '.')->assertFailed();
+        }
+    }
+
+    public function test_a_page_goes_to_the_folder_shown_in_the_menu(): void {
+        $this->writeDoc('3.contas-a-pagar/a.md', '# A');
+        $this->artisan('manual:make', ['name' => 'Contas a pagar/Estornar boleto'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/3.contas-a-pagar/estornar-boleto.md');
     }
 
     public function test_a_copied_address_is_not_repeated(): void {

@@ -58,7 +58,9 @@ final class PageChecker {
 
             $warnings[] = 'broken link: ' . $written . match (true) {
                 $target !== null => Suggestion::sentence($this->section($written, $target)),
-                str_ends_with(strtolower($written), '.md') => Suggestion::sentence($this->page($written, $document, $manifest)),
+                preg_match('~^[^/@\s]+@[^/@\s]+\.[a-z]+$~i', $written) === 1 => sprintf('. Did you mean "mailto:%s"?', $written),
+                preg_match('~^(?:www\.|[^/]+\.(?:com|org|net|gov|br|io|dev)(?:/|$))~i', $written) === 1 => sprintf('. Did you mean "https://%s"?', $written),
+                str_ends_with(strtolower($written), '.md') || (! str_starts_with($written, '/') && ! str_contains(basename($written), '.')) => Suggestion::sentence($this->page($written, $document, $manifest)),
                 default => $this->file($written, $document),
             };
         }

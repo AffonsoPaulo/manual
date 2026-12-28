@@ -17,6 +17,7 @@ use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualIcon;
 use ServeraCloud\Manual\Support\ManualText;
+use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\RawHtml;
 use Throwable;
 use WeakMap;
@@ -556,7 +557,7 @@ final class MarkdownRenderer {
                 $isIndex = preg_match('~(?:^|/)index\.md$~i', $missing) === 1;
                 $node->setAttribute('href', $urlGenerator(ltrim(ManualPathResolver::routePathOf($missing) . ($isIndex ? '/index' : ''), '/')) . $suffix);
                 $node->setAttribute('data-broken-link', '');
-            } elseif ($this->isFileName($path)) {
+            } elseif ($this->isMissing($path, $document, $manifest)) {
                 $node->setAttribute('data-broken-link', '');
             }
         }
@@ -620,7 +621,7 @@ final class MarkdownRenderer {
         foreach ($this->pageReferences($dom, $document) as [, $path, $suffix]) {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
-            if ($target === null && (str_ends_with(strtolower($path), '.md') || $this->isFileName($path))) {
+            if ($target === null && $this->isMissing($path, $document, $manifest)) {
                 $broken[$path] = ['written' => $path, 'target' => null];
             } elseif ($target !== null && (($target->draft && ! $document->draft) || ! $this->hasSection($target, $this->toExistingSection($target, $suffix)))) {
                 $written = $path . rawurldecode($suffix);
@@ -641,10 +642,45 @@ final class MarkdownRenderer {
     }
 
     /**
-     * A file beside the page, such as "template.xlsx", is never served. Addresses of the application start with "/".
+     * Whether a link that leads to no file of a page is a mistake, and not an address of the application.
      */
-    private function isFileName(string $path): bool {
-        return ! str_starts_with($path, '/') && preg_match('/\.[a-z][a-z0-9]{1,4}$/i', $path) === 1;
+    private function isMissing(string $path, DocumentDescriptor $document, ManualManifest $manifest): bool {
+        // A file beside the page, such as "template.xlsx", is never served. Addresses of the application start with "/".
+        if (str_ends_with(strtolower($path), '.md') || (! str_starts_with($path, '/') && preg_match('/\.[a-z][a-z0-9]{1,4}$/i', $path) === 1)) {
+            return true;
+        }
+
+        $prefix = '/' . ManualUrl::prefix();
+        $address = $this->addressFrom($prefix . '/' . ($document->routePath === '' ? 'index' : $document->routePath), $path);
+
+        // Without a prefix, any address may be of the application.
+        if ($prefix === '/' || ! str_starts_with($address, $prefix . '/')) {
+            return false;
+        }
+
+        $route = ManualPathResolver::normalizeRoutePath(substr($address, strlen($prefix)));
+
+        return $route !== '' && ! str_starts_with($route, '_')
+            && $manifest->documentForPublicPath($route) === null
+            && $manifest->documentMovedFrom($route) === null
+            && $manifest->others?->documentMovedFrom($route) === null;
+    }
+
+    /**
+     * Where a browser goes from an address.
+     */
+    private function addressFrom(string $current, string $path): string {
+        $segments = [];
+
+        foreach (explode('/', str_starts_with($path, '/') ? $path : dirname($current) . '/' . $path) as $segment) {
+            if ($segment === '..') {
+                array_pop($segments);
+            } elseif ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+
+        return '/' . implode('/', $segments);
     }
 
     /**

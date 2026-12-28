@@ -17,6 +17,9 @@ use ServeraCloud\Manual\Support\Suggestion;
  * Fields that never break a page, but do nothing with the value they have.
  */
 final class PageFieldChecker {
+    /** Too far from the name in English to look like a typing mistake, and a draft would be open to everyone. */
+    private const array TRANSLATED = ['rascunho' => 'draft', 'oculto' => 'hidden', 'descricao' => 'description', 'descrição' => 'description'];
+
     public function __construct(private readonly Container $container) {
     }
 
@@ -64,7 +67,7 @@ final class PageFieldChecker {
 
         foreach (array_keys($fields) as $name) {
             // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".
-            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = Suggestion::closest((string) $name, array_diff(FrontMatterParser::FIELDS, ['middleware']))) !== null) {
+            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = self::TRANSLATED[mb_strtolower((string) $name)] ?? Suggestion::closest((string) $name, array_diff(FrontMatterParser::FIELDS, ['middleware']))) !== null) {
                 $warnings[] = sprintf('"%s" does nothing', $name) . Suggestion::sentence($closest);
             }
         }

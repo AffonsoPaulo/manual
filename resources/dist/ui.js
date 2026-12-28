@@ -1187,7 +1187,14 @@
 
         function showList() { if (dialog && !dialog.open) { dialog.showModal(); } }
         all('[data-shortcuts-open]').forEach(function (button) {
-            button.addEventListener('click', function () { button.closest('details').open = false; showList(); });
+            button.addEventListener('click', function () {
+                var menu = button.closest('details');
+
+                /* Where the focus returns to when the dialog closes, because the button is hidden by then. */
+                menu.querySelector('summary').focus();
+                menu.open = false;
+                showList();
+            });
         });
 
         document.addEventListener('keydown', function (e) {

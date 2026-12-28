@@ -30,7 +30,7 @@ Para gerar esta documentação em vez das páginas iniciais, use `--reference`.
 php artisan manual:make "notas/Emitir uma nota"
 ```
 
-O que vem antes da última barra é a pasta, e o restante é o título. O comando cria o arquivo `notas/emitir-uma-nota.md` já com o título. Se o nome da pasta tiver um [número](../organize/sections.md#ordem-das-páginas), como `1.notas`, você não precisa digitá-lo.
+O que vem antes da última barra é a pasta, e o restante é o título. O comando cria o arquivo `notas/emitir-uma-nota.md` já com o título. Se o nome da pasta tiver um [número](../organize/sections.md#ordem-das-páginas), como `1.notas`, você não precisa digitá-lo. Também pode escrever a pasta como uma frase: `"Contas a pagar/…"` encontra `3.contas-a-pagar`.
 
 Você pode definir as [configurações da página](../write/page-settings.md) no mesmo comando:
 
@@ -74,6 +74,7 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 
 - links para arquivos ou partes de páginas que não existem e links para [rascunhos](../write/page-settings.md#rascunho);
 - links e imagens com espaços no endereço, que aparecem como texto;
+- HTML e funções que sumiriam ou apareceriam como texto, e configurações fora do início do arquivo;
 - imagens e [arquivos para baixar](../write/links.md#arquivos-para-baixar) que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
 - [blocos](../write/blocks.md), opções, valores e marcações de link que não existem, blocos que não foram fechados, `[!TAB]` fora de `[!TABS]`, itens de `[!CARDS]` sem link e vídeos sem uma `url` válida ou sem `title`;

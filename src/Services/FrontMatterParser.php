@@ -36,19 +36,22 @@ final class FrontMatterParser {
             return new ParsedFrontMatter([], $contents);
         }
 
+        $written = str_replace(["\r\n", "\r"], "\n", $matches[1] ?? '');
+        $linesBefore = substr_count((string) strstr($contents, '---', before_needle: true), "\n") + 1;
+
         try {
-            $yaml = $this->protectUnquotedColor(str_replace(["\r\n", "\r"], "\n", $matches[1] ?? ''));
+            $yaml = $this->protectText($written);
             $attributes = Yaml::parse($yaml);
         } catch (ParseException $exception) {
             if ($exception->getParsedLine() > 0) {
-                $linesBefore = substr_count((string) strstr($contents, '---', before_needle: true), "\n") + 1;
                 $exception->setParsedLine($exception->getParsedLine() + $linesBefore);
             }
 
             throw new InvalidFrontMatterException(sprintf(
-                'Invalid YAML front matter in "%s": %s',
+                'Invalid YAML front matter in "%s": %s%s',
                 $documentPath,
                 $exception->getMessage(),
+                $this->missingSpace($written, $linesBefore),
             ), previous: $exception);
         }
 
@@ -58,8 +61,9 @@ final class FrontMatterParser {
 
         if (! is_array($attributes) || ($attributes !== [] && array_is_list($attributes))) {
             throw new InvalidFrontMatterException(sprintf(
-                'The front matter for "%s" must be a YAML object.',
+                'The settings at the start of "%s" must be written as "name: value", one in each line.%s',
                 $documentPath,
+                $this->missingSpace($written, $linesBefore),
             ));
         }
 
@@ -105,7 +109,7 @@ final class FrontMatterParser {
         // Without the closing line, everything may be a setting.
         $yaml = str_replace(["\r\n", "\r"], "\n", preg_match(self::SETTINGS, $contents, $matches) ? $matches[1] ?? '' : $contents);
 
-        $addresses = $this->addressesIn($this->protectUnquotedColor($yaml));
+        $addresses = $this->addressesIn($this->protectText($yaml));
 
         if ($addresses !== []) {
             return $addresses;
@@ -223,10 +227,32 @@ final class FrontMatterParser {
     }
 
     /**
-     * YAML reads "color: #0f766e" as a comment, and a list of such colors is an error. The value is
-     * kept as text, with its spaces, so manual:build can warn about the missing quotes.
+     * "title:Invoices", which YAML does not read as a setting.
+     *
+     * @param  int  $linesBefore  Lines of the file before the settings.
      */
-    private function protectUnquotedColor(string $yaml): string {
+    private function missingSpace(string $yaml, int $linesBefore): string {
+        if (! preg_match('/^(' . implode('|', self::FIELDS) . '):(?=\S)/m', $yaml, $matches, PREG_OFFSET_CAPTURE)) {
+            return '';
+        }
+
+        return sprintf(' Add a space after "%s:", at line %d.', $matches[1][0], substr_count($yaml, "\n", 0, $matches[1][1]) + 1 + $linesBefore);
+    }
+
+    /**
+     * In a title or description, a colon and a "#" are part of the sentence. YAML takes the first one as an error, and
+     * drops the text after the second.
+     *
+     * It also reads "color: #0f766e" as a comment, and a list of such colors is an error. The value is kept as text,
+     * with its spaces, so manual:build can warn about the missing quotes.
+     */
+    private function protectText(string $yaml): string {
+        $yaml = preg_replace_callback(
+            '/^((?:title|description)[ \t]*:[ \t]+)(?=[^\n]*(?::(?:[ \t]|$)|[ \t]#\S))([^\s"\'#\[\]{}|>&*!%@`][^\n]*)$(?!\n[ \t]+\S)/m',
+            fn(array $matches): string => $matches[1] . json_encode(rtrim($matches[2]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            $yaml,
+        ) ?? $yaml;
+
         return preg_replace_callback(
             '/^(color[ \t]*:)([ \t]+(?:#[\da-f]{3,8}\b|\[(?=[ \t]*#|[^"\'\r\n]*,[ \t]*#))[^\r\n]*)/mi',
             fn(array $matches): string => $matches[1] . ' ' . json_encode($matches[2], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),

@@ -167,11 +167,14 @@ The full list is in [Commands](../options/commands.md#create-a-page).
 
 If a value is invalid, only that page goes down. The rest of the manual keeps working. In its place, readers see an error screen which, while `APP_DEBUG` is on, shows the file and the reason. `manual:build` lists every page with an error and fails.
 
-The usual suspect is text containing a colon, which YAML mistakes for another field. Put it in quotes:
+The usual suspect is a missing space after the colon:
 
 ```yaml
-description: "Taxes: how they're calculated"
+order:1    # wrong
+order: 1   # right
 ```
+
+In `title` and `description` you can write freely, even with a colon or a `#`. In the other fields, text with either of them needs quotes.
 
 Also check that:
 

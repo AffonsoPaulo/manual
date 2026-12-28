@@ -18,7 +18,7 @@ If it doesn't find anything, look for your problem below.
 
 Either one of the page's settings is invalid, or a `route()`, `doc()`, `doc_public()` or `[!INCLUDE]` points to something that doesn't exist. To see the reason, turn on `APP_DEBUG` and refresh. In production, check your app's log, which has the same details.
 
-Most of the time, it's [text with a colon and no quotes](../write/page-settings.md#page-errors).
+Most of the time, it's [a missing space after the colon](../write/page-settings.md#page-errors).
 
 ## A page isn't in the menu
 

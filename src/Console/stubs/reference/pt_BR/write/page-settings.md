@@ -167,11 +167,14 @@ Veja a lista completa em [Comandos](../options/commands.md#criar-uma-página).
 
 Se algum valor for inválido, só aquela página sai do ar. O restante do manual continua funcionando. No lugar dela aparece uma tela de erro que, com `APP_DEBUG` ativo, mostra o arquivo e o motivo. O `manual:build` lista todas as páginas com erro e falha.
 
-O caso mais comum é um texto com dois-pontos, que o YAML interpreta como outro campo. Para resolver, use aspas:
+O caso mais comum é a falta do espaço depois dos dois-pontos:
 
 ```yaml
-description: "Impostos: como são calculados"
+order:1    # errado
+order: 1   # certo
 ```
+
+Em `title` e `description`, você pode escrever à vontade, inclusive com dois-pontos e `#`. Nos outros campos, um texto com um desses sinais precisa de aspas.
 
 Confira também se:
 

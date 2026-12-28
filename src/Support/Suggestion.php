@@ -21,6 +21,11 @@ final class Suggestion {
         $limit = max(1, min(4, intdiv(strlen($plain) - 2, 4) + 1));
         $closest = null;
 
+        // Such as an emoji.
+        if ($plain === '') {
+            return null;
+        }
+
         foreach ($names as $name) {
             $distance = $name === $written ? $limit + 1 : self::distance($plain, self::plain($name), $limit);
 

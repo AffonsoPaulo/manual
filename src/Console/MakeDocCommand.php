@@ -130,11 +130,11 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
 
         foreach ($segments as &$segment) {
             if (! is_dir($folder . '/' . $segment)) {
-                foreach (glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: [] as $existing) {
-                    if (NumberedName::without(basename($existing)) === $segment) {
-                        $segment = basename($existing);
-                    }
-                }
+                $folders = array_map(basename(...), glob(addcslashes($folder, '[]{}*?') . '/*', GLOB_ONLYDIR) ?: []);
+                $same = array_filter($folders, fn(string $existing): bool => NumberedName::without($existing) === $segment);
+                // As the menu shows it: "Accounts payable" for "3.accounts-payable".
+                $similar = array_filter($folders, fn(string $existing): bool => Str::slug($segment) !== '' && Str::slug(NumberedName::without($existing)) === Str::slug($segment));
+                $segment = [...$same, ...$similar][0] ?? $segment;
             }
 
             $folder .= '/' . $segment;

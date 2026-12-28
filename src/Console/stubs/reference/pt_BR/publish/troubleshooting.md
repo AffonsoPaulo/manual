@@ -18,7 +18,7 @@ Se ele não apontar nada, procure o seu caso abaixo.
 
 Há um valor inválido nas configurações da página, ou um `route()`, `doc()`, `doc_public()` ou `[!INCLUDE]` aponta para algo que não existe. Para ver o motivo, ative o `APP_DEBUG` e recarregue. Em produção, consulte o log da aplicação, que tem os mesmos detalhes.
 
-Na maioria das vezes, é um [texto com dois-pontos sem aspas](../write/page-settings.md#erros-na-página).
+Na maioria das vezes, é a [falta do espaço depois dos dois-pontos](../write/page-settings.md#erros-na-página).
 
 ## A página não aparece no menu
 

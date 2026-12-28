@@ -30,7 +30,7 @@ To generate this documentation instead of the starter pages, use `--reference`.
 php artisan manual:make "invoices/Issue an invoice"
 ```
 
-Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it.
+Whatever comes before the last slash is the folder, and the rest is the title. The command creates `invoices/issue-an-invoice.md` with the title already in place. If the folder name has a [number](../organize/sections.md#page-order), as in `1.invoices`, you don't need to type it. You can also write the folder as a sentence: `"Accounts payable/…"` finds `3.accounts-payable`.
 
 You can add [page settings](../write/page-settings.md) in the same command:
 
@@ -74,6 +74,7 @@ Everything else is only a warning, because the page still opens:
 
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
 - links and images with spaces in the address, which appear as text;
+- HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
 - images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
 - [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and videos without a valid `url` or a `title`;

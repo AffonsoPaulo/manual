@@ -97,13 +97,13 @@ final class ImageServingTest extends TestCase {
 
     public function test_links_to_images_open_the_image(): void {
         $this->writeImage('a.png');
-        $this->writeDoc('guia/a.md', '# A' . "\n\n" . '[![t](@image/a.png)](@image/a.png) [v](../_images/a.png?x=1) [n](@image/nada.png) [site](../painel)');
+        $this->writeDoc('guia/a.md', '# A' . "\n\n" . '[![t](@image/a.png)](@image/a.png) [v](../_images/a.png?x=1) [n](@image/nada.png) [site](../../painel)');
         $url = route('manual.image', ['path' => '_images/a.png']);
 
         $this->get('/manual/guia/a')
             ->assertSee('<a href="' . $url . '" data-manual-zoom=""><img', false)
             ->assertSee('<a href="' . $url . '?x=1">v</a>', false)
-            ->assertSee('<a href="../painel">site</a>', false);
+            ->assertSee('<a href="../../painel">site</a>', false);
         $this->assertSame(['guia/a.md' => ['@image/nada.png']], $this->buildWarnings('missing image'));
     }
 

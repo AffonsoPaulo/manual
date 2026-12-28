@@ -243,6 +243,6 @@ As caixas são apenas ilustrativas: o leitor não consegue marcá-las.
 
 ## HTML e outros recursos
 
-Por segurança, o HTML escrito nas páginas é removido. Uma tag `<script>`, por exemplo, poderia executar código no navegador de quem lê. Se só pessoas de confiança editam o manual, você pode [liberar o uso de HTML](../options/configuration.md#permitir-html-nas-páginas).
+Por segurança, o HTML escrito nas páginas é removido. Uma tag `<script>`, por exemplo, poderia executar código no navegador de quem lê. O mesmo acontece com qualquer palavra entre `<` e `>`, como `<nome>`. Para mostrá-la, use crases ou escreva `\<nome>`. Se só pessoas de confiança editam o manual, você pode [liberar o uso de HTML](../options/configuration.md#permitir-html-nas-páginas).
 
 Para criar botões, cartões e aberturas de página, você não precisa de HTML: use os [blocos prontos](blocks.md). Para recursos como notas de rodapé, [adicione uma extensão do Markdown](../options/configuration.md#adicionar-extensões-do-markdown).
