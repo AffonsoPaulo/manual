@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\ListBlock;
+use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Inline\Text;
 use League\CommonMark\Node\Node;
+use League\CommonMark\Node\StringContainerHelper;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Markdown\ManualBlock;
@@ -42,14 +46,16 @@ final class BlockChecker {
     public function warnings(DocumentDescriptor $document, ManualManifest $manifest): array {
         $warnings = [];
         $names = [];
+        $lines = explode("\n", $document->markdown);
 
         foreach ($this->markdown->parse($document->markdown)->iterator() as $node) {
             $problems = match (true) {
                 $node instanceof StrayBlockEnd => [sprintf('[/%s] closes a block that was not opened.', strtoupper($node->name))],
                 $node instanceof ManualBlock => [$this->problem($node), ...$this->unknownOptions($node), ...$this->invalidValues($node, $manifest)],
                 $node instanceof FencedCode => [$this->repeatedTab($node, $names), $this->invalidMark($node), $this->unknownCodeOption($node)],
-                $node instanceof Paragraph => [$this->unreadBlock($node)],
-                $node instanceof Link => [$this->unknownMarker($node), $this->unknownIcon($node)],
+                // With "\[!", appearing as text is what the author wants.
+                $node instanceof Paragraph => [$this->isEscaped($node, $lines) ? null : $this->unreadBlock($node), $this->brokenAddress($node)],
+                $node instanceof Link => [$this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
             };
 
@@ -59,6 +65,34 @@ final class BlockChecker {
         }
 
         return $warnings;
+    }
+
+    /**
+     * @param  list<string>  $lines  Of the page.
+     */
+    private function isEscaped(?Node $node, array $lines): bool {
+        while ($node !== null && ! $node instanceof AbstractBlock) {
+            $node = $node->parent();
+        }
+
+        $start = (int) $node?->getStartLine();
+
+        return $node !== null && $start > 0 && str_contains(implode("\n", array_slice($lines, $start - 1, (int) $node->getEndLine() - $start + 1)), '\\[!');
+    }
+
+    /**
+     * "[Template](@file/my template.xlsx)", which Markdown does not read as a link.
+     */
+    private function brokenAddress(Paragraph $paragraph): ?string {
+        $text = '';
+
+        foreach ($paragraph->children() as $child) {
+            $text .= $child instanceof Text ? $child->getLiteral() : "\n";
+        }
+
+        return preg_match('~\]\((?=[^()\n]* )((?:@(?:image|file)s?/[^()\n]+|[^()\n]+\.md))\)~i', $text, $matches) === 1
+            ? sprintf('the address has spaces, so the link appears as text. Write (<%s>).', $matches[1])
+            : null;
     }
 
     private function line(Node $node): int {
@@ -85,9 +119,9 @@ final class BlockChecker {
 
         $closest = Suggestion::closest($matches[1], ManualSyntax::MARKERS);
 
-        return in_array(strtolower($matches[1]), ManualSyntax::MARKERS, strict: true)
-            ? sprintf('%s appears as text. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].', trim($matches[0]))
-            : ($closest === null ? null : sprintf('%s appears as text', trim($matches[0])) . Suggestion::sentence('[!' . strtoupper($closest) . ']'));
+        return sprintf('%s appears as text', trim($matches[0])) . ($closest === null || in_array(strtolower($matches[1]), ManualSyntax::MARKERS, strict: true)
+            ? '. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].'
+            : Suggestion::sentence('[!' . strtoupper($closest) . ']'));
     }
 
     private function unknownIcon(Link $link): ?string {
@@ -95,8 +129,9 @@ final class BlockChecker {
         $style = $link->data->get('attributes/data-manual-button', '');
 
         return match (true) {
+            $icon === '' => '[!ICON] needs a name, such as [!ICON github]. The names are in https://lucide.dev/icons.',
             is_string($icon) && ! ManualIcon::exists($icon) => sprintf('there is no icon named "%s"', $icon) . (Suggestion::sentence(Suggestion::closest($icon, ManualIcon::names())) ?: '. The names are in https://lucide.dev/icons.'),
-            is_string($style) && $style !== 'outline' && ($closest = Suggestion::closest($style, ['outline'])) !== null => sprintf('"%s" does not exist in [!BUTTON]', $style) . Suggestion::sentence($closest),
+            is_string($style) && ! in_array($style, ['', 'outline'], strict: true) => sprintf('"%s" does not exist in [!BUTTON]. Use [!BUTTON] or [!BUTTON outline].', $style),
             default => null,
         };
     }
@@ -212,6 +247,13 @@ final class BlockChecker {
         }
 
         $problems = [];
+        $source = $block->options['from'] ?? '';
+
+        foreach ($block->name === 'cards' ? ['limit' => 'recent', 'only' => 'sections', 'except' => 'sections'] : [] as $option => $needed) {
+            if (isset($block->options[$option]) && $source !== $needed) {
+                $problems[] = sprintf('"%s" in [!CARDS] only works with from=%s.', $option, $needed);
+            }
+        }
 
         foreach (array_intersect_key($block->options, ManualBlock::VALUES, array_flip(ManualBlock::OPTIONS[$block->name])) as $option => $value) {
             if (! in_array($value, explode('|', ManualBlock::VALUES[$option]), strict: true)) {
@@ -223,7 +265,7 @@ final class BlockChecker {
             $problems[] = sprintf('limit="%s" in [!CARDS] must be a number.', $block->options['limit']);
         }
 
-        if ($block->name !== 'cards' || ($block->options['from'] ?? null) !== 'sections') {
+        if ($block->name !== 'cards' || $source !== 'sections') {
             return $problems;
         }
 
@@ -248,6 +290,7 @@ final class BlockChecker {
 
         return match (true) {
             $block->name === 'include' => 'a file that is included cannot include another one.',
+            $this->blocks->view($block->name) === null && in_array($block->name, ManualSyntax::MARKERS, strict: true) => sprintf('[!%s] goes before a link, in the same line: [!%s] [Text](page.md).', $name, $name === 'ICON' ? 'ICON github' : $name),
             $this->blocks->view($block->name) === null => sprintf('there is no block named [!%s]', $name)
                 . (Suggestion::sentence(($closest = Suggestion::closest($block->name, array_keys(ManualBlock::OPTIONS))) === null ? null : '[!' . strtoupper($closest) . ']') ?: '.'),
             ! $block->closed && $block->needsContent() => sprintf('[!%s] was opened and never closed. Add [/%s] after its content.', $name, $name),
@@ -256,6 +299,7 @@ final class BlockChecker {
                 $source,
                 implode(', ', self::SOURCES),
             ),
+            $block->name === 'cards' && $source === null && ! $this->blocks->isCustom('cards') => $this->cardsProblem($block),
             $block->name === 'video' => $this->videoProblem($block),
             $block->name === 'tabs' => $this->tabsProblem($block),
             $block->name === 'tab' => match (true) {
@@ -273,6 +317,35 @@ final class BlockChecker {
             ($block->options['title'] ?? '') === '' => '[!VIDEO] needs a "title" that says what the video shows, for those who cannot see it.',
             default => null,
         };
+    }
+
+    /**
+     * What is not an item with a link does not appear.
+     */
+    private function cardsProblem(ManualBlock $block): ?string {
+        if (! $block->hasChildren()) {
+            return '[!CARDS] is empty. Write an item for each card, such as "- [Title](page.md) Description", or use from=sections.';
+        }
+
+        foreach ($block->children() as $child) {
+            foreach ($child instanceof ListBlock ? $child->children() : [$child] as $item) {
+                if (! $child instanceof ListBlock || ! $this->hasLink($item)) {
+                    return sprintf('"%s" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".', Str::limit(trim(StringContainerHelper::getChildText($item)), 40));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function hasLink(Node $node): bool {
+        foreach ($node->iterator() as $child) {
+            if ($child instanceof Link || $child instanceof HtmlInline) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function tabsProblem(ManualBlock $block): ?string {

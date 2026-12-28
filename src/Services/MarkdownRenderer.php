@@ -142,7 +142,7 @@ final class MarkdownRenderer {
 
         if ($fileUrlGenerator !== null) {
             foreach ($this->fileReferences($dom, $document) as [$written, $suffix, $path, $replace]) {
-                $replace($fileUrlGenerator($path) . $suffix);
+                $replace($this->withSuffix($fileUrlGenerator($path), $suffix));
             }
         }
 
@@ -542,7 +542,7 @@ final class MarkdownRenderer {
     }
 
     private function rewriteInternalLinks(DOMDocument $dom, DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator): void {
-        foreach ($this->localReferences($dom, 'a', 'href') as [$node, $path, $suffix]) {
+        foreach ($this->pageReferences($dom, $document) as [$node, $path, $suffix]) {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
             if ($target !== null) {
@@ -554,7 +554,9 @@ final class MarkdownRenderer {
                 $missing = $this->resolveRelativePath($document, $path);
                 // "guide/index" and not "guide", which would create another file. It leads to the section once it exists.
                 $isIndex = preg_match('~(?:^|/)index\.md$~i', $missing) === 1;
-                $node->setAttribute('href', $urlGenerator(ltrim($this->paths->routePathOf($missing) . ($isIndex ? '/index' : ''), '/')) . $suffix);
+                $node->setAttribute('href', $urlGenerator(ltrim(ManualPathResolver::routePathOf($missing) . ($isIndex ? '/index' : ''), '/')) . $suffix);
+                $node->setAttribute('data-broken-link', '');
+            } elseif ($this->isFileName($path)) {
                 $node->setAttribute('data-broken-link', '');
             }
         }
@@ -593,14 +595,19 @@ final class MarkdownRenderer {
 
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
         foreach ($this->imageReferences($dom, $document) as [$node, $attribute, , $suffix, $path]) {
-            $url = $imageUrlGenerator($path);
-            // The address may already have a query of its own.
-            $node->setAttribute($attribute, $url . (str_contains($url, '?') && str_starts_with($suffix, '?') ? '&' . substr($suffix, 1) : $suffix));
+            $node->setAttribute($attribute, $this->withSuffix($imageUrlGenerator($path), $suffix));
         }
     }
 
     /**
-     * Links to Markdown files or sections that do not exist, and to drafts, as written by the author. The target is the
+     * The address may already have a query of its own.
+     */
+    private function withSuffix(string $url, string $suffix): string {
+        return $url . (str_contains($url, '?') && str_starts_with($suffix, '?') ? '&' . substr($suffix, 1) : $suffix);
+    }
+
+    /**
+     * Links to files or sections that do not exist, and to drafts, as written by the author. The target is the
      * page that does not have the section.
      *
      * @return list<array{written: string, target: DocumentDescriptor|null}>
@@ -610,10 +617,10 @@ final class MarkdownRenderer {
 
         $dom = $this->dom($this->markdown->toHtml($document->markdown));
 
-        foreach ($this->localReferences($dom, 'a', 'href') as [, $path, $suffix]) {
+        foreach ($this->pageReferences($dom, $document) as [, $path, $suffix]) {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
-            if ($target === null && str_ends_with(strtolower($path), '.md')) {
+            if ($target === null && (str_ends_with(strtolower($path), '.md') || $this->isFileName($path))) {
                 $broken[$path] = ['written' => $path, 'target' => null];
             } elseif ($target !== null && (($target->draft && ! $document->draft) || ! $this->hasSection($target, $this->toExistingSection($target, $suffix)))) {
                 $written = $path . rawurldecode($suffix);
@@ -631,6 +638,28 @@ final class MarkdownRenderer {
         }
 
         return array_values($broken);
+    }
+
+    /**
+     * A file beside the page, such as "template.xlsx", is never served. Addresses of the application start with "/".
+     */
+    private function isFileName(string $path): bool {
+        return ! str_starts_with($path, '/') && preg_match('/\.[a-z][a-z0-9]{1,4}$/i', $path) === 1;
+    }
+
+    /**
+     * Links that may lead to a page: not to an image nor to a file to download.
+     *
+     * @return iterable<array{0: DOMElement, 1: string, 2: string}>
+     */
+    private function pageReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
+        $folders = [$this->paths->imagesFolder() . '/', $this->paths->filesFolder() . '/'];
+
+        foreach ($this->localReferences($dom, 'a', 'href') as $reference) {
+            if (! Str::startsWith((string) $this->pathFromSource($reference[1], $document), $folders)) {
+                yield $reference;
+            }
+        }
     }
 
     /**
@@ -700,20 +729,22 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Links and videos that point to the folder of the files.
+     * Links, images and videos that point to the folder of the files.
      *
      * @return iterable<array{0: string, 1: string, 2: string, 3: Closure(string): void}>  Path as written, suffix, path from the source folder and what changes the address.
      */
     private function fileReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
         $folder = $this->paths->filesFolder() . '/';
 
-        foreach ($this->localReferences($dom, 'a', 'href') as [$link, $path, $suffix]) {
-            $resolved = $this->pathFromSource($path, $document);
+        foreach (['a' => 'href', 'img' => 'src'] as $tag => $attribute) {
+            foreach ($this->localReferences($dom, $tag, $attribute) as [$node, $path, $suffix]) {
+                $resolved = $this->pathFromSource($path, $document);
 
-            if ($resolved !== null && str_starts_with($resolved, $folder)) {
-                yield [$path, $suffix, $resolved, function (string $url) use ($link): void {
-                    $link->setAttribute('href', $url);
-                }];
+                if ($resolved !== null && str_starts_with($resolved, $folder)) {
+                    yield [$path, $suffix, $resolved, function (string $url) use ($node, $attribute): void {
+                        $node->setAttribute($attribute, $url);
+                    }];
+                }
             }
         }
 
@@ -740,12 +771,13 @@ final class MarkdownRenderer {
      */
     private function imageReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
         $folder = $this->paths->imagesFolder() . '/';
+        $files = $this->paths->filesFolder() . '/';
 
         foreach (['img' => 'src', 'a' => 'href'] as $tag => $attribute) {
             foreach ($this->localReferences($dom, $tag, $attribute) as [$node, $path, $suffix]) {
                 $resolved = $this->pathFromSource($path, $document);
 
-                if ($resolved !== null && ($tag === 'img' || str_starts_with($resolved, $folder))) {
+                if ($resolved !== null && (str_starts_with($resolved, $folder) || ($tag === 'img' && ! str_starts_with($resolved, $files)))) {
                     yield [$node, $attribute, $path, $suffix, $resolved];
                 }
             }

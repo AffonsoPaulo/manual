@@ -47,6 +47,12 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             return self::FAILURE;
         }
 
+        if ($this->textOption('slug') !== null && $this->textOption('url') !== null) {
+            $this->error('Use --slug or --url, and not both: --url already is the whole address.');
+
+            return self::FAILURE;
+        }
+
         return ManualLanguages::using($language, fn(): int => $this->create($paths, $writer, $scanner));
     }
 

@@ -133,6 +133,8 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'plural' => ['middlewares: [auth]'];
         yield 'letters out of order' => ['middelware: auth'];
         yield 'two wrong letters' => ['midlewear: auth'];
+        yield 'three wrong letters' => ['niddlewere: auth'];
+        yield 'in quotes and misspelled' => ['"mddlewere": auth'];
         yield 'capital letter' => ['Middleware: auth'];
         yield 'unknown name' => ['middleware: autenticado'];
         yield 'text instead of a list' => ["middleware: 'auth, can:notas'"];

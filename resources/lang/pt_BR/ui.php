@@ -101,7 +101,6 @@ return [
 
     // Used by ui.js.
     'script' => [
-        'navOpen' => 'Abrir o menu',
         'navShow' => 'Mostrar o menu',
         'navHide' => 'Esconder o menu',
         'theme' => 'Tema: :name',
@@ -130,8 +129,7 @@ return [
         'anchorLabel' => 'Copiar link para este título',
         'codeTabs' => 'Opções de código',
         'tabs' => 'Opções',
-        'wrapOn' => 'Ativar quebra de linha',
-        'wrapOff' => 'Desativar quebra de linha',
+        'wrap' => 'Quebrar linhas',
         'codeScroll' => 'Código com rolagem lateral',
         'tableScroll' => 'Tabela com rolagem lateral',
         'close' => 'Fechar',

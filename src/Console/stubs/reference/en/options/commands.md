@@ -75,12 +75,13 @@ Everything else is only a warning, because the page still opens:
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
 - images and [files to download](../write/links.md#files-to-download) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
-- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, and videos without a valid `url` or a `title`;
+- [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and videos without a valid `url` or a `title`;
 - misspelled [page settings](../write/page-settings.md), such as `titel`, and settings that do nothing on that page;
 - [icons](../write/page-settings.md#card-icon-or-image) and [middleware](../connect/access.md) that don't exist;
 - an [old address](../organize/addresses.md) that already belongs to another page;
 - [code tabs](../write/markdown.md#code-tabs) with the same name in the same group, and [marked lines](../write/markdown.md) the code doesn't have;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
+- values in `config/manual.php` that don't exist, such as `'header' => 'top'`;
 - untranslated pages (which `--strict` lets through) and misnamed language folders, in multilingual manuals.
 
 While `APP_DEBUG` is on, each page also shows its own warnings at the top as you write.

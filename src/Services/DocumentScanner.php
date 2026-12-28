@@ -19,6 +19,7 @@ use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\ReservedRouteException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
 use ServeraCloud\Manual\Support\ManualLanguages;
+use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\NumberedName;
 use ServeraCloud\Manual\Support\Suggestion;
@@ -164,7 +165,7 @@ final class DocumentScanner {
             $rules[ManualManifest::ruleKey($folder . '/index.md')] = false;
 
             if ($isOwn) {
-                $fail(new UnreadableDocumentException(sprintf('The folder "%s" is not readable.', $folder)), $folder, $this->pathResolver->routePathOf($folder . '/index.md'));
+                $fail(new UnreadableDocumentException(sprintf('The folder "%s" is not readable.', $folder)), $folder, ManualPathResolver::routePathOf($folder . '/index.md'));
             }
         }
 
@@ -180,7 +181,9 @@ final class DocumentScanner {
 
                 $this->guardDocument($document, $byRoute, $byKey);
             } catch (ManualException $exception) {
-                $fail($exception, $relativePath, $exception instanceof InvalidIncludeException ? $this->addressOf($file, $relativePath) : $this->pathResolver->routePathOf($relativePath));
+                // Another page, or a file, is the one that opens there.
+                $isTaken = $exception instanceof DuplicateRouteException || $exception instanceof ReservedRouteException;
+                $fail($exception, $relativePath, $isTaken ? ManualPathResolver::routePathOf($relativePath) : $this->addressesOf($file, $relativePath)[0]);
 
                 continue;
             }
@@ -253,8 +256,9 @@ final class DocumentScanner {
             try {
                 $contents = $this->contents($file, $key);
 
-                // Reading the settings of every file twice takes time. One of these is in any typing mistake too.
-                if (preg_match('/mid|ware|^m\w{5,12}[ \t]*:/im', $contents) !== 1) {
+                // Without settings, only a "middleware" out of place matters. What the settings have is up to the parser,
+                // which also knows the name with typing mistakes.
+                if (! str_contains($contents, '---') && stripos($contents, 'middleware') === false) {
                     continue;
                 }
 
@@ -287,7 +291,9 @@ final class DocumentScanner {
         foreach ($files as $file) {
             $relativePath = $this->relativePath($file);
 
-            $pages[mb_strtolower($this->addressOf($file, $relativePath))][ManualManifest::ruleKey($relativePath)] = $relativePath;
+            foreach ($this->addressesOf($file, $relativePath) as $address) {
+                $pages[mb_strtolower($address)][ManualManifest::ruleKey($relativePath)] = $relativePath;
+            }
         }
 
         $pages = array_filter($pages, fn(array $same): bool => count($same) > 1);
@@ -399,7 +405,7 @@ final class DocumentScanner {
 
     private function isTooLong(string $contents): bool {
         return strlen($contents) > self::MAX_BYTES
-            || substr_count($contents, "\n") > self::MAX_LINES
+            || max(substr_count($contents, "\n"), substr_count($contents, "\r")) > self::MAX_LINES
             || strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents)) > self::MAX_MARKS;
     }
 
@@ -415,7 +421,7 @@ final class DocumentScanner {
         $contents = $this->contents($file, $relativePath);
         $parsed = $this->frontMatterParser->parse($contents, $relativePath);
         $attributes = $parsed->attributes;
-        [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);
+        [$directorySegments, $basename, $isIndex] = ManualPathResolver::sourcePathParts($relativePath);
         $description = trim($attributes['description'] ?? '');
         $size = strlen($contents);
         $texts = [];
@@ -457,29 +463,29 @@ final class DocumentScanner {
     }
 
     /**
-     * The address of a page, even with an error in it. Without the right one, its rule would not reach the translations.
+     * The address of a page, or every one it may have when an error leaves room for doubt. Without the right one, its
+     * rule would not reach the translations.
+     *
+     * @return non-empty-list<string>
      */
-    private function addressOf(SplFileInfo $file, string $relativePath): string {
+    private function addressesOf(SplFileInfo $file, string $relativePath): array {
         try {
-            $attributes = $this->frontMatterParser->parse($this->contents($file, $relativePath), $relativePath)->attributes;
+            return [$this->resolveRoutePath($relativePath, $this->frontMatterParser->parse($this->contents($file, $relativePath), $relativePath)->attributes)];
         } catch (ManualException) {
-            $attributes = $this->isInsideTheManual($file) ? $this->writtenAddress((string) @file_get_contents($file->getPathname(), length: 20_000)) : [];
+            $written = $this->isInsideTheManual($file) ? $this->frontMatterParser->addresses($this->toUtf8((string) @file_get_contents($file->getPathname(), length: 20_000))) : [];
         }
 
-        try {
-            return $this->resolveRoutePath($relativePath, $attributes);
-        } catch (ManualException) {
-            return $this->pathResolver->routePathOf($relativePath);
+        $addresses = [];
+
+        foreach ($written as $attributes) {
+            try {
+                $addresses[] = $this->resolveRoutePath($relativePath, $attributes);
+            } catch (ManualException) {
+                continue; // Not an address.
+            }
         }
-    }
 
-    /**
-     * @return array<string, string>  The "url" and the "slug" of settings that could not be read.
-     */
-    private function writtenAddress(string $contents): array {
-        preg_match_all('/^(url|slug)[ \t]*:[ \t]*(["\']?)(.+?)\2[ \t]*(?:[ \t]#.*)?\r?$/m', $this->toUtf8($contents), $matches);
-
-        return array_combine($matches[1], $matches[3]);
+        return [...$addresses, ManualPathResolver::routePathOf($relativePath)];
     }
 
     /**
@@ -686,7 +692,11 @@ final class DocumentScanner {
      */
     private function resolveRoutePath(string $relativePath, array $attributes): string {
         if (array_key_exists('url', $attributes)) {
-            $url = ManualPathResolver::normalizeRoutePath($attributes['url']);
+            if (preg_match('~^\s*https?://~i', $attributes['url']) === 1) {
+                throw new InvalidFrontMatterException(sprintf('The "url" front matter for "%s" must be only the path of the page, such as "help/invoices".', $relativePath));
+            }
+
+            $url = ManualPathResolver::normalizeRoutePath(ManualUrl::withoutPrefix(trim($attributes['url'])));
 
             if ($url === '') {
                 throw new InvalidFrontMatterException(sprintf(
@@ -698,7 +708,7 @@ final class DocumentScanner {
             return $url;
         }
 
-        $defaultRoute = $this->pathResolver->routePathOf($relativePath);
+        $defaultRoute = ManualPathResolver::routePathOf($relativePath);
 
         if (! array_key_exists('slug', $attributes)) {
             return $defaultRoute;

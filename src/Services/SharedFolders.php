@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual\Services;
 
+use Closure;
 use Normalizer;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Finder\Finder;
@@ -13,7 +14,28 @@ use Symfony\Component\Finder\Finder;
  * that every language shares, and then in the other languages, whose pages are shown while they are not translated.
  */
 final class SharedFolders {
+    /** @var array<string, array<string, list<string>>>|null Kept while "manual:build" goes through all the pages. */
+    private ?array $known = null;
+
     public function __construct(private readonly ManualPathResolver $paths) {
+    }
+
+    /**
+     * Reads each folder only once while the callback runs. In a request there is a single page, and the files may change.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function readOnce(Closure $callback): mixed {
+        $this->known = [];
+
+        try {
+            return $callback();
+        } finally {
+            $this->known = null;
+        }
     }
 
     /**
@@ -57,9 +79,16 @@ final class SharedFolders {
      * @return array<string, list<string>>  Files of each language, relative to the source folder.
      */
     public function names(string $folder): array {
+        $roots = $this->roots();
+        $key = implode('|', [$folder, ...$roots]);
+
+        if (isset($this->known[$key])) {
+            return $this->known[$key];
+        }
+
         $names = [];
 
-        foreach ($this->roots() as $root) {
+        foreach ($roots as $root) {
             $path = $root . DIRECTORY_SEPARATOR . $folder;
             $names[$root] = [];
 
@@ -70,23 +99,11 @@ final class SharedFolders {
             }
         }
 
-        return $names;
-    }
-
-    /**
-     * Changes when a file is added, renamed, replaced or removed.
-     */
-    public function signature(string $folder): string {
-        $files = [];
-
-        foreach ($this->names($folder) as $root => $names) {
-            foreach ($names as $name) {
-                $path = $root . DIRECTORY_SEPARATOR . $name;
-                $files[] = [$path, @filemtime($path), @filesize($path)];
-            }
+        if ($this->known !== null) {
+            $this->known[$key] = $names;
         }
 
-        return sha1((string) json_encode($files, JSON_INVALID_UTF8_SUBSTITUTE));
+        return $names;
     }
 
     /**

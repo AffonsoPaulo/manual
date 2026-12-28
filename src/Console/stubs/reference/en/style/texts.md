@@ -26,11 +26,12 @@ Publish the language files:
 php artisan vendor:publish --tag=manual-lang
 ```
 
-Then open `lang/vendor/manual/en/ui.php` and keep only the lines you want to change. In this example, the search box asks a question, and caution callouts get a different title:
+Then open `lang/vendor/manual/en/ui.php` and keep only the lines you want to change. In this example, the search asks a question, both on the button and in the field it opens, and caution callouts get a different title:
 
 ```php
 return [
     'search_placeholder' => 'What do you need?',
+    'search_label' => 'What do you need?',
     'callout_caution' => 'Danger',
 ];
 ```
@@ -45,7 +46,8 @@ With the files published, copy the `en` folder and name the copy after the new l
 // lang/vendor/manual/es/ui.php
 return [
     'language_name' => 'Español',
-    'search_placeholder' => 'Buscar en el manual',
+    'search_placeholder' => 'Buscar',
+    'search_label' => 'Buscar en el manual',
     'next' => 'Siguiente',
     // ...
 ];

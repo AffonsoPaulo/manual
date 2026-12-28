@@ -41,7 +41,6 @@ final class MakeDocCommandTest extends TestCase {
         $this->artisan('manual:make', [
             'name' => 'guides/safe',
             '--title' => 'Safe "Guide": Intro',
-            '--slug' => 'safe-guide',
             '--url' => 'guides/custom-safe',
             '--order' => '7',
             '--description' => 'Quotes: "yes", colon: ok',
@@ -52,7 +51,6 @@ final class MakeDocCommandTest extends TestCase {
         $parsed = app(FrontMatterParser::class)->parse($this->readDoc('guides/safe.md'), 'guides/safe.md');
 
         $this->assertEquals([
-            'slug' => 'safe-guide',
             'url' => 'guides/custom-safe',
             'order' => 7,
             'description' => 'Quotes: "yes", colon: ok',

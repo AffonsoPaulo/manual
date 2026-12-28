@@ -27,6 +27,7 @@ use ServeraCloud\Manual\Services\MarkdownRenderer;
 use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Services\PortableUrls;
 use ServeraCloud\Manual\Services\SearchIndexer;
+use ServeraCloud\Manual\Services\SharedFolders;
 use ServeraCloud\Manual\Support\ManualAssets;
 use ServeraCloud\Manual\Support\ManualUrl;
 
@@ -42,6 +43,7 @@ final class ManualServiceProvider extends ServiceProvider {
             ManualPathResolver::class,
             DocumentScanner::class,
             PortableUrls::class,
+            SharedFolders::class,
             MarkdownRenderer::class,
             MarkdownHelperResolver::class,
             ManualCache::class,

@@ -104,6 +104,9 @@ final class FilesTest extends TestCase {
         $this->assertSame('todos', $this->get('/manual/_files/a.txt?manual_language=pt_BR')->streamedContent());
         $this->assertSame('english', $this->get('/manual/_files/a.txt?manual_language=en')->streamedContent());
         $this->get('/manual')->assertSee('_files/a.txt?manual_language=pt_BR', false);
+
+        $this->writeDoc('pt_BR/index.md', '[a](@file/a.txt?v=2#x)');
+        $this->get('/manual')->assertSee('_files/a.txt?manual_language=pt_BR&amp;v=2#x', false);
     }
 
     public function test_a_video_can_be_one_of_the_files(): void {

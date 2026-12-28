@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Console;
 
 use Illuminate\Console\Command;
+use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
@@ -17,11 +18,15 @@ final class BuildManualCommand extends Command {
 
     private bool $hasWarnings = false;
 
-    public function handle(ManualRepository $manual, ManualPathResolver $paths): int {
+    public function handle(ManualRepository $manual, ManualPathResolver $paths, ConfigChecker $config): int {
         $languages = ManualLanguages::all();
         $status = self::SUCCESS;
         $this->hasWarnings = false; // Tests call the command more than once.
         $routes = [];
+
+        foreach ($config->warnings() as $message) {
+            $this->warn('config/manual.php: ' . $message);
+        }
 
         foreach ($languages ?: [null] as $language) {
             $result = ManualLanguages::using($language, fn(): array => $manual->build());

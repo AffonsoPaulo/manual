@@ -1019,7 +1019,7 @@ kbd .manual-icon { width: 12px; height: 12px; stroke-width: 2.25; }
 }
 
 @media (hover: none) {
-    kbd, .manual-search-kbd, .manual-settings-shortcuts, .manual-heading-anchor { display: none; }
+    .manual-search-button .manual-search-kbd, .manual-search-footer kbd, .manual-settings-shortcuts, .manual-heading-anchor { display: none; }
 }
 
 /* ── Movement ──────────────────────────────────────────────────────────────── */

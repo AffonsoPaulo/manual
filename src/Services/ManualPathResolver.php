@@ -78,7 +78,7 @@ final class ManualPathResolver {
 
         $this->guardExistingAncestors($absolutePath);
 
-        [$directorySegments, $basename, $isIndex] = $this->sourcePathParts($normalized);
+        [$directorySegments, $basename, $isIndex] = self::sourcePathParts($normalized);
 
         return new ResolvedDocumentPath(
             absolutePath: $absolutePath,
@@ -245,7 +245,7 @@ final class ManualPathResolver {
     /**
      * @return array{0: list<string>, 1: string, 2: bool}
      */
-    public function sourcePathParts(string $relativePath): array {
+    public static function sourcePathParts(string $relativePath): array {
         $parts = explode('/', $relativePath);
         $filename = array_pop($parts);
         $basename = pathinfo((string) $filename, PATHINFO_FILENAME);
@@ -257,8 +257,8 @@ final class ManualPathResolver {
     /**
      * The address of a file, without what its settings may change.
      */
-    public function routePathOf(string $relativePath): string {
-        [$directorySegments, $basename, $isIndex] = $this->sourcePathParts($relativePath);
+    public static function routePathOf(string $relativePath): string {
+        [$directorySegments, $basename, $isIndex] = self::sourcePathParts($relativePath);
 
         $path = implode('/', array_map(
             NumberedName::without(...),

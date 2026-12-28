@@ -56,26 +56,31 @@ final class PageChecker {
                 continue;
             }
 
-            $suggestion = $target === null
-                ? $this->page($written, $document, $manifest)
-                : $this->section($written, $target);
-            $warnings[] = 'broken link: ' . $written . Suggestion::sentence($suggestion);
+            $warnings[] = 'broken link: ' . $written . match (true) {
+                $target !== null => Suggestion::sentence($this->section($written, $target)),
+                str_ends_with(strtolower($written), '.md') => Suggestion::sentence($this->page($written, $document, $manifest)),
+                default => $this->file($written, $document),
+            };
         }
 
         return $warnings;
     }
 
     /**
-     * The helpers "doc()" and "doc_public()" are already an address here. Without the draft, they are an error.
+     * The helpers "doc()" and "doc_public()" are already an address here. Without the draft, they are an error, unless
+     * another language has the page.
      *
      * @return list<DocumentDescriptor>
      */
     private function draftsInHelpers(DocumentDescriptor $document, ManualManifest $manifest): array {
         $urls = $this->portableUrls->generator();
+        $pages = [...$manifest->documents, ...$manifest->others->documents ?? []];
+        $published = array_filter($pages, fn(DocumentDescriptor $page): bool => ! $page->draft);
 
         return array_values(array_filter(
-            [...$manifest->documents, ...$manifest->others->documents ?? []],
+            $pages,
             fn(DocumentDescriptor $page): bool => $page->draft
+                && ! in_array($page->routePath, array_column($published, 'routePath'), strict: true)
                 && preg_match('~' . preg_quote(ManualUrl::document($page->routePath, $urls), '~') . '(?![\w/%.-])~', $document->markdown) === 1,
         ));
     }
@@ -97,6 +102,27 @@ final class PageChecker {
         $closest = Suggestion::closestFile(ManualPathResolver::normalizeRoutePath($folder . '/' . $written), $pages);
 
         return $closest === null ? null : ($isFromRoot ? '/' : '') . $this->pathFrom(ManualManifest::looseName($folder), $closest);
+    }
+
+    /**
+     * A link to a file that is not in the folder of the files.
+     */
+    private function file(string $written, DocumentDescriptor $document): string {
+        $suggestion = Suggestion::sentence(Suggestion::closestFile($written, $this->fileNames()));
+        $isBeside = ! str_starts_with($written, '@') && is_file(dirname($document->absolutePath) . '/' . $written);
+
+        return $suggestion === '' && $isBeside
+            ? sprintf('. Put it in the folder "%s" and write "@file/%s".', $this->paths->filesFolder(), basename($written))
+            : $suggestion;
+    }
+
+    /**
+     * @return list<string>  As they are written in a page.
+     */
+    private function fileNames(): array {
+        $folder = $this->paths->filesFolder() . '/';
+
+        return array_map(fn(string $path): string => '@file/' . substr($path, strlen($folder)), $this->files->all());
     }
 
     /**
@@ -122,29 +148,21 @@ final class PageChecker {
             return [];
         }
 
+        $missing = $this->renderer->missingImages($document);
         $folder = $this->paths->imagesFolder() . '/';
-        $names = array_map(fn(string $path): string => '@image/' . substr($path, strlen($folder)), $this->images->all());
+        $names = $missing === [] ? [] : array_map(fn(string $path): string => '@image/' . substr($path, strlen($folder)), $this->images->all());
 
-        return array_map(
-            fn(string $written): string => 'missing image: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)),
-            $this->renderer->missingImages($document),
-        );
+        return array_map(fn(string $written): string => 'missing image: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
     }
 
     /**
      * @return list<string>
      */
     private function files(DocumentDescriptor $document): array {
-        if (! $this->files->enabled()) {
-            return [];
-        }
+        $missing = $this->renderer->missingFiles($document);
+        // The folder is only read when there is something to look for.
+        $names = $missing === [] ? [] : $this->fileNames();
 
-        $folder = $this->paths->filesFolder() . '/';
-        $names = array_map(fn(string $path): string => '@file/' . substr($path, strlen($folder)), $this->files->all());
-
-        return array_map(
-            fn(string $written): string => 'missing file: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)),
-            $this->renderer->missingFiles($document),
-        );
+        return array_map(fn(string $written): string => 'missing file: ' . $written . Suggestion::sentence(Suggestion::closestFile($written, $names)), $missing);
     }
 }

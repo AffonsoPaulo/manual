@@ -11,6 +11,10 @@ namespace ServeraCloud\Manual\Support;
 final class ManualAssets {
     public const string FILE_PATTERN = '[a-z0-9\-]+\.(?:css|js)|fonts/[a-z0-9\-]+\.woff2';
 
+    public const string TOKEN_PATTERN = '/^[a-z][a-z0-9\-]*$/D';
+
+    public const array THEME_MODES = ['auto', 'light', 'dark'];
+
     public static function path(string $file): string {
         return dirname(__DIR__, 2) . '/resources/dist/' . $file;
     }
@@ -47,7 +51,7 @@ final class ManualAssets {
                 array_values((array) $value),
             );
 
-            if ($values !== [] && preg_match('/^[a-z][a-z0-9\-]*$/', (string) $name)) {
+            if ($values !== [] && preg_match(self::TOKEN_PATTERN, (string) $name)) {
                 $css .= sprintf('--%s:%s;', $name, isset($values[1]) ? "light-dark({$values[0]},{$values[1]})" : $values[0]);
             }
         }
@@ -58,7 +62,7 @@ final class ManualAssets {
     public static function themeMode(): string {
         $mode = (string) config('manual.theme.mode', 'auto');
 
-        return in_array($mode, ['light', 'dark'], true) ? $mode : 'auto';
+        return in_array($mode, self::THEME_MODES, strict: true) ? $mode : 'auto';
     }
 
     public static function themeToggle(): bool {

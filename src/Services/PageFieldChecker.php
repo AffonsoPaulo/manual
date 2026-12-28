@@ -47,6 +47,15 @@ final class PageFieldChecker {
             $warnings[] = '"layout: home" only works in the index.md at the root of the manual.';
         }
 
+        if (isset($fields['url'], $fields['slug'])) {
+            $warnings[] = '"slug" does nothing together with "url", which already is the whole address.';
+        }
+
+        // Only the settings at the start of the file are taken out of the text.
+        if (preg_match('/\A\s*---[ \t]*\n\s*[a-z][\w-]*[ \t]*:/i', $document->markdown) === 1) {
+            $warnings[] = 'the settings at the start of the page appear as text. Close them with a line that has only "---".';
+        }
+
         foreach ($fields['middleware'] ?? [] as $middleware) {
             if (! $this->middlewareExists(explode(':', $middleware, 2)[0])) {
                 $warnings[] = sprintf('there is no middleware named "%s", so nobody can open the page.', $middleware);
@@ -54,8 +63,8 @@ final class PageFieldChecker {
         }
 
         foreach (array_keys($fields) as $name) {
-            // A custom view may use other names. One almost equal to a known one is a mistake.
-            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = Suggestion::closest((string) $name, FrontMatterParser::FIELDS)) !== null) {
+            // A custom view may use other names. One almost equal to a known one is a mistake, and an error in "middleware".
+            if (! in_array($name, FrontMatterParser::FIELDS, strict: true) && ($closest = Suggestion::closest((string) $name, array_diff(FrontMatterParser::FIELDS, ['middleware']))) !== null) {
                 $warnings[] = sprintf('"%s" does nothing', $name) . Suggestion::sentence($closest);
             }
         }
@@ -81,6 +90,6 @@ final class PageFieldChecker {
 
         $router = $this->container->make(Router::class);
 
-        return isset($router->getMiddleware()[$name]) || $router->hasMiddlewareGroup($name) || class_exists($name);
+        return isset($router->getMiddleware()[$name]) || $router->hasMiddlewareGroup($name) || (class_exists($name) && method_exists($name, 'handle'));
     }
 }

@@ -101,7 +101,6 @@ return [
 
     // Used by ui.js.
     'script' => [
-        'navOpen' => 'Open menu',
         'navShow' => 'Show menu',
         'navHide' => 'Hide menu',
         'theme' => 'Theme: :name',
@@ -130,8 +129,7 @@ return [
         'anchorLabel' => 'Copy link to this heading',
         'codeTabs' => 'Code options',
         'tabs' => 'Options',
-        'wrapOn' => 'Wrap lines',
-        'wrapOff' => 'Turn off line wrapping',
+        'wrap' => 'Wrap lines',
         'codeScroll' => 'Code, scrolls sideways',
         'tableScroll' => 'Table, scrolls sideways',
         'close' => 'Close',

@@ -85,13 +85,26 @@
         toastTimer = setTimeout(function () { toastBox.textContent = ''; }, 3800);
     }
 
+    function copyByHand(value) {
+        var active = document.activeElement;
+        var field = document.body.appendChild(create('textarea', { 'class': 'manual-visually-hidden', readonly: '' }));
+        var done = false;
+
+        field.value = value;
+        field.focus({ preventScroll: true });
+        field.select();
+        try { done = document.execCommand('copy'); } catch (e) { /* The message says what to do. */ }
+        field.remove();
+        if (active) { active.focus({ preventScroll: true }); }
+
+        return done ? Promise.resolve() : Promise.reject();
+    }
+
     function copy(value, message, button) {
         function failed() { toast(text('copyFailed', { keys: (mac ? '⌘' : 'Ctrl') + ' + C' })); }
 
-        /* Only available in https and in localhost. */
-        if (!navigator.clipboard) { failed(); return; }
-
-        navigator.clipboard.writeText(value).then(function () {
+        /* The clipboard is only available in https and in localhost, and internal systems often have neither. */
+        (navigator.clipboard ? navigator.clipboard.writeText(value) : copyByHand(value)).then(function () {
             toast(message);
             var before = button && button.querySelector('.manual-icon');
             var done = before && icon('check');
@@ -159,6 +172,7 @@
 
     (function initSidebar() {
         var toggle  = document.querySelector('[data-sidebar-toggle]');
+        var openLabel = toggle && toggle.getAttribute('aria-label');
         var show    = document.querySelector('[data-sidebar-show]');
         var hide    = document.querySelector('[data-sidebar-hide]');
         var overlay = document.querySelector('[data-sidebar-overlay]');
@@ -185,7 +199,7 @@
 
         function refresh() {
             var visible = phone.matches ? sidebar.hasAttribute('data-open') : root.getAttribute('data-menu') !== 'closed';
-            var label = text(phone.matches ? 'navOpen' : visible ? 'navHide' : 'navShow');
+            var label = phone.matches ? openLabel : text(visible ? 'navHide' : 'navShow');
 
             [toggle, show, hide].forEach(function (button) { if (button) { button.setAttribute('aria-expanded', String(visible)); } });
             if (toggle && label) { toggle.setAttribute('aria-label', label); toggle.title = label; }
@@ -470,7 +484,7 @@
 
         if (!head || !code) { return; }
 
-        var wrap = head.appendChild(create('button', { type: 'button', 'class': 'manual-code-button', 'data-wrap': '', hidden: '' }, icon('wrap-text')));
+        var wrap = head.appendChild(create('button', { type: 'button', 'class': 'manual-code-button', 'data-wrap': '', hidden: '', 'aria-label': text('wrap'), title: text('wrap') }, icon('wrap-text')));
         var button = head.appendChild(create('button', { type: 'button', 'class': 'manual-code-button', 'aria-label': text('copyLabel'), title: text('copyLabel') }, icon('copy')));
 
         wrap.addEventListener('click', function () {
@@ -605,11 +619,8 @@
 
             var box = block.lastElementChild;
             var wrapped = block.hasAttribute('data-wrapped');
-            var label = text(wrapped ? 'wrapOff' : 'wrapOn');
             button.hidden = !wrapped && box.scrollWidth <= box.clientWidth + 1;
             button.setAttribute('aria-pressed', String(wrapped));
-            button.setAttribute('aria-label', label);
-            button.title = label;
         });
 
         tabGroups.forEach(function (group) { group.mark(slide !== true); });

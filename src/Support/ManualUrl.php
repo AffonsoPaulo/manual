@@ -28,6 +28,15 @@ final class ManualUrl {
         return trim((string) (config('manual.route_prefix') ?? 'manual'), '/');
     }
 
+    /**
+     * An address copied with the prefix of the manual, such as "/manual/guide", without it.
+     */
+    public static function withoutPrefix(string $path): string {
+        $prefix = '/' . self::prefix() . '/';
+
+        return str_starts_with($path . '/', $prefix) ? substr($path, strlen($prefix) - 1) : $path;
+    }
+
     public static function document(string $routePath, ?UrlGenerator $urls = null): string {
         return $routePath === ''
             ? ($urls ?? url())->route('manual.document')

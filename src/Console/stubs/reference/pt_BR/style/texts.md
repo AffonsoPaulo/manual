@@ -26,11 +26,12 @@ Publique os arquivos de tradução:
 php artisan vendor:publish --tag=manual-lang
 ```
 
-Depois, abra `lang/vendor/manual/pt_BR/ui.php` e deixe só os textos que quiser alterar. Neste exemplo, o campo de busca ganha uma pergunta, e os avisos de cuidado, outro título:
+Depois, abra `lang/vendor/manual/pt_BR/ui.php` e deixe só os textos que quiser alterar. Neste exemplo, a busca ganha uma pergunta, tanto no botão quanto no campo que ele abre, e os avisos de cuidado, outro título:
 
 ```php
 return [
     'search_placeholder' => 'Do que você precisa?',
+    'search_label' => 'Do que você precisa?',
     'callout_caution' => 'Perigo',
 ];
 ```
@@ -45,7 +46,8 @@ Com os arquivos publicados, copie a pasta `en` e dê a ela o código do novo idi
 // lang/vendor/manual/es/ui.php
 return [
     'language_name' => 'Español',
-    'search_placeholder' => 'Buscar en el manual',
+    'search_placeholder' => 'Buscar',
+    'search_label' => 'Buscar en el manual',
     'next' => 'Siguiente',
     // ...
 ];

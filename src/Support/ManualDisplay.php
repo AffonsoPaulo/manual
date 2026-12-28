@@ -8,8 +8,17 @@ namespace ServeraCloud\Manual\Support;
  * Settings of how the manual is arranged on the screen, always with a value the styles know.
  */
 final class ManualDisplay {
+    /** Accepted values of each setting. The first one is the default. */
+    public const array OPTIONS = [
+        'header' => ['split', 'bar'],
+        'layout' => ['wide', 'centered'],
+        'social_position' => ['end', 'search'],
+        'code_overflow' => ['scroll', 'wrap', 'wide'],
+        'table_overflow' => ['scroll', 'wide'],
+    ];
+
     /** Network => name and icon. */
-    private const array NETWORKS = [
+    public const array NETWORKS = [
         'github' => ['GitHub', 'github'],
         'linkedin' => ['LinkedIn', 'linkedin'],
         'instagram' => ['Instagram', 'instagram'],
@@ -19,7 +28,7 @@ final class ManualDisplay {
     ];
 
     public static function header(): string {
-        return self::option('header', ['split', 'bar']);
+        return self::option('header');
     }
 
     /**
@@ -30,9 +39,9 @@ final class ManualDisplay {
     public static function attributes(): array {
         return array_filter([
             'data-header' => self::header(),
-            'data-width' => self::option('layout', ['wide', 'centered']),
-            'data-code' => self::option('code_overflow', ['scroll', 'wrap', 'wide']),
-            'data-table' => self::option('table_overflow', ['scroll', 'wide']),
+            'data-width' => self::option('layout'),
+            'data-code' => self::option('code_overflow'),
+            'data-table' => self::option('table_overflow'),
             'data-animations' => (bool) config('manual.animations', true) ? '' : 'off',
             'data-theme' => ManualAssets::themeMode() === 'auto' ? '' : ManualAssets::themeMode(),
         ]);
@@ -64,7 +73,7 @@ final class ManualDisplay {
     }
 
     public static function socialPosition(): string {
-        return self::header() === 'split' ? self::option('social_position', ['end', 'search']) : 'end';
+        return self::header() === 'split' ? self::option('social_position') : 'end';
     }
 
     /**
@@ -88,11 +97,11 @@ final class ManualDisplay {
     }
 
     /**
-     * @param  non-empty-list<string>  $accepted  The first one is the default.
+     * @param  key-of<self::OPTIONS>  $key
      */
-    private static function option(string $key, array $accepted): string {
+    private static function option(string $key): string {
         $value = config('manual.' . $key);
 
-        return in_array($value, $accepted, strict: true) ? $value : $accepted[0];
+        return in_array($value, self::OPTIONS[$key], strict: true) ? $value : self::OPTIONS[$key][0];
     }
 }

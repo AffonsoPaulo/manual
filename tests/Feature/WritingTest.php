@@ -8,6 +8,7 @@ use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
@@ -330,7 +331,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/financas.md', "---\nurl: financeiro\n---\nSegredo");
 
-        foreach (["url: financeiro\nmiddleware: auth\n---\n[!INCLUDE file=nada.md]", "url: 'financeiro' # novo\nmiddleware: auth\norder: primeira\n---\nx", "slug: financeiro\nmiddleware: auth\ntitle: a: b\n---\nx"] as $settings) {
+        foreach (["url: financeiro\nmiddleware: auth\n---\n[!INCLUDE file=nada.md]", "url: 'financeiro' # novo\nmiddleware: auth\norder: primeira\n---\nx", "slug: financeiro\nmiddleware: auth\ntitle: a: b\n---\nx", "url: financeiro\nmiddleware: auth\ntitle: a: b\n---\n```\nurl: outra\n```", "\"url\": financeiro\nniddlewere: auth\n---\nx", "url: financeiro\nmiddleware: auth\n\nurl: outra", "url: >\n  financeiro\nmiddleware: auth\norder: x\n---\nx", "{url: financeiro, middleware: auth, order: x}\n---\nx", "{url: financeiro, middleware: auth, order: x\n---\nx", "url: \"finan\\u0063eiro\"\nmiddleware: auth\norder: x\n---\nx"] as $settings) {
             $this->writeDoc('en/money.md', "---\n" . $settings);
             $response = $this->getJson('/manual/financeiro')->assertDontSee('Segredo');
             $this->assertContains($response->getStatusCode(), [401, 403, 500]);
@@ -342,7 +343,9 @@ final class WritingTest extends TestCase {
         $this->writeDoc('a.md', str_repeat('>', 90) . ' [!INCLUDE file=a.md]');
         $this->writeDoc('b.md', str_repeat("a\n", 60_000));
 
-        $this->assertCount(2, app(ManualRepository::class)->build()['errors']);
+        $this->writeDoc('c.md', str_repeat("a\r", 60_000));
+
+        $this->assertCount(3, app(ManualRepository::class)->build()['errors']);
         $this->assertLessThan(120 * 1024 * 1024, memory_get_peak_usage());
     }
 
@@ -374,7 +377,7 @@ final class WritingTest extends TestCase {
             'line 9: [!INCLUDE] appears as text. A block must be alone in its line, with its options written as name="value".',
             'line 12: [!BUTON] appears as text. Did you mean "[!BUTTON]"?',
             'line 12: there is no icon named "gihub". Did you mean "github"?',
-            'line 12: "outlin" does not exist in [!BUTTON]. Did you mean "outline"?',
+            'line 12: "outlin" does not exist in [!BUTTON]. Use [!BUTTON] or [!BUTTON outline].',
             'line 14: there is no block named [!CALLOUT].',
         ], $this->warnings('a.md'));
         $this->get('/manual/a')->assertOk();
@@ -387,9 +390,120 @@ final class WritingTest extends TestCase {
             $this->get('/manual/' . $address)->assertRedirect('/manual/novo');
         }
 
-        // YAML turns the date into a number of seconds.
-        $this->writeDoc('novo.md', "---\nredirect_from: 2024-01-01\n---\n# N");
-        $this->get('/manual/novo')->assertStatus(500)->assertSee('need quotes');
+        // YAML turns the date into a number of seconds, and drops the last zero.
+        foreach (['2024-01-01', '1.10', '[2.0]'] as $value) {
+            $this->writeDoc('novo.md', "---\nredirect_from: $value\n---\n# N");
+            $this->get('/manual/novo')->assertStatus(500)->assertSee('need quotes');
+        }
+
+        $this->writeDoc('novo.md', "---\nredirect_from: [velho/index.md, 1.guia/2.intro.md]\n---\n# N");
+        $this->get('/manual/velho')->assertRedirect('/manual/novo');
+        $this->get('/manual/guia/intro')->assertRedirect('/manual/novo');
+    }
+
+    public function test_valid_content_has_no_warning(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('_files/f.png', 'x');
+        $this->writeDoc('_files/modelo.md', '# M');
+        $this->writeDoc('pt_BR/index.md', "---\nautor: Eu\nmiddle_name: M\ncover: x.png\n---\n\\[!NOTE] como texto\n\n![f](@file/f.png) [m](@file/modelo.md) [e](https://x.test/a.xlsx) [r](/relatorio.pdf)\n\n[t]({{ doc_public('vendas') }})");
+        $this->writeDoc('pt_BR/vendas.md', "---\ndraft: true\n---\n# V");
+        $this->writeDoc('en/sales.md', "---\nurl: vendas\n---\n# S");
+
+        $this->assertSame([], $this->warnings('index.md'));
+        $this->get('/manual')->assertSee('src="http://localhost/manual/_files/f.png?manual_language=pt_BR"', false)->assertSee('href="http://localhost/manual/_files/modelo.md?manual_language=pt_BR"', false);
+    }
+
+    public function test_a_file_beside_the_page_is_not_a_file_to_download(): void {
+        $this->writeDoc('_files/modelo.xlsx', 'x');
+        $this->writeDoc('guia/planilha.csv', 'x');
+        $this->writeDoc('guia/a.md', "[a](planilha.csv) [b](modelo.xlsx) [c](@flie/modelo.xlsx) [d](example.com)\n\n[!CARDS from=pages limit=1]");
+
+        $this->assertSame([
+            'line 3: "limit" in [!CARDS] only works with from=recent.',
+            'broken link: planilha.csv. Put it in the folder "_files" and write "@file/planilha.csv".',
+            'broken link: modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
+            'broken link: @flie/modelo.xlsx. Did you mean "@file/modelo.xlsx"?',
+            'broken link: example.com',
+        ], $this->warnings('guia/a.md'));
+    }
+
+    #[DataProvider('silentMistakes')]
+    public function test_what_would_not_appear_has_a_warning(string $contents, string $warning): void {
+        $this->writeDoc('_files/b.pdf', 'x');
+        $this->writeDoc('b.md', '# B');
+        $this->writeDoc('a.md', $contents);
+
+        $this->assertSame([$warning], $this->warnings('a.md'));
+    }
+
+    public static function silentMistakes(): iterable {
+        $card = 'does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".';
+
+        yield 'card without item' => ["[!CARDS]\n[B](b.md) text\n[/CARDS]", 'line 1: "B text" ' . $card];
+        yield 'card without link' => ["[!CARDS]\n- [B](b.md)\n- text\n[/CARDS]", 'line 1: "text" ' . $card];
+        yield 'cards without content' => ["[!CARDS]\n[/CARDS]", 'line 1: [!CARDS] is empty. Write an item for each card, such as "- [Title](page.md) Description", or use from=sections.'];
+        yield 'button in its own line' => ['[!BUTTON]', 'line 1: [!BUTTON] goes before a link, in the same line: [!BUTTON] [Text](page.md).'];
+        yield 'style of button' => ['[!BUTTON primary] [B](b.md)', 'line 1: "primary" does not exist in [!BUTTON]. Use [!BUTTON] or [!BUTTON outline].'];
+        yield 'unknown marker' => ['[!LINKTO] [B](b.md)', 'line 1: [!LINKTO] appears as text. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].'];
+        yield 'icon without name' => ['[!ICON] [B](b.md)', 'line 1: [!ICON] needs a name, such as [!ICON github]. The names are in https://lucide.dev/icons.'];
+        yield 'spaces in the address' => ['See [B](@file/my b.pdf) (a note.md)', 'line 1: the address has spaces, so the link appears as text. Write (<@file/my b.pdf>).'];
+        yield 'slug and url' => ["---\nslug: a\nurl: c\n---\n# A", '"slug" does nothing together with "url", which already is the whole address.'];
+        yield 'settings without end' => ["---\ntitle: A\n\ntext", 'the settings at the start of the page appear as text. Close them with a line that has only "---".'];
+        yield 'middleware with the name of a facade' => ["---\nmiddleware: Auth\n---\n# A", 'there is no middleware named "Auth", so nobody can open the page.'];
+    }
+
+    public function test_a_copied_address_is_not_repeated(): void {
+        $this->writeDoc('a.md', "---\nurl: /manual/ajuda/notas\n---\n# A");
+        $this->get('/manual/ajuda/notas')->assertOk();
+
+        $this->writeDoc('a.md', "---\nurl: https://x.test/ajuda\n---\n# A");
+        $this->artisan('manual:build')->expectsOutputToContain('must be only the path of the page')->assertFailed();
+        $this->artisan('manual:make', ['name' => 'z', '--slug' => 'a', '--url' => 'b'])->expectsOutputToContain('Use --slug or --url')->assertFailed();
+    }
+
+    public function test_a_block_that_fails_does_not_hide_the_other_pages(): void {
+        $views = $this->docsPath . '/_views';
+        app('view')->prependNamespace('manual', $views);
+        $this->files->ensureDirectoryExists($views . '/blocks');
+        $this->files->put($views . '/blocks/falha.blade.php', '{{ $options["nada"] }}');
+        $this->writeDoc('a.md', '[!FALHA]');
+        $this->writeDoc('b.md', '[c](c.md)');
+
+        $result = app(ManualRepository::class)->build();
+
+        $this->assertStringContainsString('"a.md" cannot be shown: ', $result['errors'][0]->message);
+        $this->assertArrayHasKey('b.md', $result['warnings']);
+    }
+
+    public function test_settings_that_do_nothing_have_a_warning(): void {
+        $this->writeDoc('index.md', '# A');
+        $this->artisan('manual:build', ['--strict' => true])->assertSuccessful();
+
+        config()->set('manual.header', 'bars');
+        config()->set('manual.heder', 'bar');
+        config()->set('manual.theme.mode', 'black');
+        config()->set('manual.theme.logo', '@image/logo.svg');
+        config()->set('manual.theme.tokens', ['acent' => '#000', '--font' => 'x', 'minha-cor' => '#111']);
+        config()->set('manual.page_actions', ['copy']);
+        config()->set('manual.social', ['mastodon' => 'https://x.test', 'github' => 'https://github.com/x']);
+
+        $this->assertSame([
+            '"heder" does nothing. Did you mean "header"?',
+            '"bars" does not exist in "header". Use split, bar.',
+            '"black" does not exist in "theme.mode". Use auto, light, dark.',
+            '"copy" does not exist in "page_actions". Use markdown, link, edit.',
+            '"acent" does nothing in "theme.tokens". Did you mean "accent"?',
+            '"--font" does nothing in "theme.tokens". Write the name in lower case and without the dashes at the start.',
+            '"mastodon" does not appear in "social". Use github, linkedin, instagram, x, youtube, facebook, or a list with "label", "url" and "icon".',
+            'missing image in "theme.logo": @image/logo.svg',
+        ], app(ConfigChecker::class)->warnings());
+        $this->artisan('manual:build', ['--strict' => true])->expectsOutputToContain('config/manual.php: "heder"')->assertFailed();
+    }
+
+    public function test_an_error_is_shown_in_the_address_of_the_page(): void {
+        $this->writeDoc('v.md', "---\nurl: vendas\norder: x\n---\n# V");
+
+        $this->get('/manual/vendas')->assertStatus(500);
     }
 
     public function test_a_page_of_another_language_comes_before_an_old_address(): void {

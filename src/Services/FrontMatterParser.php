@@ -26,9 +26,11 @@ final class FrontMatterParser {
 
     public const array PAGE_ACTIONS = ['markdown', 'link', 'edit'];
 
+    /** BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å". */
+    private const string SETTINGS = '/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*(?:[ \t]|\xC2\xA0)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s';
+
     public function parse(string $contents, string $documentPath): ParsedFrontMatter {
-        // BSR_ANYCRLF: otherwise \R also matches a byte that is part of some letters, such as "Å".
-        if (! preg_match('/(*BSR_ANYCRLF)\A(?:[ \t]*\R)*(?:[ \t]|\xC2\xA0)*---[ \t]*\R(?:(.*?)\R)??---[ \t]*(?:\R|\z)/s', $contents, $matches)) {
+        if (! preg_match(self::SETTINGS, $contents, $matches)) {
             $this->guardMisplacedMiddleware($contents, $documentPath);
 
             return new ParsedFrontMatter([], $contents);
@@ -70,8 +72,8 @@ final class FrontMatterParser {
                 ));
             }
 
-            // More tolerant than the suggestions: a false alarm costs less than an open page.
-            if ($name !== 'middleware' && levenshtein(strtolower((string) $name), 'middleware') <= 3) {
+            // More tolerant than the suggestions: a false alarm costs less than an open page. Only "middle_name" is a real word.
+            if ($name !== 'middleware' && ! str_ends_with(strtolower((string) $name), 'name') && levenshtein(strtolower((string) $name), 'middleware') <= 3) {
                 throw new InvalidFrontMatterException(sprintf(
                     'The "%s" front matter for "%s" must be written as "middleware", or the page would be open to anyone.',
                     $name,
@@ -92,6 +94,32 @@ final class FrontMatterParser {
             attributes: $normalized,
             body: substr($contents, strlen($matches[0])),
         );
+    }
+
+    /**
+     * What the settings of a page with an error say about its address.
+     *
+     * @return list<array<string, string>>  Each "url" and "slug".
+     */
+    public function addresses(string $contents): array {
+        // Without the closing line, everything may be a setting.
+        $yaml = str_replace(["\r\n", "\r"], "\n", preg_match(self::SETTINGS, $contents, $matches) ? $matches[1] ?? '' : $contents);
+
+        try {
+            $attributes = Yaml::parse($this->protectUnquotedColor($yaml));
+            $attributes = is_array($attributes) ? $this->restoreNumericText($attributes, $yaml) : [];
+            $written = array_filter(array_intersect_key($attributes, ['url' => '', 'slug' => '']), is_string(...));
+
+            if ($written !== []) {
+                return array_map(fn(string $name): array => [$name => $written[$name]], array_keys($written));
+            }
+        } catch (ParseException) {
+            // Read as text below.
+        }
+
+        preg_match_all('/(?:^|[{,])[ \t]*(["\']?)(url|slug)\1[ \t]*:[ \t]*(["\']?)([^\n]+?)\3[ \t]*(?:[ \t]#.*|[,}].*)?$/m', $yaml, $lines, PREG_SET_ORDER);
+
+        return array_map(fn(array $line): array => [$line[2] => $line[4]], $lines);
     }
 
     /**
@@ -285,7 +313,7 @@ final class FrontMatterParser {
         if (array_key_exists('redirect_from', $attributes)) {
             $addresses = is_array($attributes['redirect_from']) ? array_values($attributes['redirect_from']) : [$attributes['redirect_from']];
             // An address may be a number, such as "2024", unless YAML changed it, as in "2024-01-01" and "1.10".
-            $addresses = array_map(fn(mixed $address): string => is_string($address) || (is_scalar($address) && str_contains($yaml, (string) $address)) ? $this->oldAddress((string) $address) : '', $addresses);
+            $addresses = array_map(fn(mixed $address): string => is_string($address) || (is_int($address) && str_contains($yaml, (string) $address)) ? $this->oldAddress((string) $address) : '', $addresses);
 
             if (in_array('', $addresses, strict: true)) {
                 throw new InvalidFrontMatterException(sprintf(
@@ -330,16 +358,11 @@ final class FrontMatterParser {
      * As it is in the address bar, or as the name of the file: what counts is the part after the address of the manual.
      */
     private function oldAddress(string $written): string {
-        $path = preg_replace('~^https?://[^/]*~i', '', trim($written), count: $isFull) ?? '';
-        $prefix = '/' . ManualUrl::prefix() . '/';
-
-        if (str_starts_with($path, '/') && str_starts_with($path . '/', $prefix)) {
-            $path = substr($path, strlen($prefix) - 1);
-        }
-
+        $path = ManualUrl::withoutPrefix(preg_replace('~^https?://[^/]*~i', '', trim($written), count: $isFull) ?? '');
         $path = explode('?', explode('#', $path)[0])[0];
+        $path = ManualPathResolver::normalizeRoutePath($isFull > 0 || str_contains($path, '%') ? rawurldecode($path) : $path);
 
-        return ManualPathResolver::normalizeRoutePath((string) preg_replace('/\.md$/i', '', $isFull > 0 || str_contains($path, '%') ? rawurldecode($path) : $path));
+        return preg_match('/\.md$/i', $path) ? ManualPathResolver::routePathOf($path) : $path;
     }
 
     private function date(mixed $value): ?string {

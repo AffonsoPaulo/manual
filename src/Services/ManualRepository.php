@@ -16,10 +16,12 @@ use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Data\NavigationNode;
 use ServeraCloud\Manual\Data\RenderedManualPage;
 use ServeraCloud\Manual\Exceptions\DocumentNotFoundException;
+use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
+use Throwable;
 use ServeraCloud\Manual\Support\SectionColor;
 
 final class ManualRepository {
@@ -32,6 +34,7 @@ final class ManualRepository {
         private readonly PageChecker $checker,
         private readonly PageCards $cards,
         private readonly ImageLocator $images,
+        private readonly SharedFolders $folders,
         private readonly PageAccess $access,
         private readonly ConfigRepository $config,
     ) {
@@ -162,7 +165,7 @@ final class ManualRepository {
      * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
-        return $this->cache->together($this->validate(...));
+        return $this->cache->together(fn(): array => $this->folders->readOnce($this->validate(...)));
     }
 
     /**
@@ -176,16 +179,23 @@ final class ManualRepository {
         $public = $manifest->without(array_fill_keys(array_column($limited, 'relativePath'), true));
         $warnings = [];
         $restricted = [];
+        $errors = $manifest->errors;
         $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
 
         foreach ($manifest->documents as $document) {
-            $this->portableHtml($document, $manifest);
+            try {
+                $this->portableHtml($document, $manifest);
 
-            if ($public !== $manifest && ! isset($public->denied[$document->relativePath])) {
-                $this->portableHtml($document, $public);
+                if ($public !== $manifest && ! isset($public->denied[$document->relativePath])) {
+                    $this->portableHtml($document, $public);
+                }
+
+                $warnings[$document->relativePath] = $this->checker->warnings($document, $manifest);
+            } catch (Throwable $exception) {
+                // Such as the view of a block of the application. The other pages still have to be checked.
+                report($exception);
+                $errors[] = new DocumentError($document->relativePath, $document->routePath, ManualException::class, sprintf('"%s" cannot be shown: %s', $document->relativePath, $exception->getMessage()));
             }
-
-            $warnings[$document->relativePath] = $this->checker->warnings($document, $manifest);
 
             if (($middleware = $manifest->middlewareOf($document->relativePath)) !== []) {
                 $names = $middleware === false ? '' : implode(', ', $middleware);
@@ -204,7 +214,7 @@ final class ManualRepository {
             'warnings' => array_filter($warnings),
             'restricted' => $restricted,
             'orphan_images' => $imagesEnabled ? $this->images->orphanDarkVersions() : [],
-            'errors' => $manifest->errors,
+            'errors' => $errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
         ];
     }
