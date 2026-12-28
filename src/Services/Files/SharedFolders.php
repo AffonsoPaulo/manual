@@ -6,6 +6,7 @@ namespace AffonsoPaulo\Manual\Services\Files;
 
 use AffonsoPaulo\Manual\Services\ManualPathResolver;
 use AffonsoPaulo\Manual\Support\ManualLanguages;
+use AffonsoPaulo\Manual\Support\RealPath;
 use Closure;
 use Normalizer;
 use Symfony\Component\Finder\Finder;
@@ -56,7 +57,7 @@ final class SharedFolders {
             $file = $this->fileInside($root, $folder, $path);
 
             if ($file !== null) {
-                $name = substr($file, strlen((string) realpath($root . DIRECTORY_SEPARATOR . $folder)));
+                $name = substr($file, strlen((string) RealPath::of($root . DIRECTORY_SEPARATOR . $folder)));
 
                 return ['root' => $root, 'file' => $file, 'name' => $folder . str_replace(DIRECTORY_SEPARATOR, '/', $name)];
             }
@@ -159,15 +160,15 @@ final class SharedFolders {
 
     private function fileInside(string $root, string $folder, string $path): ?string {
         // The real paths are compared, so a symbolic link cannot lead out of the folder.
-        $folder = realpath($root . DIRECTORY_SEPARATOR . $folder);
-        $file = false;
+        $folder = RealPath::of($root . DIRECTORY_SEPARATOR . $folder);
+        $file = null;
 
         // The same accent can be written in two ways, and macOS often uses the other one in file names.
         foreach (array_filter([$path, Normalizer::normalize($path), Normalizer::normalize($path, Normalizer::FORM_D)]) as $candidate) {
-            $file = $file ?: realpath($root . DIRECTORY_SEPARATOR . $candidate);
+            $file ??= RealPath::of($root . DIRECTORY_SEPARATOR . $candidate);
         }
 
-        return $folder !== false && $file !== false && is_file($file) && str_starts_with($file, $folder . DIRECTORY_SEPARATOR)
+        return $folder !== null && $file !== null && is_file($file) && str_starts_with($file, $folder . DIRECTORY_SEPARATOR)
             ? $file
             : null;
     }

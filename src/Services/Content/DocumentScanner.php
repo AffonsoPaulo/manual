@@ -24,6 +24,7 @@ use AffonsoPaulo\Manual\Support\ManualLanguages;
 use AffonsoPaulo\Manual\Support\ManualText;
 use AffonsoPaulo\Manual\Support\ManualUrl;
 use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\RealPath;
 use AffonsoPaulo\Manual\Support\Suggestion;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Filesystem\Filesystem;
@@ -451,9 +452,9 @@ final class DocumentScanner {
     }
 
     private function isInsideTheManual(SplFileInfo $file): bool {
-        $root = realpath($this->pathResolver->rootPath());
+        $root = RealPath::of($this->pathResolver->rootPath());
 
-        return $root !== false && str_starts_with((string) $file->getRealPath(), $root . DIRECTORY_SEPARATOR);
+        return $root !== null && str_starts_with((string) RealPath::of($file->getPathname()), $root . DIRECTORY_SEPARATOR);
     }
 
     private function isTooLong(string $contents): bool {

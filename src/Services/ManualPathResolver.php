@@ -8,6 +8,7 @@ use AffonsoPaulo\Manual\Data\ResolvedDocumentPath;
 use AffonsoPaulo\Manual\Exceptions\InvalidDocumentPathException;
 use AffonsoPaulo\Manual\Support\ManualLanguages;
 use AffonsoPaulo\Manual\Support\NumberedName;
+use AffonsoPaulo\Manual\Support\RealPath;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Normalizer;
 
@@ -162,14 +163,14 @@ final class ManualPathResolver {
 
     private function guardExistingAncestors(string $absolutePath): void {
         $sourcePath = $this->sourcePath();
-        $resolvedSourcePath = realpath($sourcePath);
+        $resolvedSourcePath = RealPath::of($sourcePath);
         $resolvedTargetAncestor = $this->resolvedExistingPath(dirname($absolutePath));
 
         if ($resolvedTargetAncestor === null) {
             return;
         }
 
-        if ($resolvedSourcePath !== false) {
+        if ($resolvedSourcePath !== null) {
             if (! $this->pathIsWithin($resolvedTargetAncestor, $resolvedSourcePath)) {
                 throw new InvalidDocumentPathException(sprintf(
                     'The manual document path "%s" resolves outside of manual.source_path.',
@@ -206,9 +207,9 @@ final class ManualPathResolver {
             return null;
         }
 
-        $resolved = realpath($existing);
+        $resolved = RealPath::of($existing);
 
-        return $resolved === false ? null : rtrim($resolved, DIRECTORY_SEPARATOR);
+        return $resolved === null ? null : rtrim($resolved, DIRECTORY_SEPARATOR);
     }
 
     private function nearestExistingPath(string $path): ?string {
