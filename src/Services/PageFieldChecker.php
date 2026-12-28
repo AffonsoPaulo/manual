@@ -36,16 +36,19 @@ final class PageFieldChecker {
     /**
      * The folder "guides" beside "guides.md", when both have the same name in the menu.
      */
-    private function folderWithoutPage(DocumentDescriptor $document): ?string {
+    private function folderWithoutPage(DocumentDescriptor $document, ManualManifest $manifest): ?string {
         $name = NumberedName::without($document->basename);
+        // Without Latin letters, there is no slug.
+        $plain = fn(string $text): string => Str::slug($text) ?: mb_strtolower(trim($text));
 
-        if ($document->isIndex || $document->hidden || Str::slug($document->title) !== Str::slug(FileLabel::of($name))) {
+        if ($document->isIndex || $document->hidden || $plain($document->title) !== $plain(FileLabel::of($name))) {
             return null;
         }
 
         // The position numbers of the two may be different.
         foreach (glob(addcslashes(dirname($document->absolutePath), '[]{}*?') . '/*' . addcslashes($name, '[]{}*?'), GLOB_ONLYDIR) ?: [] as $folder) {
-            if (NumberedName::without(basename($folder)) === $name && ! is_file($folder . '/index.md') && (glob(addcslashes($folder, '[]{}*?') . '/*.md') ?: []) !== []) {
+            if (NumberedName::without(basename($folder)) === $name && ! is_file($folder . '/index.md')
+                && ($manifest->navigationRoot->descendant([...$document->directorySegments, basename($folder)])?->entries() ?? []) !== []) {
                 return basename($folder);
             }
         }
@@ -117,7 +120,7 @@ final class PageFieldChecker {
             $warnings[] = 'to make this the page of its folder, rename it to "index.md".';
         }
 
-        $folder = $this->folderWithoutPage($document);
+        $folder = $this->folderWithoutPage($document, $manifest);
 
         if ($folder !== null) {
             $warnings[] = sprintf('the menu shows this page and the folder "%1$s" with the same name. To have only one, move the page to "%1$s/index.md". The address stays the same.', $folder);

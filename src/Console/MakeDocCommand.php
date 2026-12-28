@@ -247,7 +247,9 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
             : $this->sameName(NumberedName::without(basename($path)), [$paths->sourcePath()], $parent, GLOB_ONLYDIR);
         $section = ltrim($parent . '/' . $folder, '/');
 
-        return $folder !== null && ! is_file($paths->sourcePath() . '/' . $section . '/index.md') && (glob(addcslashes($paths->sourcePath() . '/' . $section, '[]{}*?') . '/*.md') ?: []) !== []
+        $pattern = addcslashes($paths->sourcePath() . '/' . $section, '[]{}*?');
+
+        return $folder !== null && ! is_file($paths->sourcePath() . '/' . $section . '/index.md') && [...glob($pattern . '/*.md') ?: [], ...glob($pattern . '/*/*.md') ?: []] !== []
             ? $section . '/index'
             : null;
     }

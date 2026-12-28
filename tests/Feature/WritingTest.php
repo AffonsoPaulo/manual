@@ -883,6 +883,32 @@ final class WritingTest extends TestCase {
         ], array_values(array_filter($this->warnings('a.md'), fn(string $warning): bool => ! str_contains($warning, 'broken'))));
     }
 
+    public function test_links_and_images_without_an_address_have_a_warning(): void {
+        $this->writeDoc('a.md', "# A\n\n![Tela](@image/ \"Legenda\")\n\n![Login]() [Preços]()\n\n[!DICA] texto\n\n[!ATENÇÃO] [A](a.md)\n\n[](a.md) [b](#a)");
+
+        $this->assertSame([
+            'line 3: the image "Tela" has no file. Write ![Tela](@image/name.png).',
+            'line 5: the image "Login" has no file. Write ![Login](@image/name.png).',
+            'line 5: the link "Preços" leads nowhere. Write its address between "(" and ")".',
+            'line 7: there is no block named [!DICA]. Did you mean "[!TIP]"?',
+            'line 9: there is no block named [!ATENÇÃO]. Did you mean "[!WARNING]"?',
+        ], $this->warnings('a.md'));
+    }
+
+    public function test_a_folder_that_is_not_in_the_menu_does_not_repeat_the_page(): void {
+        $this->writeDoc('novidades.md', '# Novidades');
+        $this->writeDoc('novidades/v1.md', "---\nhidden: true\n---\n# V1");
+        $this->writeDoc('指南.md', '# 概述');
+        $this->writeDoc('指南/a.md', '# A');
+        $this->artisan('manual:build', ['--strict' => true])->assertSuccessful();
+
+        $this->writeDoc('novidades/v2/a.md', '# A');
+        $this->assertStringContainsString('novidades/index.md', implode('', $this->warnings('novidades.md')));
+        $this->writeDoc('guia/x/a.md', '# A');
+        $this->artisan('manual:make', ['name' => 'guia'])->assertSuccessful();
+        $this->assertFileExists($this->docsPath . '/guia/index.md');
+    }
+
     public function test_a_page_with_the_name_of_a_folder_is_the_one_of_the_folder(): void {
         $this->writeDoc('2.agenda/a.md', '# A');
         $this->artisan('manual:make', ['name' => 'Agenda'])->expectsOutputToContain('/manual/agenda')->assertSuccessful();

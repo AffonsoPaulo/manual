@@ -91,8 +91,8 @@ final class BlockChecker {
                     $this->misplacedSettings($node),
                     $node->getLevel() === 1 && ++$titles === 2 ? 'a page has only one title with "#". Write the others with "##", or the outline leaves them out.' : null,
                 ],
-                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl())],
-                $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
+                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node)],
+                $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
             };
 
@@ -217,6 +217,19 @@ final class BlockChecker {
         return $heading->previous() instanceof ThematicBreak && preg_match('/^(' . implode('|', FrontMatterParser::FIELDS) . '): /m', StringContainerHelper::getChildText($heading), $matches) === 1
             ? sprintf('"%s" does nothing here. The settings of a page only work at the start of the file, before any text.', $matches[1])
             : null;
+    }
+
+    /**
+     * "![Screen](@image/)" and "[Text]()", left to be finished later.
+     */
+    private function withoutAddress(Image|Link $node): ?string {
+        $text = StringContainerHelper::getChildText($node);
+
+        return match (true) {
+            $node instanceof Image && preg_match('~^(?:@images?/*)?$~', trim($node->getUrl())) === 1 => sprintf('the image "%1$s" has no file. Write ![%1$s](@image/name.png).', $text),
+            $node instanceof Link && trim($node->getUrl()) === '' => sprintf('the link "%s" leads nowhere. Write its address between "(" and ")".', $text),
+            default => null,
+        };
     }
 
     private function fileOfTheComputer(string $url): ?string {
@@ -356,6 +369,12 @@ final class BlockChecker {
         }
 
         $translated = self::TRANSLATED[strtolower(Str::ascii($matches[1]))] ?? null;
+
+        // The name of a block, which has its own message.
+        if ($translated !== null && ! in_array($translated, ManualSyntax::MARKERS, strict: true) && ($before->previous() === null || $before->previous() instanceof Newline)) {
+            return null;
+        }
+
         $closest = in_array($translated, ManualSyntax::MARKERS, strict: true) ? $translated : Suggestion::closest($matches[1], ManualSyntax::MARKERS);
 
         return sprintf('%s appears as text', trim($matches[0])) . ($closest === null || in_array(strtolower($matches[1]), ManualSyntax::MARKERS, strict: true)
@@ -450,9 +469,11 @@ final class BlockChecker {
 
         $name = strtolower($matches[1]);
 
+        $translated = self::TRANSLATED[strtolower(Str::ascii($name))] ?? null;
+
         // The name of a block has no accents, so "[!ATENÇÃO]" is not even read as one. A marker has its own message.
-        if (preg_match('/[^\x00-\x7F]/', $name) === 1) {
-            return in_array(self::TRANSLATED[strtolower(Str::ascii($name))] ?? null, ManualSyntax::MARKERS, strict: true) ? null : $this->unknownBlock(mb_strtoupper($matches[1]));
+        if (preg_match('/[^\x00-\x7F]/', $name) === 1 || ($translated !== null && $this->blocks->view($name) === null)) {
+            return in_array($translated, ManualSyntax::MARKERS, strict: true) ? null : $this->unknownBlock(mb_strtoupper($matches[1]));
         }
 
         // "> [!NOTE]", as in GitHub.
