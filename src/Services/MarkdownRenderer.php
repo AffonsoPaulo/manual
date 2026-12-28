@@ -68,6 +68,9 @@ final class MarkdownRenderer {
 
     private const int MAX_HIGHLIGHTED_BYTES = 200_000;
 
+    /** Languages where many of these characters take a time that has nothing to do with the size of the code. */
+    private const array SLOW_CHARACTERS = ['coffeescript' => '`', 'livescript' => '`', 'parser3' => '$', 'pgsql' => '$'];
+
     private readonly Highlighter $highlighter;
 
     /** @var WeakMap<DocumentDescriptor, string> Read once, however many links lead to the page. */
@@ -224,12 +227,16 @@ final class MarkdownRenderer {
         }
 
         // The time grows much faster than the code, and would exceed the limit of the request.
-        if ($language === null || strlen($code->textContent) > self::MAX_HIGHLIGHTED_BYTES) {
+        if ($language === null
+            || strlen($code->textContent) > self::MAX_HIGHLIGHTED_BYTES
+            || (isset(self::SLOW_CHARACTERS[$language]) && substr_count($code->textContent, self::SLOW_CHARACTERS[$language]) > 300)) {
             return null;
         }
 
         try {
-            $result = $this->highlighter->highlight($language, $code->textContent);
+            // An attribute selector without its end, as in "a[href {", would keep these two running forever.
+            $isEndless = in_array($language, ['css', 'scss'], strict: true) && str_contains($code->textContent, '[');
+            $result = $this->highlighter->highlight($language, $code->textContent, ignoreIllegals: ! $isEndless);
             $fragment = $dom->createDocumentFragment();
 
             // Control characters are not valid XML; such blocks stay without highlighting.

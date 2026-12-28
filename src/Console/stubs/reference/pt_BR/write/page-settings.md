@@ -168,7 +168,8 @@ Confira também se:
 - as datas têm ano, mês e dia;
 - `middleware` está em minúsculas e tem um valor;
 - `slug`, `url` e `key` não estão vazios;
-- `slug` não tem `/`. Para trocar o caminho todo, use `url`.
+- `slug` não tem `/`. Para trocar o caminho todo, use `url`;
+- o arquivo tem menos de 1 MB e não é um link simbólico para fora da pasta do manual.
 
 ## Todos os campos
 

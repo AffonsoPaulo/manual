@@ -15,6 +15,34 @@ use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 
 final class UnusualFilesTest extends TestCase {
+    public function test_a_file_too_long_does_not_take_the_manual_down(): void {
+        $this->writeDoc('a.md', '# Página A');
+        $this->writeDoc('longa.md', '# Longa' . str_repeat("\n\ntexto", 150_000));
+        $this->writeDoc('densa.md', str_repeat('*a **b** c* ', 20_000));
+
+        $this->get('/manual/a')->assertOk();
+        $this->get('/manual/longa')->assertServerError();
+        $this->get('/manual/densa')->assertServerError();
+    }
+
+    public function test_a_link_to_a_file_outside_the_manual_is_not_a_page(): void {
+        $outside = $this->docsPath . '-segredo.md';
+        file_put_contents($outside, '# Segredo');
+        $this->writeDoc('a.md', '# Página A');
+
+        try {
+            if (! @symlink($outside, $this->docsPath . '/fora.md') || ! @symlink($this->docsPath . '/a.md', $this->docsPath . '/dentro.md')) {
+                $this->markTestSkipped('This system does not allow symbolic links.');
+            }
+
+            $this->get('/manual/fora')->assertServerError()->assertDontSee('Segredo');
+            $this->get('/manual/dentro')->assertOk()->assertSee('Página A');
+            $this->getJson('/manual/_manual/search.json')->assertDontSee('Segredo');
+        } finally {
+            unlink($outside);
+        }
+    }
+
     public function test_files_named_with_a_number_are_different_pages(): void {
         $this->writeDoc('index.md', "# Início\n\n[401](erros/401.md)");
         $this->writeDoc('erros/404.md', "---\nmiddleware: can:nada\n---\n# Não encontrada");

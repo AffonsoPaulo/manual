@@ -168,7 +168,8 @@ Also check that:
 - dates have a year, month and day;
 - `middleware` is in lowercase and has a value;
 - `slug`, `url` and `key` aren't empty;
-- `slug` doesn't contain a `/`. To change the whole path, use `url`.
+- `slug` doesn't contain a `/`. To change the whole path, use `url`;
+- the file is under 1 MB and isn't a symbolic link to somewhere outside the manual's folder.
 
 ## All fields
 

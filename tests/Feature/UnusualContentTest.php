@@ -121,6 +121,22 @@ final class UnusualContentTest extends TestCase {
         $this->assertCount(1, app(ManualRepository::class)->build()['warnings']['p.md']);
     }
 
+    public function test_code_that_would_never_finish_stays_without_colors(): void {
+        $html = $this->page("```css\na[href {color: red}\n[\n```\n\n```scss\ninput[type=\"text\"\n```\n\n```css\na[href] { color: red }\n```\n\n```pgsql\n" . str_repeat('$a', 3000) . "\n```");
+
+        $this->assertStringContainsString('a[href {color: red}', $html);
+        $this->assertStringContainsString('hljs-selector-attr', $html);
+    }
+
+    public function test_thousands_of_markers_and_comments_are_read_at_once(): void {
+        $this->writeDoc('p.md', "# P\n\n" . str_repeat('[!ICON x]', 30_000) . "[a](https://b.c)\n\n" . str_repeat('a`<!--b-->` ', 20_000));
+        $start = microtime(true);
+        $this->get('/manual/p')->assertOk();
+        $this->get('/manual/p')->assertOk()->assertSee('data-page-markdown', false);
+
+        $this->assertLessThan(8, microtime(true) - $start);
+    }
+
     private function page(string $markdown): string {
         $this->writeDoc('p.md', $markdown);
         preg_match('~class="[^"]*manual-article.*?(?=<footer|\z)~s', (string) $this->get('/manual/p')->assertOk()->getContent(), $matches);

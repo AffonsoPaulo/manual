@@ -25,6 +25,11 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 
 final class DocumentScanner {
+    private const int MAX_BYTES = 1_000_000;
+
+    /** Each "*", "_" and "[" takes about 1 KB of memory while the page is read. */
+    private const int MAX_MARKS = 50_000;
+
     public function __construct(
         private readonly Filesystem $files,
         private readonly ConfigRepository $config,
@@ -343,6 +348,15 @@ final class DocumentScanner {
         return $documents;
     }
 
+    /**
+     * A symbolic link could show any file of the server.
+     */
+    private function isOutside(SplFileInfo $file): bool {
+        $root = realpath($this->pathResolver->rootPath());
+
+        return $file->isLink() && ($root === false || ! str_starts_with((string) $file->getRealPath(), $root . DIRECTORY_SEPARATOR));
+    }
+
     private function readDocument(SplFileInfo $file, string $relativePath): DocumentDescriptor {
         if (! mb_check_encoding($relativePath, 'UTF-8')) {
             throw new UnreadableDocumentException(sprintf('The name of the document "%s" is not valid UTF-8. Rename the file.', mb_scrub($relativePath)));
@@ -352,7 +366,17 @@ final class DocumentScanner {
             throw new UnreadableDocumentException(sprintf('The document "%s" is not readable.', $relativePath));
         }
 
+        if ($this->isOutside($file)) {
+            throw new UnreadableDocumentException(sprintf('The document "%s" is a link to a file outside the manual.', $relativePath));
+        }
+
         $contents = $this->toUtf8($this->files->get($file->getPathname()));
+
+        // Running out of memory here would take the whole manual down.
+        if (strlen($contents) > self::MAX_BYTES || strlen($contents) - strlen(str_replace(['*', '_', '['], '', $contents)) > self::MAX_MARKS) {
+            throw new UnreadableDocumentException(sprintf('The document "%s" is too long. Split it into smaller pages.', $relativePath));
+        }
+
         $parsed = $this->frontMatterParser->parse($contents, $relativePath);
         $attributes = $parsed->attributes;
         [$directorySegments, $basename, $isIndex] = $this->pathResolver->sourcePathParts($relativePath);

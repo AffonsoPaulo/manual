@@ -74,13 +74,14 @@ final readonly class RenderedManualPage {
         $words = fn(string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text);
         $shown = $words(html_entity_decode(strip_tags($this->html), ENT_QUOTES | ENT_HTML5));
         $markdown = $this->document->markdown;
+        $codes = preg_match_all('~>([^<>]*)</code>~', $this->html, $matches) ? array_fill_keys($matches[1], true) : [];
         $source = '';
         $at = 0;
 
         while (preg_match('~<!--.*?(?:-->|\z)~s', $markdown, $matches, PREG_OFFSET_CAPTURE, $at)) { // One that never ends may hide everything after it.
             [$comment, $start] = $matches[0];
             $source .= substr($markdown, $at, $start - $at);
-            $code = $this->inlineCodeAround($markdown, $start);
+            $code = $this->inlineCodeAround($markdown, $at, $start, $codes);
             $at = $start + strlen($code ?? $comment);
             $source .= $code ?? (str_contains($shown, $words($comment)) ? $comment : '');
         }
@@ -92,14 +93,14 @@ final readonly class RenderedManualPage {
 
     /**
      * The rest of a code such as `<!--`, which starts no comment. Only when the page shows that same code.
+     *
+     * @param  int  $from  Where the text not yet copied starts.
+     * @param  array<array-key, true>  $codes  What the page shows as code.
      */
-    private function inlineCodeAround(string $markdown, int $start): ?string {
-        $before = substr($markdown, 0, $start);
-        $rest = substr($markdown, $start);
-
-        if (! preg_match('/(?<![`\\\\])(`+)([^`\r\n]*)$/D', $before, $opening)
-            || ! preg_match('/^([^`\r\n]*)' . $opening[1] . '(?!`)/', $rest, $closing)
-            || ! str_contains($this->html, '>' . htmlspecialchars(trim($opening[2] . $closing[1]), ENT_NOQUOTES) . '</code>')) {
+    private function inlineCodeAround(string $markdown, int $from, int $start, array $codes): ?string {
+        if (! preg_match('/(?<![`\\\\])(`+)([^`\r\n]*)$/D', substr($markdown, $from, $start - $from), $opening)
+            || ! preg_match('/\G([^`\r\n]*)' . $opening[1] . '(?!`)/', $markdown, $closing, 0, $start)
+            || ! isset($codes[htmlspecialchars(trim($opening[2] . $closing[1]), ENT_NOQUOTES)])) {
             return null;
         }
 

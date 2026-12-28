@@ -54,7 +54,7 @@ final class DocumentWriter {
             throw new UnwritableDocumentException(sprintf('The target manual path "%s" is a directory.', $path));
         }
 
-        return is_file($path);
+        return is_file($path) || is_link($path); // A broken link would create the file it points to.
     }
 
     public function ensureDirectory(string $directory): void {

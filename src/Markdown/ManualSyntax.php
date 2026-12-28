@@ -54,19 +54,26 @@ final class ManualSyntax implements ExtensionInterface {
      * "[!BUTTON outline] [Text](page.md)" and "[!ICON github] [Text](page.md)".
      */
     private function readMarkers(Link $link): void {
-        $before = $link->previous();
+        while (($before = $link->previous()) instanceof Text) {
+            $text = $before->getLiteral();
+            $end = strlen($text);
 
-        while ($before instanceof Text
-            && preg_match('/\[!(BUTTON|ICON)(?:[ \t]+([\w-]+))?\][ \t]*$/iD', $before->getLiteral(), $matches)) {
-            $link->data->set('attributes/data-manual-' . strtolower($matches[1]), strtolower($matches[2] ?? ''));
-            $text = substr($before->getLiteral(), 0, -strlen($matches[0]));
-
-            if ($text === '') {
-                $before->detach();
-                $before = $link->previous();
-            } else {
-                $before->setLiteral($text);
+            // From the last one to the first, without reading the rest of the text again for each of them.
+            while ($end > 2
+                && ($start = strrpos($text, '[!', $end - strlen($text) - 2)) !== false
+                && preg_match('/\G\[!(BUTTON|ICON)(?:[ \t]+([\w-]+))?\][ \t]*/i', $text, $matches, 0, $start)
+                && $start + strlen($matches[0]) === $end) {
+                $link->data->set('attributes/data-manual-' . strtolower($matches[1]), strtolower($matches[2] ?? ''));
+                $end = $start;
             }
+
+            if ($end > 0) {
+                $before->setLiteral(substr($text, 0, $end));
+
+                return;
+            }
+
+            $before->detach();
         }
     }
 
