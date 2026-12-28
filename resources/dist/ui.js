@@ -888,8 +888,11 @@
             var position = positions.length ? Math.min.apply(null, positions) : 0;
             var start = position < 40 ? 0 : content.lastIndexOf(' ', position - 30) + 1;
             var piece = content.slice(start, start + 110).trim();
+            var cut   = start + 110 < content.length;
 
-            return (start > 0 ? '… ' : '') + piece + (start + 110 < content.length ? ' …' : '');
+            if (cut && piece.lastIndexOf(' ') > 70) { piece = piece.slice(0, piece.lastIndexOf(' ')); } // Not in the middle of a word.
+
+            return (start > 0 ? '… ' : '') + piece + (cut ? ' …' : '');
         }
 
         /* Appends the text with the matching terms emphasized. Never interprets HTML. */
