@@ -19,7 +19,7 @@ final class ProductionErrorHandlingTest extends TestCase {
 
         $this->get('/manual/broken')
             ->assertStatus(500)
-            ->assertSee('Esta página não pode ser exibida')
+            ->assertSee('Não foi possível exibir esta página')
             ->assertSee('Tente de novo mais tarde.')
             ->assertDontSee('Invalid YAML front matter')
             ->assertDontSee('broken.md');

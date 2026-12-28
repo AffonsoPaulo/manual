@@ -128,7 +128,7 @@ final class ResilienceTest extends TestCase {
         $this->writeDoc('index.md', '# Home');
         $this->writeDoc('a.md', '# A');
 
-        $this->assertSame(['Home', 'A'], array_column(app(ManualRepository::class)->page('')->navigation, 'label'));
+        $this->assertSame(['Início', 'A'], array_column(app(ManualRepository::class)->page('')->navigation, 'label'));
     }
 
     public function test_expired_keys_leave_the_registry(): void {
@@ -403,10 +403,10 @@ final class ResilienceTest extends TestCase {
         config()->set('manual.locale', 'es');
         config()->set('app.fallback_locale', 'es');
         app('translator')->setFallback('es');
-        app('translator')->addLines(['ui.script.copy' => 'Copiar'], 'es', 'manual');
+        app('translator')->addLines(['ui.script.close' => 'Cerrar'], 'es', 'manual');
 
         $this->get('/manual')->assertSee('Search the manual')->assertDontSee('manual::ui');
-        $this->assertSame('Copiar', ManualText::forScript()['copy']);
+        $this->assertSame('Cerrar', ManualText::forScript()['close']);
         $this->assertSame('Copied', ManualText::forScript()['copied']);
     }
 

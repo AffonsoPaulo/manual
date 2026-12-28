@@ -25,6 +25,12 @@ final readonly class RenderedManualPage {
         public array $children = [],
         public ?string $editUrl = null,
         public array $problems = [],
+        /** @var list<string> Buttons of the page: "markdown", "link" and "edit". */
+        public array $actions = [],
+        /** Class with the color of the section. */
+        public string $sectionColor = '',
+        /** CSS with the colors of every section. */
+        public string $sectionColors = '',
     ) {
     }
 
@@ -43,7 +49,7 @@ final readonly class RenderedManualPage {
     }
 
     /**
-     * The content without a leading H1 equal to the page title, which the layout already shows.
+     * The content without a leading H1 equal to the page title, which the layout already shows. It may be inside a header.
      */
     public function articleHtml(): string {
         $first = $this->document->headings[0] ?? null;
@@ -52,9 +58,18 @@ final readonly class RenderedManualPage {
             return $this->html;
         }
 
-        $pattern = '~\A\s*<h1\b[^>]*\bid="' . preg_quote(e($first->anchor), '~') . '"[^>]*>.*?</h1>\s*~s';
+        $pattern = '~\A(\s*(?:<div class="manual-(?:block manual-hero|hero-text)\b[^>]*>\s*)*)<h1\b[^>]*\bid="' . preg_quote(e($first->anchor), '~') . '"[^>]*>.*?</h1>\s*~s';
 
-        return (string) preg_replace($pattern, '', $this->html, 1);
+        return (string) preg_replace($pattern, '$1', $this->html, 1);
+    }
+
+    /**
+     * The source of the page, with its title, to be copied.
+     */
+    public function markdown(): string {
+        $source = trim($this->document->markdown);
+
+        return (str_starts_with($source, '# ') ? '' : '# ' . $this->document->title . "\n\n") . $source . "\n";
     }
 
     /**

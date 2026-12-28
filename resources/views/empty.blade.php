@@ -7,17 +7,13 @@
 <div class="manual-message">
     <h1>{{ ManualText::get('empty_title') }}</h1>
     @if (config('app.debug'))
-    <p>{{ ManualText::get('empty_debug') }}</p>
-    <dl class="manual-steps">
-        <dt>{{ ManualText::get('empty_init') }}</dt>
-        <dd><code>php artisan manual:init</code></dd>
-        <dt>{{ ManualText::get('empty_make') }}</dt>
-        <dd><code>php artisan manual:make index</code></dd>
-        <dt>{{ ManualText::get('empty_path') }}</dt>
-        <dd><code>{{ $sourcePath }}</code></dd>
-    </dl>
+    <p class="manual-meta">{{ ManualText::get('empty_debug') }}</p>
+    @foreach (['empty_init' => 'php artisan manual:init', 'empty_make' => 'php artisan manual:make index', 'empty_path' => $sourcePath] as $text => $code)
+    <h2>{{ ManualText::get($text) }}</h2>
+    <div class="manual-code"><div class="manual-code-head"><span>{{ $loop->last ? '' : 'Terminal' }}</span></div><pre class="manual-code-block" tabindex="0"><code>{{ $code }}</code></pre></div>
+    @endforeach
     @else
-    <p>{{ ManualText::get('empty_text') }}</p>
+    <p class="manual-meta">{{ ManualText::get('empty_text') }}</p>
     @endif
 </div>
 @endsection

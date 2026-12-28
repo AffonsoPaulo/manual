@@ -1,5 +1,6 @@
 @use('Illuminate\Support\Facades\Vite')
 @use('ServeraCloud\Manual\Support\ManualAssets')
+@use('ServeraCloud\Manual\Support\ManualDisplay')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -8,16 +9,15 @@
 <meta name="description" content="@yield('description')">
 @endif
 @if ($assetsEnabled)
-@if (ManualAssets::themeToggle())
-{{-- Blocking on purpose: applies the saved theme before the first paint. --}}
-<script src="{{ ManualAssets::url('theme.js') }}" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
-@endif
+{{-- Blocking on purpose: applies the theme and the other choices of the reader before the first paint. --}}
+<script src="{{ ManualAssets::url('theme.js') }}" @if (! ManualAssets::themeToggle()) data-no-theme @endif @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
 <link rel="stylesheet" href="{{ ManualAssets::url('fonts.css') }}">
 <link rel="stylesheet" href="{{ ManualAssets::url('layout.css') }}">
 <link rel="stylesheet" href="{{ ManualAssets::url('manual.css') }}">
 @endif
-@if (ManualAssets::tokens() !== '')
-<style @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>{!! ManualAssets::tokens() !!}</style>
+@php($css = ManualAssets::tokens() . ($sectionColors ?? '') . ManualDisplay::socialCss())
+@if ($css !== '')
+<style @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>{!! $css !!}</style>
 @endif
 @foreach (ManualAssets::custom('css') as $href)
 <link rel="stylesheet" href="{{ $href }}">

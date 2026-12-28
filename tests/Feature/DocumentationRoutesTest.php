@@ -129,7 +129,7 @@ MD);
 
         $this->get('/manual/broken')
             ->assertStatus(500)
-            ->assertSee('Esta página não pode ser exibida')
+            ->assertSee('Não foi possível exibir esta página')
             ->assertSee('Invalid YAML front matter')
             ->assertSee('broken.md');
         $this->get('/manual')->assertOk();

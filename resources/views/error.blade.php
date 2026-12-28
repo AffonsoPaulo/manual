@@ -5,13 +5,12 @@
 
 @section('content')
 <div class="manual-message">
-    <p class="manual-message-tag manual-message-tag-error">{{ ManualText::get('error_tag') }}</p>
     <h1>{{ ManualText::get('error_title') }}</h1>
     @if ($debug)
-    <p>{{ ManualText::get('error_debug') }}</p>
-    <pre class="manual-message-detail" tabindex="0">{{ $message }}</pre>
+    <p class="manual-meta">{{ ManualText::get('error_debug') }}</p>
+    <div class="manual-code"><div class="manual-code-head"><span>{{ ManualText::get('error_tag') }}</span></div><pre class="manual-code-block" data-overflow="wrap" tabindex="0"><code>{{ $message }}</code></pre></div>
     @else
-    <p>{{ $message }}</p>
+    <p class="manual-meta">{{ $message }}</p>
     @endif
     <a href="{{ $homeUrl }}" class="manual-button">{{ ManualText::get('home') }}</a>
 </div>

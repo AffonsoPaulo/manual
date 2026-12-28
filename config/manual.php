@@ -32,10 +32,28 @@ return [
     // application, for those that already have a switcher.
     'language_switcher' => true,
 
+    // Header: 'split' (the name in the menu and a bar above the page) or 'bar' (one bar across the whole screen).
+    'header' => 'split',
+
+    // Page width: 'wide' or 'centered'. Readers can switch between them.
+    'layout' => 'wide',
+
     // Links shown below the navigation, as 'Label' => 'URL or path'.
     'links' => [],
 
-    // Adds an "edit this page" link, e.g. 'https://github.com/you/app/edit/main/docs/manual/{path}'.
+    // Social links, opened in a new tab: 'github', 'linkedin', 'instagram', 'x', 'youtube' and 'facebook', as
+    // 'github' => 'https://github.com/you'. For any other one: ['label' => 'Blog', 'icon' => '@image/blog.svg', 'url' => '…'],
+    // with an SVG from the images folder ('@image/blog.svg') or inside public/.
+    'social' => [],
+
+    // Position of the social links: 'end' of the bar or beside the 'search'. Only for the 'split' header.
+    'social_position' => 'end',
+
+    // Buttons of each page: 'markdown' copies it, 'link' copies its address and 'edit' opens the file (needs edit_url).
+    // A page can have its own list, as "page_actions: [link]". An empty list hides them all.
+    'page_actions' => ['markdown', 'link', 'edit'],
+
+    // Adds an "edit this page" button, e.g. 'https://github.com/you/app/edit/main/docs/manual/{path}'.
     // {path} is the path of the file inside source_path.
     'edit_url' => env('MANUAL_EDIT_URL'),
 
@@ -43,10 +61,10 @@ return [
         // Theme readers start in: 'auto' (follows their system), 'light' or 'dark'.
         'mode' => 'auto',
 
-        // true or false: shows the button that switches between light and dark.
+        // true or false: shows the button that switches between light, dark and the system.
         'toggle' => true,
 
-        // Path inside public/ or URL of a logo. null uses the default mark.
+        // Logo: '@image/logo.svg' (from the images folder), a path inside public/ or a URL. null uses the default mark.
         'logo' => null,
 
         // Named colors for the sections, used in their index.md as "color: finance". One color is adjusted to each
@@ -62,6 +80,15 @@ return [
 
     // true lets each section have the "color" of its index.md. false uses the main color in the whole manual.
     'section_colors' => true,
+
+    // Code wider than the page: 'scroll', 'wrap' (long lines continue below) or 'wide' (uses the space beside the text).
+    'code_overflow' => 'scroll',
+
+    // Tables wider than the page: 'scroll' or 'wide'.
+    'table_overflow' => 'scroll',
+
+    // false turns off every animation. People who ask their system for less motion never see them.
+    'animations' => true,
 
     'assets' => [
         // Turn off to replace every bundled style and script with your own.

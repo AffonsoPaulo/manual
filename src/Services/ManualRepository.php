@@ -19,6 +19,7 @@ use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\ManualUrl;
+use ServeraCloud\Manual\Support\SectionColor;
 
 final class ManualRepository {
     public function __construct(
@@ -61,6 +62,9 @@ final class ManualRepository {
             children: $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [],
             editUrl: $this->editUrl($document),
             problems: $this->problems($manifest),
+            actions: $this->pageActions($document),
+            sectionColor: SectionColor::cssClass($this->cards->color($manifest, $document->directorySegments)),
+            sectionColors: $this->sectionColors($manifest),
         );
     }
 
@@ -76,7 +80,7 @@ final class ManualRepository {
     /**
      * What the screens without a document need.
      *
-     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>}
+     * @return array{siteTitle: string, navigation: list<array<string, mixed>>, searchEndpoint: string|null, problems: list<DocumentError>, sectionColors: string}
      */
     public function layout(): array {
         $manifest = $this->scanner->scan();
@@ -86,6 +90,7 @@ final class ManualRepository {
             'navigation' => $this->navigation($manifest, null),
             'searchEndpoint' => $manifest->visibleDocuments === [] ? null : $this->searchEndpointUrl(),
             'problems' => $this->problems($manifest),
+            'sectionColors' => $this->sectionColors($manifest),
         ];
     }
 
@@ -156,7 +161,7 @@ final class ManualRepository {
         $home = $manifest->navigationRoot->visibleIndex();
 
         return [
-            ...($home === null ? [] : [$this->documentNavigationItem($home, $current)]),
+            ...($home === null ? [] : [[...$item = $this->documentNavigationItem($home, $current), 'label' => ManualText::get('home_title'), 'icon' => $item['icon'] ?? 'house']]),
             ...$this->sectionChildren($manifest->navigationRoot, $current),
         ];
     }
@@ -174,14 +179,17 @@ final class ManualRepository {
             $expanded = $current !== null && str_starts_with($current->sourceDirectoryPath() . '/', $entry->path . '/');
             $index = $entry->visibleIndex();
 
+            $identity = ['icon' => $entry->icon(), 'color' => (bool) $this->config->get('manual.section_colors', true) ? SectionColor::cssClass($entry->color()) : ''];
+
             return $index !== null
-                ? $this->documentNavigationItem($index, $current, $children, $expanded)
+                ? [...$this->documentNavigationItem($index, $current, $children, $expanded), ...$identity]
                 : [
                     'label' => $entry->label(),
                     'url' => null,
                     'active' => false,
                     'expanded' => $expanded,
                     'children' => $children,
+                    ...$identity,
                 ];
         }, $node->entries());
     }
@@ -202,6 +210,8 @@ final class ManualRepository {
             'active' => $document->relativePath === $current?->relativePath,
             'expanded' => $expanded,
             'children' => $children,
+            'icon' => $document->directorySegments === [] ? $document->frontMatter['icon'] ?? null : null,
+            'color' => '',
         ];
     }
 
@@ -298,6 +308,25 @@ final class ManualRepository {
      */
     private function problems(ManualManifest $manifest): array {
         return (bool) $this->config->get('app.debug', false) ? $manifest->errors : [];
+    }
+
+    /**
+     * The buttons of a page, in the order written. Editing needs an address.
+     *
+     * @return list<string>
+     */
+    private function pageActions(DocumentDescriptor $document): array {
+        $actions = (array) ($document->frontMatter['page_actions'] ?? $this->config->get('manual.page_actions', FrontMatterParser::PAGE_ACTIONS));
+        $available = $this->editUrl($document) === null ? array_diff(FrontMatterParser::PAGE_ACTIONS, ['edit']) : FrontMatterParser::PAGE_ACTIONS;
+
+        return array_values(array_unique(array_filter($actions, fn(mixed $action): bool => in_array($action, $available, strict: true))));
+    }
+
+    /**
+     * The rules behind the classes of the sections, for the head of the page.
+     */
+    private function sectionColors(ManualManifest $manifest): string {
+        return (bool) $this->config->get('manual.section_colors', true) ? SectionColor::css($manifest->navigationRoot->colors()) : '';
     }
 
     private function editUrl(DocumentDescriptor $document): ?string {

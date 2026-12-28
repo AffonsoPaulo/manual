@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use ServeraCloud\Manual\Services\ManualPathResolver;
 
 /**
  * Addresses of the pages and images. The path is encoded here because many Laravel versions
@@ -27,6 +29,15 @@ final class ManualUrl {
 
     public static function image(string $path, ?UrlGenerator $urls = null): string {
         return self::withLanguage(self::generate('manual.image', $path, $urls));
+    }
+
+    /**
+     * A file of the settings: "@image/logo.svg" from the images folder, a path inside public/ or a full address.
+     */
+    public static function file(string $path): string {
+        return preg_match('~^@images?/+(.+)$~', $path, $matches) && Route::has('manual.image')
+            ? self::image(app(ManualPathResolver::class)->imagesFolder() . '/' . $matches[1])
+            : asset($path);
     }
 
     /**

@@ -41,7 +41,9 @@ final class DocumentController extends Controller {
             return $this->error($request, $manual, $exception);
         }
 
-        return response()->view((string) config('manual.view', 'manual::page'), [
+        $view = $page->document->isHomePage() && ($page->document->frontMatter['layout'] ?? null) === 'home' ? 'manual::home' : (string) config('manual.view', 'manual::page');
+
+        return response()->view($view, [
             'page' => $page,
             'siteTitle' => $page->siteTitle,
             'document' => $page->document,
@@ -51,6 +53,8 @@ final class DocumentController extends Controller {
             'nextPage' => $page->next,
             'searchEndpoint' => $page->searchEndpoint,
             'problems' => $page->problems,
+            'sectionColor' => $page->sectionColor,
+            'sectionColors' => $page->sectionColors,
             'assetsEnabled' => (bool) config('manual.assets.enabled', true),
         ]);
     }

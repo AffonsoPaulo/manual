@@ -18,7 +18,7 @@ final class PresentationTest extends TestCase {
             $this->get(html_entity_decode($url))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
         }
 
-        $this->get('/manual/_manual/assets/fonts/outfit-latin-wght-normal.woff2')->assertOk()->assertHeader('Content-Type', 'font/woff2');
+        $this->get('/manual/_manual/assets/fonts/geist-latin-wght-normal.woff2')->assertOk()->assertHeader('Content-Type', 'font/woff2');
     }
 
     #[DataProvider('unknownAssets')]
@@ -30,7 +30,7 @@ final class PresentationTest extends TestCase {
         yield 'missing' => ['nada.css'];
         yield 'traversal' => ['../../composer.json'];
         yield 'encoded traversal' => ['..%2F..%2Fcomposer.json'];
-        yield 'other type' => ['fonts/outfit-LICENSE.txt'];
+        yield 'other type' => ['fonts/geist-LICENSE.txt'];
     }
 
     public function test_appearance_is_configurable(): void {
@@ -139,7 +139,7 @@ final class PresentationTest extends TestCase {
 
         $this->get('/manual/nada')->assertNotFound()->assertSee('class="manual-nav"', false)->assertSee('data-manual-search', false);
         $this->get('/manual/ruim')->assertStatus(500)->assertSee('class="manual-nav"', false);
-        $this->get('/manual')->assertOk()->assertSee('1 documento com problema')->assertSee('ruim.md');
+        $this->get('/manual')->assertOk()->assertSee('1 página com erro')->assertSee('ruim.md');
 
         config()->set('app.debug', false);
         $this->get('/manual')->assertOk()->assertDontSee('ruim.md');

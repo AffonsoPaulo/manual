@@ -1,7 +1,8 @@
-@use('ServeraCloud\Manual\Support\ManualAssets')
+@use('ServeraCloud\Manual\Support\ManualDisplay')
+@use('ServeraCloud\Manual\Support\ManualIcon')
 @use('ServeraCloud\Manual\Support\ManualText')
 <!DOCTYPE html>
-<html lang="{{ ManualText::htmlLang() }}" @if (ManualAssets::themeMode() !== 'auto') data-theme="{{ ManualAssets::themeMode() }}" @endif>
+<html lang="{{ ManualText::htmlLang() }}" @foreach (ManualDisplay::attributes() as $name => $value) {{ $name }}="{{ $value }}" @endforeach>
 
 <head>
     @include('manual::partials.head')
@@ -12,10 +13,26 @@
 
     @include('manual::partials.topbar')
 
-    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}" data-manual-texts="{{ json_encode(ManualText::forScript()) }}">
+    <div class="manual-shell" data-search-endpoint="{{ $searchEndpoint }}" data-manual-home="{{ route('manual.document') }}" data-manual-texts="{{ json_encode(ManualText::forScript()) }}">
         @include('manual::partials.sidebar')
 
-        <main class="manual-main" id="manual-content" tabindex="-1">
+        @if (ManualDisplay::header() === 'split')
+        <div class="manual-strip">
+            <button type="button" class="manual-icon-button manual-sidebar-show" aria-label="{{ ManualText::get('nav_show') }}" title="{{ ManualText::get('nav_show') }}" aria-controls="manual-sidebar" aria-expanded="false" data-sidebar-show>{!! ManualIcon::svg('panel-left') !!}</button>
+            <div class="manual-strip-start">
+                @includeWhen($searchEndpoint, 'manual::partials.search-button')
+                @includeWhen(ManualDisplay::socialPosition() === 'search', 'manual::partials.social')
+            </div>
+            <div class="manual-tools">
+                @includeWhen(ManualDisplay::socialPosition() === 'end', 'manual::partials.social')
+                @include('manual::partials.language-switcher')
+                @include('manual::partials.theme-toggle')
+                @include('manual::partials.reading-settings')
+            </div>
+        </div>
+        @endif
+
+        <main class="manual-main {{ $sectionColor ?? '' }}" id="manual-content" tabindex="-1">
             @include('manual::partials.problems')
             @yield('content')
             @include('manual::partials.footer')
@@ -23,6 +40,15 @@
     </div>
 
     <div class="manual-sidebar-overlay" data-sidebar-overlay></div>
+    @if ($assetsEnabled)
+    @includeWhen($searchEndpoint, 'manual::partials.search')
+    @include('manual::partials.shortcuts')
+    <template data-manual-icons>
+        @foreach (['arrow-up', 'check', 'chevron-down', 'copy', 'file-text', 'hash', 'house', 'wrap-text', 'x'] as $icon)
+        {!! ManualIcon::svg($icon, 'manual-icon manual-icon-' . $icon) !!}
+        @endforeach
+    </template>
+    @endif
     @stack('manual-scripts')
 </body>
 

@@ -1,12 +1,19 @@
 (function () {
     'use strict';
 
-    var root  = document.documentElement;
-    var shell = document.querySelector('.manual-shell');
-    var texts = {};
+    var root    = document.documentElement;
+    var shell   = document.querySelector('.manual-shell');
+    var main    = document.querySelector('.manual-main');
+    var article = document.querySelector('.manual-article');
+    var phone   = window.matchMedia('(max-width: 720px)');
+    var narrow  = window.matchMedia('(max-width: 1180px)');
+    var calm    = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var mac     = /mac|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform);
+    var texts   = {};
 
     try { texts = JSON.parse(shell.getAttribute('data-manual-texts')) || {}; } catch (e) { /* Custom view without texts. */ }
 
+    /* ── Helpers ─────────────────────────────────────────────────────────────── */
     function text(key, replacements) {
         return Object.keys(replacements || {}).reduce(function (result, name) {
             return result.replace(':' + name, function () { return replacements[name]; });
@@ -15,6 +22,710 @@
 
     function all(selector, parent) {
         return Array.prototype.slice.call((parent || document).querySelectorAll(selector));
+    }
+
+    /* Never interprets HTML: every child is a node or a text. */
+    function create(tag, attributes, children) {
+        var element = document.createElement(tag);
+
+        Object.keys(attributes || {}).forEach(function (name) { element.setAttribute(name, attributes[name]); });
+        [].concat(children || []).forEach(function (child) {
+            if (child) { element.appendChild(typeof child === 'string' ? document.createTextNode(child) : child); }
+        });
+
+        return element;
+    }
+
+    /* The icons used here come drawn in a <template> of the layout. */
+    function icon(name) {
+        var template = document.querySelector('template[data-manual-icons]');
+        var found = template && template.content.querySelector('.manual-icon-' + name);
+
+        return found ? found.cloneNode(true) : null;
+    }
+
+    function setIcon(element, drawing) {
+        var current = element.querySelector('.manual-icon');
+        if (current && drawing) { current.replaceWith(drawing); }
+    }
+
+    /* What the reader chose, kept in the browser. Storage may be blocked: then it applies to this page only. */
+    var memory = {};
+    var store = {
+        get: function (key) { try { return localStorage.getItem('manual-' + key); } catch (e) { return memory[key] || null; } },
+        set: function (key, value) {
+            try {
+                if (value === null) { localStorage.removeItem('manual-' + key); } else { localStorage.setItem('manual-' + key, value); }
+            } catch (e) { memory[key] = value; }
+        },
+        list: function (key) {
+            try { var value = JSON.parse(store.get(key)); return value && typeof value === 'object' ? value : null; } catch (e) { return null; }
+        },
+    };
+
+    function isSafeUrl(url) {
+        return typeof url === 'string' && /^https?:\/\//i.test(url);
+    }
+
+    function still() { return calm.matches || root.getAttribute('data-animations') === 'off'; }
+
+    var toastTimer = 0;
+    var toastBox = document.body.appendChild(create('div', { 'class': 'manual-toast', role: 'status' }));
+
+    function toast(message) {
+        toastBox.textContent = message;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastBox.textContent = ''; }, 3800);
+    }
+
+    function copy(value, message, button) {
+        function failed() { toast(text('copyFailed', { keys: (mac ? '⌘' : 'Ctrl') + ' + C' })); }
+
+        /* Only available in https and in localhost. */
+        if (!navigator.clipboard) { failed(); return; }
+
+        navigator.clipboard.writeText(value).then(function () {
+            toast(message);
+            var before = button && button.querySelector('.manual-icon');
+            var done = before && icon('check');
+            if (!done || button.hasAttribute('data-copied')) { return; }
+
+            button.setAttribute('data-copied', '');
+            done.classList.add('manual-icon-done');
+            before.replaceWith(done);
+            setTimeout(function () { done.replaceWith(before); button.removeAttribute('data-copied'); }, 1800);
+        }, failed);
+    }
+
+    /* A marker that slides to the element. When it was not visible, it appears in place. */
+    function glide(host, element, name, jump) {
+        var marker = host.querySelector(':scope > .manual-glide-' + name);
+
+        if (!marker) { marker = create('i', { 'class': 'manual-glide manual-glide-' + name, 'aria-hidden': 'true' }); host.prepend(marker); }
+        if (!element || !element.offsetParent) { marker.removeAttribute('data-on'); return marker; }
+
+        var from = host.getBoundingClientRect();
+        var to   = element.getBoundingClientRect();
+
+        jump = jump || !marker.hasAttribute('data-on');
+        if (jump) { marker.style.transitionProperty = 'opacity'; }
+        marker.style.translate = (to.left - from.left - host.clientLeft + host.scrollLeft) + 'px ' + (to.top - from.top - host.clientTop + host.scrollTop) + 'px';
+        marker.style.width = to.width + 'px';
+        marker.style.height = to.height + 'px';
+        if (jump) { void marker.offsetWidth; marker.style.transitionProperty = ''; }
+        marker.setAttribute('data-on', '');
+
+        return marker;
+    }
+
+    /* Changes the whole screen at once. With an origin, the new one opens in a circle from it. */
+    var switches = 0;
+
+    function transition(change, origin) {
+        if (still() || !document.startViewTransition) { change(); return; }
+
+        var number = ++switches;
+        root.setAttribute('data-switching', origin ? 'circle' : 'fade');
+        var view = document.startViewTransition(change);
+
+        if (origin) {
+            var box = origin.getBoundingClientRect();
+            var x = box.left + box.width / 2;
+            var y = box.top + box.height / 2;
+            var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+            view.ready.then(function () {
+                root.animate(
+                    { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+                    { duration: 420, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }
+                );
+            }).catch(function () { /* The page was hidden or changed again. */ });
+        }
+
+        view.finished.finally(function () { if (number === switches) { root.removeAttribute('data-switching'); } });
+    }
+
+    /* ── Menu ────────────────────────────────────────────────────────────────── */
+    var sidebar = document.querySelector('.manual-sidebar');
+    var closeSidebar = function () { /* Replaced when there is a menu. */ };
+
+    (function initSidebar() {
+        var toggle  = document.querySelector('[data-sidebar-toggle]');
+        var show    = document.querySelector('[data-sidebar-show]');
+        var hide    = document.querySelector('[data-sidebar-hide]');
+        var overlay = document.querySelector('[data-sidebar-overlay]');
+        var behind  = all('.manual-main, .manual-topbar, .manual-skip-link');
+
+        if (!sidebar) { return; }
+
+        /* On large screens the menu belongs to the page, and hiding it is a choice that is kept. */
+        function setVisible(visible) {
+            root.toggleAttribute('data-menu', !visible);
+            if (!visible) { root.setAttribute('data-menu', 'closed'); }
+            store.set('menu', visible ? null : 'closed');
+            refresh();
+        }
+
+        /* On small ones it opens over the page. */
+        function setOpen(open) {
+            sidebar.toggleAttribute('data-open', open);
+            if (overlay) { overlay.toggleAttribute('data-visible', open); }
+            behind.forEach(function (element) { element.inert = open; });
+            document.body.style.overflow = open ? 'hidden' : '';
+            refresh();
+        }
+
+        function refresh() {
+            var visible = phone.matches ? sidebar.hasAttribute('data-open') : root.getAttribute('data-menu') !== 'closed';
+            var label = text(phone.matches ? 'navOpen' : visible ? 'navHide' : 'navShow');
+
+            [toggle, show, hide].forEach(function (button) { if (button) { button.setAttribute('aria-expanded', String(visible)); } });
+            if (toggle && label) { toggle.setAttribute('aria-label', label); toggle.title = label; }
+        }
+
+        closeSidebar = function () {
+            if (!sidebar.hasAttribute('data-open')) { return false; }
+            setOpen(false);
+            if (toggle) { toggle.focus(); }
+            return true;
+        };
+
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                if (!phone.matches) { setVisible(root.getAttribute('data-menu') === 'closed'); return; }
+
+                setOpen(true);
+                var button = sidebar.querySelector('[data-sidebar-close]');
+                if (button) { button.focus(); }
+            });
+        }
+
+        if (hide) { hide.addEventListener('click', function () { setVisible(false); if (show) { show.focus({ preventScroll: true }); } }); }
+        if (show) { show.addEventListener('click', function () { setVisible(true); if (hide) { hide.focus({ preventScroll: true }); } }); }
+
+        all('[data-sidebar-close], [data-sidebar-overlay]').forEach(function (element) { element.addEventListener('click', closeSidebar); });
+        phone.addEventListener('change', function () { setOpen(false); });
+        /* The Back button may restore the page with the menu open. */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { setOpen(false); } });
+        refresh();
+    }());
+
+    (function initNavigation() {
+        var nav  = document.querySelector('.manual-nav');
+        var body = document.querySelector('.manual-sidebar-body');
+
+        if (!nav || !body) { return; }
+
+        /* Sections the reader closed or opened, for as long as the tab is open. */
+        var chosen = {};
+        try { chosen = JSON.parse(sessionStorage.getItem('manual-sections')) || {}; } catch (e) { /* Starts again on each page. */ }
+
+        function nameOf(button) { return button.closest('.manual-nav-row').textContent.trim(); }
+        function listOf(button) { return button.closest('.manual-nav-group').querySelector('.manual-nav-children'); }
+
+        /* The color of the marker is the one of the section it is in. */
+        function mark(jump) {
+            var current = nav.querySelector('[aria-current]');
+            var marker  = glide(nav, current, 'current', jump);
+            var section = current && current.closest('[class*="manual-color-"]');
+            var color   = section && section.className.match(/manual-color-\w+/);
+            marker.className = 'manual-glide manual-glide-current' + (color ? ' ' + color[0] : '');
+        }
+
+        function fold(list, open) {
+            var from = list.hidden ? 0 : list.offsetHeight;
+
+            if (list.running) { list.running.cancel(); list.running = null; }
+            list.hidden = false;
+            if (still()) { list.hidden = !open; mark(true); return; }
+
+            var to = open ? list.scrollHeight : 0;
+            list.style.overflow = 'hidden';
+            list.running = list.animate(
+                [{ height: from + 'px', opacity: open ? 0 : 1 }, { height: to + 'px', opacity: open ? 1 : 0 }],
+                { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+            );
+            list.running.onfinish = function () { list.running = null; list.style.overflow = ''; list.hidden = !open; mark(true); };
+        }
+
+        all('[data-nav-toggle]', nav).forEach(function (button) {
+            var saved = chosen[nameOf(button)];
+
+            if (saved !== undefined && !button.closest('.manual-nav-group').hasAttribute('data-current')) {
+                button.setAttribute('aria-expanded', String(saved));
+                listOf(button).hidden = !saved;
+            }
+
+            button.addEventListener('click', function () {
+                var open = button.getAttribute('aria-expanded') !== 'true';
+                button.setAttribute('aria-expanded', String(open));
+                chosen[nameOf(button)] = open;
+                try { sessionStorage.setItem('manual-sections', JSON.stringify(chosen)); } catch (e) { /* Applies to this page only. */ }
+                fold(listOf(button), open);
+            });
+        });
+
+        var current = nav.querySelector('[aria-current="page"]');
+
+        if (current) {
+            var item = current.getBoundingClientRect();
+            var view = body.getBoundingClientRect();
+            if (item.bottom > view.bottom - 8) { body.scrollTop += item.top - view.top - view.height / 3; }
+        }
+
+        mark(true);
+        new ResizeObserver(function () { mark(true); }).observe(nav);
+
+        if (window.matchMedia('(hover: hover)').matches) {
+            nav.addEventListener('pointerover', function (e) {
+                var item = e.target.closest('.manual-nav-item');
+                if (item) { glide(nav, item, 'hover'); }
+            });
+            nav.addEventListener('pointerleave', function () { glide(nav, null, 'hover'); });
+        }
+    }());
+
+    /* ── Theme and reading settings ──────────────────────────────────────────── */
+    (function initTheme() {
+        var system  = window.matchMedia('(prefers-color-scheme: dark)');
+        var initial = root.getAttribute('data-default-theme') || '';
+        var buttons = all('[data-theme-toggle]');
+        var names   = { light: 'themeLight', dark: 'themeDark', '': 'themeSystem' };
+
+        function chosen() {
+            var value = buttons.length ? store.get('theme') : null;
+            return value === 'light' || value === 'dark' ? value : '';
+        }
+
+        /* From the system, the first click leads to the opposite theme, so that the screen always changes. */
+        function following(theme) {
+            var opposite = (initial || (system.matches ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark';
+            return theme === '' ? opposite : theme === opposite ? (opposite === 'dark' ? 'light' : 'dark') : '';
+        }
+
+        function refresh() {
+            var theme = chosen();
+            var label = text('theme', { name: text(names[theme]) });
+
+            if (theme || initial) { root.setAttribute('data-theme', theme || initial); } else { root.removeAttribute('data-theme'); }
+
+            buttons.forEach(function (button) {
+                all('.manual-icon', button).forEach(function (drawing) {
+                    drawing.toggleAttribute('hidden', !drawing.classList.contains('manual-icon-' + (theme || 'system')));
+                });
+                button.hidden = false;
+                button.title = label;
+                button.setAttribute('aria-label', label + '. ' + text('themeNext', { name: text(names[following(theme)]) }));
+            });
+        }
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var next = following(chosen());
+                store.set('theme', next || null);
+
+                /* Back to the system only the icon changes, so a notice says it. */
+                if (next) { transition(refresh, button); } else { refresh(); toast(text('theme', { name: text('themeSystem') })); }
+            });
+        });
+
+        system.addEventListener('change', refresh);
+        /* The Back button may restore a page from before the theme was changed. */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { refresh(); } });
+        refresh();
+    }());
+
+    all('[data-reading-settings]').forEach(function (menu) {
+        function choose(selector, attribute, key, initial) {
+            all(selector, menu).forEach(function (input) {
+                input.checked = input.value === (root.getAttribute(attribute) || initial);
+                input.addEventListener('change', function () {
+                    store.set(key, input.value);
+                    transition(function () { root.setAttribute(attribute, input.value); fitBlocks(); });
+                    /* The settings exist twice, one for each header. */
+                    all(selector).forEach(function (other) { other.checked = other.value === input.value; });
+                });
+            });
+        }
+
+        choose('[data-reader-size]', 'data-text-size', 'text-size', 'medium');
+        choose('[data-reader-width]', 'data-width', 'width', 'wide');
+        menu.hidden = false;
+        menu.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); });
+    });
+
+    /* ── Menus that open under a button ──────────────────────────────────────── */
+    all('details[data-manual-menu]').forEach(function (menu) {
+        document.addEventListener('click', function (e) { if (!menu.contains(e.target)) { menu.open = false; } });
+        menu.addEventListener('focusout', function (e) {
+            if (e.relatedTarget && !menu.contains(e.relatedTarget)) { menu.open = false; }
+        });
+        menu.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && menu.open) {
+                e.stopPropagation();
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            }
+        });
+        /* The Back button may restore the page with the menu open. */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { menu.open = false; } });
+    });
+
+    /* ── Code and tables ─────────────────────────────────────────────────────── */
+    var tabGroups = [];
+
+    /* Each line becomes an element, so that what continues below starts further in than the line. */
+    function splitLines(code) {
+        var lines = [];
+        var path = [];
+
+        function startLine() {
+            var line = create('span', { 'class': 'manual-code-line' });
+            var parent = line;
+            path = path.map(function (element) { parent = parent.appendChild(element.cloneNode(false)); return parent; });
+            lines.push(line);
+        }
+
+        function add(node) { (path[path.length - 1] || lines[lines.length - 1]).appendChild(node); }
+
+        function visit(node) {
+            if (node.nodeType !== Node.TEXT_NODE) {
+                var element = node.cloneNode(false);
+                add(element);
+                path.push(element);
+                Array.prototype.slice.call(node.childNodes).forEach(visit);
+                path.pop();
+                return;
+            }
+
+            node.data.split('\n').forEach(function (part, i, parts) {
+                /* Options such as --tag are not broken after the hyphens. */
+                part.split(/((?:^|(?<=[\s(]))--?[\w-]{1,28})/).forEach(function (piece, n) {
+                    if (piece) { add(n % 2 ? create('span', { 'class': 'manual-code-word' }, piece) : document.createTextNode(piece)); }
+                });
+                if (i < parts.length - 1) { add(document.createTextNode('\n')); startLine(); }
+            });
+        }
+
+        var source = Array.prototype.slice.call(code.childNodes);
+        startLine();
+        source.forEach(visit);
+        if (lines.length > 1 && !lines[lines.length - 1].textContent) { lines.pop(); }
+
+        lines.forEach(function (line) { line.style.setProperty('--indent', line.textContent.match(/^ */)[0].length + 2 + 'ch'); });
+        code.replaceChildren.apply(code, lines);
+        code.setAttribute('data-lines', '');
+    }
+
+    all('.manual-code').forEach(function (block) {
+        var head = block.querySelector('.manual-code-head');
+        var code = block.querySelector('code');
+
+        if (!head || !code) { return; }
+
+        var wrap = head.appendChild(create('button', { type: 'button', 'class': 'manual-code-button', 'data-wrap': '', hidden: '' }, icon('wrap-text')));
+        var button = head.appendChild(create('button', { type: 'button', 'class': 'manual-code-button', 'aria-label': text('copyLabel'), title: text('copyLabel') }, icon('copy')));
+
+        wrap.addEventListener('click', function () {
+            block.setAttribute('data-chosen', block.hasAttribute('data-wrapped') ? 'scroll' : 'wrap');
+            block.querySelector('pre').scrollLeft = 0;
+            fitBlocks();
+        });
+        button.addEventListener('click', function () { copy(code.textContent.replace(/\n$/, ''), text('codeCopied'), button); });
+    });
+
+    all('.manual-table-wrap').forEach(function (wrap) {
+        var table = create('div', { 'class': 'manual-table' });
+        wrap.replaceWith(table);
+        table.appendChild(wrap);
+    });
+
+    /* The last choice applies to every group with the same name, on this page and on the others. */
+    all('.manual-tabs').forEach(function (group, number) {
+        var panels = all(':scope > .manual-code', group);
+        var names  = panels.map(function (panel) { return panel.getAttribute('data-tab'); });
+        var list   = create('div', { 'class': 'manual-tabs-list', role: 'tablist', 'aria-label': text('codeTabs') });
+
+        var tabs = panels.map(function (panel, i) {
+            panel.id = 'manual-tab-panel-' + number + '-' + i;
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', 'manual-tab-' + number + '-' + i);
+
+            return list.appendChild(create('button', { type: 'button', role: 'tab', id: 'manual-tab-' + number + '-' + i, 'aria-controls': panel.id }, names[i]));
+        });
+
+        var entry = {
+            names: names,
+            show: function (position) {
+                tabs.forEach(function (tab, i) {
+                    tab.setAttribute('aria-selected', String(i === position));
+                    tab.tabIndex = i === position ? 0 : -1;
+                    panels[i].hidden = i !== position;
+                });
+
+                var tab = tabs[position];
+                if (tab.offsetLeft < list.scrollLeft || tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth) { list.scrollLeft = tab.offsetLeft - 20; }
+            },
+            mark: function (jump) { glide(list, list.querySelector('[aria-selected="true"]'), 'tab', jump); },
+        };
+
+        function choose(position, focus) {
+            var top = group.getBoundingClientRect().top;
+            var name = names[position];
+
+            tabGroups.forEach(function (other) {
+                var same = other === entry ? position : other.names.indexOf(name);
+                if (same !== -1) { other.show(same); }
+            });
+            store.set('tabs', JSON.stringify([name].concat((store.list('tabs') || []).filter(function (item) { return item !== name; })).slice(0, 20)));
+            fitBlocks(true);
+            /* Groups above may have changed height. This one stays under the pointer. */
+            window.scrollBy({ top: group.getBoundingClientRect().top - top, behavior: 'instant' });
+            if (focus) { tabs[position].focus({ preventScroll: true }); }
+        }
+
+        tabs.forEach(function (tab, i) { tab.addEventListener('click', function () { choose(i); }); });
+        list.addEventListener('keydown', function (e) {
+            var i = tabs.indexOf(e.target.closest('[role="tab"]'));
+            var next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+            if (i !== -1 && next !== undefined) { e.preventDefault(); choose(next, true); }
+        });
+
+        group.prepend(list);
+        group.setAttribute('data-ready', '');
+        tabGroups.push(entry);
+
+        var saved = (store.list('tabs') || []).filter(function (name) { return names.indexOf(name) !== -1; })[0];
+        entry.show(saved === undefined ? 0 : names.indexOf(saved));
+    });
+
+    /* Decides, for each block wider than the text, between scrolling, wrapping and using the space beside. */
+    function fitBlocks(slide) {
+        var blocks = all('.manual-code, .manual-table');
+
+        blocks.forEach(function (block) { block.removeAttribute('data-wrapped'); block.removeAttribute('data-expanded'); });
+        var fits = blocks.map(function (block) { var box = block.lastElementChild; return box.scrollWidth <= box.clientWidth + 1; });
+
+        blocks.forEach(function (block, i) {
+            var isCode = block.classList.contains('manual-code');
+            var mode = fits[i] ? 'scroll' : isCode
+                ? block.getAttribute('data-chosen') || block.getAttribute('data-overflow') || root.getAttribute('data-code')
+                : root.getAttribute('data-table');
+            var code = isCode && mode === 'wrap' && block.querySelector('code');
+
+            if (code && !code.hasAttribute('data-lines')) { splitLines(code); }
+            block.toggleAttribute('data-wrapped', mode === 'wrap');
+            block.toggleAttribute('data-expanded', mode === 'wide');
+        });
+
+        blocks.forEach(function (block) {
+            var button = block.querySelector('[data-wrap]');
+            if (!button) { return; }
+
+            var box = block.lastElementChild;
+            var wrapped = block.hasAttribute('data-wrapped');
+            var label = text(wrapped ? 'wrapOff' : 'wrapOn');
+            button.hidden = !wrapped && box.scrollWidth <= box.clientWidth + 1;
+            button.setAttribute('aria-pressed', String(wrapped));
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        });
+
+        tabGroups.forEach(function (group) { group.mark(slide !== true); });
+        markScroll();
+    }
+
+    /* Only what scrolls stops the Tab key and has a shadow. */
+    function markScroll() {
+        all('.manual-code > pre, .manual-table > .manual-table-wrap').forEach(function (box) {
+            var hidden = box.scrollWidth - box.clientWidth;
+            var block = box.parentElement;
+
+            block.toggleAttribute('data-scrolls', hidden > 1);
+            block.toggleAttribute('data-hidden-before', hidden > 1 && box.scrollLeft > 1);
+            block.toggleAttribute('data-hidden-after', hidden > 1 && box.scrollLeft < hidden - 1);
+
+            if (hidden > 1) {
+                box.tabIndex = 0;
+                box.setAttribute('role', 'region');
+                box.setAttribute('aria-label', text(box.tagName === 'PRE' ? 'codeScroll' : 'tableScroll'));
+            } else {
+                ['tabindex', 'role', 'aria-label'].forEach(function (name) { box.removeAttribute(name); });
+            }
+        });
+    }
+
+    if (main) {
+        var width = 0;
+        main.addEventListener('scroll', function () { requestAnimationFrame(markScroll); }, { passive: true, capture: true });
+        new ResizeObserver(function () { if (main.clientWidth !== width) { width = main.clientWidth; fitBlocks(); } }).observe(main);
+        if (document.fonts) { document.fonts.ready.then(function () { fitBlocks(); }); }
+    }
+
+    /* ── Headings and buttons of the page ────────────────────────────────────── */
+    all('.manual-article:not(.manual-home) :is(h1, h2, h3, h4, h5, h6)[id]').forEach(function (heading) {
+        var anchor = heading.appendChild(create('a', { href: '#' + encodeURIComponent(heading.id), 'class': 'manual-heading-anchor', 'aria-label': text('anchorLabel') }, '#'));
+        anchor.addEventListener('click', function () { copy(anchor.href, text('linkCopied')); });
+    });
+
+    all('[data-copy-page]').forEach(function (button) {
+        var source = document.querySelector('template[data-page-markdown]');
+        var isLink = button.getAttribute('data-copy-page') === 'link';
+
+        if (!isLink && !source) { return; }
+
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            copy(isLink ? location.href.split('#')[0] : source.content.textContent, text(isLink ? 'linkCopied' : 'pageCopied'), button);
+        });
+    });
+
+    all('[data-to-top]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
+            main.focus({ preventScroll: true });
+        });
+    });
+
+    /* An image linked to itself opens larger. The versions for each theme come along. */
+    if (article) {
+        article.addEventListener('click', function (e) {
+            var link = e.target.closest('a[data-manual-zoom]');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+
+            e.preventDefault();
+            var images = all('img', link).map(function (image) {
+                var larger = image.cloneNode();
+                ['width', 'height'].forEach(function (name) { larger.removeAttribute(name); });
+                return larger;
+            });
+            var dialog = document.body.appendChild(create('dialog', { 'class': 'manual-dialog manual-zoom', 'aria-label': images[0].alt }, [
+                create('button', { type: 'button', 'class': 'manual-icon-button', 'aria-label': text('close'), 'data-dialog-close': '' }, icon('x')),
+                create('div', {}, images),
+            ]));
+            dialog.addEventListener('click', function (event) { if (event.target.tagName === 'IMG') { dialog.close(); } });
+            dialog.addEventListener('close', function () { setTimeout(function () { dialog.remove(); }, 300); });
+            dialog.showModal();
+        });
+    }
+
+    /* ── Table of contents and last page read ────────────────────────────────── */
+    (function followReading() {
+        var lists = all('[data-toc]');
+        var side = document.querySelector('.manual-page-side > .manual-toc');
+        var progress = document.querySelector('.manual-outline-progress');
+        var label = document.querySelector('[data-outline-current]');
+        var pending = false;
+        var shown = null;
+
+        var headings = lists.length ? all('a', lists[0]).map(function (link) {
+            return document.getElementById(decodeURIComponent(link.hash.slice(1)));
+        }).filter(Boolean) : [];
+
+        function fade() {
+            if (!side) { return; }
+            side.toggleAttribute('data-more', side.scrollHeight - side.scrollTop - side.clientHeight > 4);
+            side.toggleAttribute('data-less', side.scrollTop > 4);
+        }
+
+        function line(jump) { lists.forEach(function (list) { glide(list, list.querySelector('[aria-current]'), 'line', jump); }); }
+
+        function update() {
+            pending = false;
+            var limit = narrow.matches ? 170 : 130;
+            var end = root.scrollHeight - window.innerHeight;
+            var current = headings[0];
+
+            headings.forEach(function (heading) { if (heading.getBoundingClientRect().top < limit) { current = heading; } });
+            if (end > 0 && window.scrollY >= end - 2) { current = headings[headings.length - 1]; }
+
+            if (progress) { progress.style.setProperty('--progress', Math.min(100, end > 0 ? window.scrollY / end * 100 : 0) + '%'); }
+            if (label) { label.textContent = window.scrollY < 120 ? label.getAttribute('data-text') : titleOf(current); }
+            if (current === shown) { return; }
+            shown = current;
+
+            lists.forEach(function (list) {
+                all('a', list).forEach(function (link) {
+                    if (decodeURIComponent(link.hash.slice(1)) === current.id) { link.setAttribute('aria-current', 'location'); } else { link.removeAttribute('aria-current'); }
+                });
+            });
+            line();
+
+            /* A long table of contents follows the reading. */
+            var active = side && side.querySelector('[aria-current]');
+            if (active && side.clientHeight) {
+                var y = active.getBoundingClientRect().top - side.getBoundingClientRect().top;
+                if (y < 36 || y > side.clientHeight - 64) { side.scrollTo({ top: side.scrollTop + y - side.clientHeight / 2, behavior: still() ? 'auto' : 'smooth' }); }
+            }
+            fade();
+        }
+
+        function titleOf(heading) {
+            var link = all('a', lists[0]).filter(function (item) { return decodeURIComponent(item.hash.slice(1)) === heading.id; })[0];
+            return link ? link.textContent : '';
+        }
+
+        if (!headings.length) { return; }
+
+        if (side) { side.addEventListener('scroll', fade, { passive: true }); }
+        lists.forEach(function (list) {
+            var menu = list.closest('details');
+            if (!menu) { return; }
+            menu.addEventListener('toggle', function () { line(true); });
+            list.addEventListener('click', function (e) { if (e.target.closest('a')) { menu.open = false; } });
+        });
+        window.addEventListener('scroll', function () {
+            if (!pending) { pending = true; requestAnimationFrame(update); }
+        }, { passive: true });
+        window.addEventListener('resize', function () { line(true); fade(); });
+        update();
+    }());
+
+    /* Only pages of this manual, in the language on the screen. */
+    function lastPage() {
+        var last = store.list('last');
+        var home = shell && shell.getAttribute('data-manual-home');
+
+        return last && home && last.lang === root.lang && typeof last.title === 'string' && isSafeUrl(last.url)
+            && last.url.indexOf(home.replace(/\/$/, '') + '/') === 0 && last.url !== address() ? last : null;
+    }
+
+    function address() { return location.origin + location.pathname; }
+
+    all('[data-manual-continue]').forEach(function (block) {
+        var last = lastPage();
+        var description = block.querySelector('[data-continue-description]');
+
+        if (!last) { return; }
+        block.querySelector('a').href = last.url;
+        block.querySelector('[data-continue-title]').textContent = last.title;
+        if (description) { description.textContent = last.description || ''; }
+        block.hidden = false;
+    });
+
+    (function rememberPage() {
+        var title = document.querySelector('.manual-page-header h1');
+        var description = document.querySelector('.manual-page-header .manual-meta');
+        var home = shell && shell.getAttribute('data-manual-home');
+
+        if (!title || !home || address().replace(/\/$/, '') === home.replace(/\/$/, '')) { return; }
+
+        var page = { url: address(), title: title.textContent.trim(), description: description ? description.textContent.trim() : '', lang: root.lang };
+        /* The search of this page still offers the one before. */
+        window.addEventListener('pagehide', function () { store.set('last', JSON.stringify(page)); });
+    }());
+
+    /* ── Dialogs ─────────────────────────────────────────────────────────────── */
+    document.addEventListener('click', function (e) {
+        var dialog = e.target.closest('dialog.manual-dialog');
+        if (dialog && (e.target === dialog && !inside(dialog, e) || e.target.closest('[data-dialog-close]'))) { dialog.close(); }
+    });
+
+    /* A click on the space of the dialog itself is not a click outside. */
+    function inside(dialog, e) {
+        var box = dialog.getBoundingClientRect();
+        return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
     }
 
     /* The same accent can be written as one or as two characters. */
@@ -30,56 +741,58 @@
     }
 
     /* ── Search ──────────────────────────────────────────────────────────────── */
+    var openSearch = null;
+
     (function initSearch() {
         var endpoint = shell && shell.getAttribute('data-search-endpoint');
-        var wrap     = document.querySelector('[data-search-wrap]');
+        var dialog   = document.querySelector('[data-search-dialog]');
         var input    = document.querySelector('[data-manual-search]');
-        var panel    = document.querySelector('[data-search-panel]');
         var results  = document.querySelector('[data-manual-search-results]');
         var status   = document.querySelector('[data-search-status]');
+        var scope    = document.querySelector('[data-search-scope]');
 
-        if (!endpoint || !wrap || !input || !panel || !results || !status) { return; }
+        if (!endpoint || !dialog || !input || !results || !status) { return; }
 
-        var MAX_RESULTS = 50;
-        var index  = null;
+        var MAX_RESULTS = 30;
+        var MAX_PARTS   = 2;
+        var index   = null;
         var loading = false;
-        var active = -1;
+        var failed  = false;
+        var active  = 0;
+        var places  = null;
 
-        function isSafeUrl(url) {
-            return typeof url === 'string' && /^https?:\/\//i.test(url);
+        /* The menu knows the section of each page, with its icon and color. */
+        function placeOf(url) {
+            if (!places) {
+                places = new Map();
+                all('.manual-nav > ul > li').forEach(function (item) {
+                    var isSection = item.classList.contains('manual-nav-group');
+                    var color = item.className.match(/manual-color-\w+/);
+                    var place = {
+                        item: item,
+                        section: isSection ? item.querySelector('.manual-nav-item').textContent.trim() : '',
+                        color: color ? color[0] : '',
+                        icon: item.querySelector('.manual-nav-icon .manual-icon, .manual-nav-page > .manual-nav-item > .manual-icon, :scope > .manual-nav-item > .manual-icon'),
+                    };
+                    all('a.manual-nav-item', item).forEach(function (link) { places.set(link.href, place); });
+                });
+            }
+
+            return places.get(new URL(url, location.href).href) || { item: null, section: '', color: '', icon: null };
         }
 
-        /* The reader may have moved on while the index was loading. */
-        function isFocused() { return wrap.contains(document.activeElement); }
+        var currentSection = document.querySelector('.manual-nav > ul > [data-current]');
 
-        function open(message) {
-            status.textContent = message;
-            panel.hidden = false;
-            input.setAttribute('aria-expanded', 'true');
-        }
-
-        function close() {
-            panel.hidden = true;
-            input.setAttribute('aria-expanded', 'false');
-            setActive(-1);
-        }
-
-        function setActive(position) {
-            active = position;
-            input.removeAttribute('aria-activedescendant');
-
-            all('a', results).forEach(function (link, i) {
-                link.setAttribute('aria-selected', i === position ? 'true' : 'false');
-                if (i === position) {
-                    input.setAttribute('aria-activedescendant', link.id);
-                    link.scrollIntoView({ block: 'nearest' });
-                }
-            });
+        if (scope && currentSection) {
+            scope.nextElementSibling.textContent = text('searchScope', { section: currentSection.querySelector('.manual-nav-item').textContent.trim() });
+            scope.closest('label').hidden = false;
+            scope.addEventListener('change', function () { search(); input.focus(); });
         }
 
         function load() {
             if (index || loading) { return; }
             loading = true;
+            failed = false;
 
             fetch(endpoint, { headers: { Accept: 'application/json' } })
                 .then(function (response) {
@@ -87,28 +800,37 @@
                     return response.json();
                 })
                 .then(function (payload) {
-                    index = payload.documents.map(function (item) {
-                        item.title = compose(item.title);
-                        item.description = compose(item.description || '');
-                        item.content = compose(item.content);
-
-                        return {
-                            item: item,
-                            title: fold(item.title),
-                            description: fold(item.description),
-                            content: fold(item.content),
-                            sections: (item.sections || []).map(function (section) {
-                                return { title: compose(section.title), anchor: section.anchor, folded: fold(section.title) };
-                            }),
-                        };
-                    });
+                    index = payload.documents.map(prepare);
                     loading = false;
-                    if (isFocused()) { search(); }
+                    search();
                 })
                 .catch(function () {
                     loading = false;
-                    if (input.value.trim() && isFocused()) { open(text('searchError')); }
+                    failed = true;
+                    search();
                 });
+        }
+
+        /* The text of a page is split where each of its headings starts. */
+        function prepare(item) {
+            var characters = Array.from(item.content || '');
+            var sections = item.sections || [];
+            var starts = [0].concat(sections.map(function (section) { return section.start || 0; }), characters.length);
+
+            item.title = compose(item.title);
+            item.description = compose(item.description || '');
+
+            var parts = starts.slice(0, -1).map(function (start, i) {
+                var section = sections[i - 1];
+                var title = section ? compose(section.title) : '';
+                var content = compose(characters.slice(start, starts[i + 1]).join('')).trim();
+                if (title && content.indexOf(title) === 0) { content = content.slice(title.length).trim(); }
+
+                /* The first heading is usually the title of the page. */
+                return { title: title === item.title ? '' : title, anchor: section ? section.anchor : '', content: content, foldedTitle: fold(title), folded: fold(content) };
+            });
+
+            return { item: item, title: fold(item.title), description: fold(item.description), parts: parts };
         }
 
         /* 1 at the start of a word, 0.5 only inside one ("api" in "rapid"), 0 when missing. */
@@ -126,68 +848,48 @@
         /* Every term must be found somewhere; where it is found decides the relevance. */
         function score(entry, terms) {
             var total = 0;
+            var parts = entry.parts.map(function () { return 0; });
 
             for (var i = 0; i < terms.length; i++) {
-                var term    = terms[i];
-                var title   = match(entry.title, term);
-                var section = Math.max.apply(null, [0].concat(entry.sections.map(function (item) { return match(item.folded, term); })));
-                var found   = Math.max(
-                    entry.title.indexOf(term) === 0 ? 100 : [0, 25, 60][title * 2],
-                    [0, 12, 30][section * 2],
+                var term  = terms[i];
+                var found = Math.max(
+                    entry.title.indexOf(term) === 0 ? 100 : [0, 25, 60][match(entry.title, term) * 2],
                     entry.description.indexOf(term) !== -1 ? 15 : 0
                 );
 
-                if (!found && entry.content.indexOf(term) !== -1) { found = 5; }
-                if (!found) { return null; }
+                entry.parts.forEach(function (part, n) {
+                    var inTitle = part.title ? [0, 12, 30][match(part.foldedTitle, term) * 2] : 0;
+                    var here = inTitle || (part.folded.indexOf(term) !== -1 ? [0, 2, 5][match(part.folded, term) * 2] : 0);
+                    parts[n] += here;
+                    found = Math.max(found, here);
+                });
 
+                if (!found) { return null; }
                 total += found;
             }
 
-            return { entry: entry, total: total, section: bestSection(entry, terms) };
+            return { entry: entry, total: total, parts: bestParts(entry, parts) };
         }
 
-        /* The section with the most terms and, among equals, the shortest title: "Notes" before "Cancel notes". */
-        function bestSection(entry, terms) {
-            var best = null;
-            var most = 0;
-
-            entry.sections.forEach(function (section) {
-                var found = terms.reduce(function (sum, term) {
-                    var here = match(section.folded, term);
-
-                    /* What the title of the page matches as well only decides between equals. */
-                    return sum + (here > match(entry.title, term) ? here : here * 0.01);
-                }, 0);
-
-                if (found < 0.5) { return; }
-                if (found > most || (found === most && section.folded.length < best.folded.length)) {
-                    most = found;
-                    best = section;
-                }
-            });
-
-            return best;
+        /* Among equals, the shortest title: "Notes" before "Cancel notes". */
+        function bestParts(entry, scores) {
+            return entry.parts
+                .map(function (part, n) { return { part: part, score: scores[n] }; })
+                .filter(function (found) { return found.score > 0 && found.part.title; })
+                .sort(function (a, b) { return b.score - a.score || a.part.title.length - b.part.title.length; })
+                .slice(0, MAX_PARTS)
+                .map(function (found) { return found.part; });
         }
 
-        /* The part of the content around the first term found. */
-        function snippet(entry, terms) {
-            var inDescription = terms.some(function (term) { return entry.description.indexOf(term) !== -1; });
-            var position = -1;
+        /* The part of the text around the first term found. */
+        function excerpt(content, terms) {
+            var folded = fold(content);
+            var positions = terms.map(function (term) { return folded.indexOf(term); }).filter(function (at) { return at !== -1; });
+            var position = positions.length ? Math.min.apply(null, positions) : 0;
+            var start = position < 40 ? 0 : content.lastIndexOf(' ', position - 30) + 1;
+            var piece = content.slice(start, start + 110).trim();
 
-            if (!inDescription) {
-                terms.forEach(function (term) {
-                    var at = entry.content.indexOf(term);
-                    if (at !== -1 && (position === -1 || at < position)) { position = at; }
-                });
-            }
-
-            if (position === -1) { return (entry.item.description || entry.item.content).slice(0, 220); }
-
-            var start = Math.max(0, position - 40);
-            if (start > 0) { start = entry.item.content.indexOf(' ', start) + 1 || position; }
-            if (start > position) { start = position; }
-
-            return (start > 0 ? '…' : '') + entry.item.content.slice(start, start + 160);
+            return (start > 0 ? '… ' : '') + piece + (start + 110 < content.length ? ' …' : '');
         }
 
         /* Appends the text with the matching terms emphasized. Never interprets HTML. */
@@ -216,22 +918,65 @@
             parent.appendChild(document.createTextNode(value.slice(offset)));
         }
 
-        function buildResult(match, position, terms) {
-            var item    = match.entry.item;
-            var link    = document.createElement('a');
-            var title   = document.createElement('strong');
-            var excerpt = document.createElement('small');
+        function addResult(page, part, terms) {
+            var place = placeOf(page.url);
+            var link  = create('a', {
+                id: 'manual-search-result-' + results.querySelectorAll('a').length,
+                role: 'option',
+                tabindex: '-1',
+                'aria-selected': 'false',
+                'class': place.color,
+                href: page.url + (part ? '#' + encodeURIComponent(part.anchor) : ''),
+            });
+            var body  = create('span', {}, create('strong'));
+            var small = part ? excerpt(part.content, terms) : page.description;
 
-            link.id = 'manual-search-result-' + position;
-            link.setAttribute('role', 'option');
-            link.setAttribute('aria-selected', 'false');
-            link.setAttribute('href', item.url + (match.section ? '#' + encodeURIComponent(match.section.anchor) : ''));
-            appendHighlighted(title, item.title + (match.section ? ' › ' + match.section.title : ''), terms);
-            appendHighlighted(excerpt, snippet(match.entry, terms), terms);
-            link.appendChild(title);
-            link.appendChild(excerpt);
+            if (part) { link.setAttribute('data-part', ''); }
+            link.appendChild((part ? icon('hash') : place.icon ? place.icon.cloneNode(true) : icon('file-text')) || create('span'));
+            appendHighlighted(body.firstChild, part ? part.title : page.title, terms);
+            if (small) { appendHighlighted(body.appendChild(create('small')), small, terms); }
+            link.appendChild(body);
+            if (!part && place.section && place.section !== page.title) { link.appendChild(create('em', {}, place.section)); }
+            results.appendChild(link);
+        }
 
-            return link;
+        function heading(key) { results.appendChild(create('p', { 'class': 'manual-search-heading', role: 'presentation' }, text(key))); }
+
+        /* Before typing: the last page read and where the manual starts. */
+        function suggest() {
+            var last = lastPage();
+            var here = address();
+
+            if (last) { heading('continueTitle'); addResult(last, null, []); }
+
+            var pages = index.filter(function (entry) {
+                return isSafeUrl(entry.item.url) && entry.item.path !== '' && entry.item.url !== here && !(last && last.url === entry.item.url)
+                    && !index.some(function (other) { return other.item.path.indexOf(entry.item.path + '/') === 0; });
+            }).slice(0, 5);
+
+            if (pages.length) { heading('suggestions'); }
+            pages.forEach(function (entry) { addResult(entry.item, null, []); });
+        }
+
+        function empty(query) {
+            var scoped = scope && scope.checked;
+            var box = results.appendChild(create('div', { 'class': 'manual-search-empty' }, [
+                create('p', {}, create('strong', {}, text('searchEmpty', { query: query }))),
+                create('p', {}, text('searchHint') + (scoped ? ' ' + text('searchScoped') : '')),
+            ]));
+
+            if (scoped) {
+                box.appendChild(create('button', { type: 'button', 'class': 'manual-button manual-button-outline' }, text('searchAll')))
+                    .addEventListener('click', function () { scope.checked = false; search(); input.focus(); });
+            }
+
+            var sections = index.filter(function (entry) {
+                return isSafeUrl(entry.item.url) && entry.item.path && entry.item.path.indexOf('/') === -1
+                    && index.some(function (other) { return other.item.path.indexOf(entry.item.path + '/') === 0; });
+            });
+
+            if (sections.length) { heading('sections'); }
+            sections.forEach(function (entry) { addResult(entry.item, null, []); });
         }
 
         function search() {
@@ -242,266 +987,141 @@
             }).filter(Boolean);
 
             results.textContent = '';
-            setActive(-1);
+            results.scrollTop = 0;
+            status.textContent = '';
 
-            if (!terms.length) { close(); return; }
-            if (!index) { open(text('searchLoading')); load(); return; }
+            if (!index) { status.textContent = text(failed ? 'searchError' : 'searchLoading'); return; }
 
-            var matches = index
-                .map(function (entry) { return isSafeUrl(entry.item.url) ? score(entry, terms) : null; })
-                .filter(Boolean)
-                .sort(function (a, b) { return b.total - a.total; });
+            if (!terms.length) {
+                suggest();
+            } else {
+                var matches = index
+                    .filter(function (entry) { return !(scope && scope.checked) || placeOf(entry.item.url).item === currentSection; })
+                    .map(function (entry) { return isSafeUrl(entry.item.url) ? score(entry, terms) : null; })
+                    .filter(Boolean)
+                    .sort(function (a, b) { return b.total - a.total; });
 
-            matches.slice(0, MAX_RESULTS).forEach(function (match, position) {
-                results.appendChild(buildResult(match, position, terms));
-            });
+                matches.slice(0, MAX_RESULTS).forEach(function (found) {
+                    addResult(found.entry.item, null, terms);
+                    found.parts.forEach(function (part) { addResult(found.entry.item, part, terms); });
+                });
 
-            open(!matches.length ? text('searchEmpty', { query: query })
-                : matches.length === 1 ? text('searchCountOne')
-                : text('searchCount', { count: matches.length }));
+                if (!matches.length) { empty(query); }
+                status.textContent = matches.length === 1 ? text('searchCountOne') : text('searchCount', { count: matches.length });
+            }
+
+            select(0, true);
         }
 
-        input.addEventListener('focus', function () {
-            load();
-            if (input.value.trim() && panel.hidden) { search(); }
-        });
-        input.addEventListener('input', search);
-
-        input.addEventListener('keydown', function (e) {
+        function select(position, jump, keepScroll) {
             var links = all('a', results);
+            active = position;
+            input.removeAttribute('aria-activedescendant');
+            links.forEach(function (link, i) { link.setAttribute('aria-selected', String(i === position)); });
 
-            if (e.key === 'ArrowDown' && links.length) {
-                e.preventDefault();
-                setActive((active + 1) % links.length);
-            } else if (e.key === 'ArrowUp' && links.length) {
-                e.preventDefault();
-                setActive(active <= 0 ? links.length - 1 : active - 1);
-            } else if (e.key === 'Enter' && links.length) {
-                e.preventDefault();
-                links[Math.max(active, 0)].click();
+            var link = links[position];
+            if (link) {
+                input.setAttribute('aria-activedescendant', link.id);
+                if (!keepScroll) { link.scrollIntoView({ block: 'nearest' }); }
             }
-        });
-
-        wrap.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && !panel.hidden) {
-                e.stopPropagation();
-                input.focus();
-                close();
-            }
-        });
-
-        results.addEventListener('click', function (e) {
-            if (e.target.closest('a')) { close(); document.dispatchEvent(new CustomEvent('manual:close-sidebar')); }
-        });
-
-        document.addEventListener('click', function (e) {
-            if (!wrap.contains(e.target)) { close(); }
-        });
-
-        wrap.addEventListener('focusout', function (e) {
-            if (e.relatedTarget && !wrap.contains(e.relatedTarget)) { close(); }
-        });
-
-        function focusSearch() {
-            document.dispatchEvent(new CustomEvent('manual:open-sidebar'));
-            input.focus();
-            input.select();
+            glide(results, link, 'result', jump);
         }
+
+        input.addEventListener('input', search);
+        input.addEventListener('keydown', function (e) {
+            var count = all('a', results).length;
+            if (!count) { return; }
+
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                select((active + (e.key === 'ArrowDown' ? 1 : -1) + count) % count);
+            } else if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();
+                all('a', results)[active].click();
+            }
+        });
+
+        results.addEventListener('mousemove', function (e) {
+            var position = all('a', results).indexOf(e.target.closest('a'));
+            if (position !== -1 && position !== active) { select(position, false, true); }
+        });
+        results.addEventListener('click', function (e) { if (e.target.closest('a')) { dialog.close(); } });
+
+        openSearch = function () {
+            if (dialog.open) { dialog.close(); return; }
+
+            all('dialog[open]').forEach(function (other) { other.close(); });
+            closeSidebar();
+            input.value = '';
+            if (scope) { scope.checked = false; }
+            dialog.showModal();
+            load();
+            search();
+            input.focus();
+        };
+
+        all('[data-search-open]').forEach(function (button) {
+            button.hidden = false;
+            button.addEventListener('click', openSearch);
+        });
+        all('[data-modifier-key]').forEach(function (key) { if (mac) { key.textContent = '⌘'; } });
+    }());
+
+    /* ── Keyboard ────────────────────────────────────────────────────────────── */
+    (function initShortcuts() {
+        var dialog = document.querySelector('[data-shortcuts]');
+        var single = document.querySelector('[data-single-keys]');
+
+        if (single) {
+            single.checked = store.get('single-keys') !== 'off';
+            single.addEventListener('change', function () { store.set('single-keys', single.checked ? null : 'off'); });
+        }
+
+        function showList() { if (dialog && !dialog.open) { dialog.showModal(); } }
+        all('[data-shortcuts-open]').forEach(function (button) {
+            button.addEventListener('click', function () { button.closest('details').open = false; showList(); });
+        });
 
         document.addEventListener('keydown', function (e) {
             if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+                if (openSearch) { e.preventDefault(); openSearch(); }
+                return;
+            }
+
+            if (e.key === 'Escape') { closeSidebar(); return; }
+
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (single && !single.checked) || document.querySelector('dialog[open]')
+                || e.target.closest('input, select, textarea, [contenteditable], [role="tablist"], [role="region"], .manual-sidebar[data-open]')) { return; }
+
+            if (e.key === '/' && openSearch) {
                 e.preventDefault();
-                focusSearch();
+                openSearch();
+            } else if (e.key === '?') {
+                showList();
+            } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey) {
+                var link = document.querySelector('.manual-pagination a[rel="' + (e.key === 'ArrowRight' ? 'next' : 'prev') + '"]');
+                if (link) { link.click(); }
             }
         });
-
-        all('[data-search-open]').forEach(function (button) { button.addEventListener('click', focusSearch); });
-
-        if (/mac|iphone|ipad/i.test(navigator.platform)) {
-            all('[data-search-shortcut]').forEach(function (hint) { hint.textContent = '⌘ K'; });
-        }
     }());
 
-    /* ── Sidebar on small screens ────────────────────────────────────────────── */
-    (function initSidebar() {
-        var sidebar = document.querySelector('.manual-sidebar');
-        var toggle  = document.querySelector('[data-sidebar-toggle]');
-        var overlay = document.querySelector('[data-sidebar-overlay]');
-        var behind  = all('.manual-main, .manual-topbar, .manual-skip-link');
-        var small   = window.matchMedia('(max-width: 960px)');
+    /* From here on, what changes place slides. */
+    requestAnimationFrame(function () { requestAnimationFrame(function () { root.setAttribute('data-ready', ''); }); });
 
-        if (!sidebar || !toggle) { return; }
+    /* The social links go to the end of the menu when they do not fit beside the search.
+       It comes last because the parts above show their buttons. */
+    (function placeSocial() {
+        if (!document.querySelector('.manual-social')) { return; }
 
-        function set(open) {
-            sidebar.toggleAttribute('data-open', open);
-            toggle.setAttribute('aria-expanded', String(open));
-            if (overlay) { overlay.toggleAttribute('data-visible', open); }
-            behind.forEach(function (element) { element.inert = open; });
-            document.body.style.overflow = open ? 'hidden' : '';
+        function measure() {
+            var bar = document.querySelector(root.getAttribute('data-header') === 'bar' ? '.manual-topbar' : '.manual-strip');
+            var button = bar && bar.querySelector('.manual-search-button');
+
+            root.removeAttribute('data-social');
+            if (phone.matches || (bar && (bar.scrollWidth > bar.clientWidth || (button && button.offsetWidth < 240)))) { root.setAttribute('data-social', 'menu'); }
         }
 
-        function open() { if (small.matches) { set(true); } }
-        function close() { if (sidebar.hasAttribute('data-open')) { set(false); toggle.focus(); } }
-
-        toggle.addEventListener('click', function () {
-            open();
-            var button = sidebar.querySelector('[data-sidebar-close]');
-            if (button) { button.focus(); }
-        });
-
-        all('[data-sidebar-close], [data-sidebar-overlay]').forEach(function (element) { element.addEventListener('click', close); });
-        document.addEventListener('manual:open-sidebar', open);
-        document.addEventListener('manual:close-sidebar', close);
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
-        small.addEventListener('change', function () { set(false); });
-        /* The Back button may restore the page with the menu open. */
-        window.addEventListener('pageshow', function (e) { if (e.persisted) { set(false); } });
-    }());
-
-    /* ── Navigation sections ─────────────────────────────────────────────────── */
-    all('[data-nav-toggle]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
-        });
-    });
-
-    (function revealCurrentPage() {
-        var body    = document.querySelector('.manual-sidebar-body');
-        var current = body && body.querySelector('[aria-current="page"]');
-
-        if (current && current.offsetTop > body.clientHeight) { body.scrollTop = current.offsetTop - body.clientHeight / 2; }
-    }());
-
-    /* ── Theme ───────────────────────────────────────────────────────────────── */
-    (function initTheme() {
-        var system = window.matchMedia('(prefers-color-scheme: dark)');
-        var buttons = all('[data-theme-toggle]');
-
-        function effective() { return root.getAttribute('data-theme') || (system.matches ? 'dark' : 'light'); }
-        function refresh() { root.setAttribute('data-effective-theme', effective()); }
-
-        buttons.forEach(function (button) {
-            button.hidden = false;
-            button.addEventListener('click', function () {
-                var next = effective() === 'dark' ? 'light' : 'dark';
-                root.setAttribute('data-theme', next);
-                try { localStorage.setItem('manual-theme', next); } catch (e) { /* Applies to this page only. */ }
-                refresh();
-            });
-        });
-
-        /* The Back button may restore a page from before the theme was changed. */
-        window.addEventListener('pageshow', function (e) {
-            if (!e.persisted || !buttons.length) { return; }
-            try {
-                var saved = localStorage.getItem('manual-theme');
-                if (saved === 'light' || saved === 'dark') { root.setAttribute('data-theme', saved); }
-            } catch (error) { /* Storage may be blocked. */ }
-            refresh();
-        });
-
-        system.addEventListener('change', refresh);
-        refresh();
-    }());
-
-    /* ── Languages ───────────────────────────────────────────────────────────── */
-    all('[data-language-switcher]').forEach(function (menu) {
-        document.addEventListener('click', function (e) { if (!menu.contains(e.target)) { menu.open = false; } });
-        menu.addEventListener('focusout', function (e) {
-            if (e.relatedTarget && !menu.contains(e.relatedTarget)) { menu.open = false; }
-        });
-        menu.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && menu.open) {
-                e.stopPropagation();
-                menu.open = false;
-                menu.querySelector('summary').focus();
-            }
-        });
-        /* The Back button may restore the page with the menu open. */
-        window.addEventListener('pageshow', function (e) { if (e.persisted) { menu.open = false; } });
-    });
-
-    /* ── Code blocks ─────────────────────────────────────────────────────────── */
-    all('.manual-article .manual-code').forEach(function (block) {
-        var code = block.querySelector('code');
-
-        if (!navigator.clipboard || !code) { return; }
-
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'manual-copy-btn';
-        button.textContent = text('copy');
-        button.setAttribute('aria-label', text('copyLabel'));
-
-        function report(key, copied) {
-            button.textContent = text(key);
-            button.setAttribute('aria-label', text(key));
-            button.toggleAttribute('data-copied', copied);
-            setTimeout(function () {
-                button.textContent = text('copy');
-                button.setAttribute('aria-label', text('copyLabel'));
-                button.removeAttribute('data-copied');
-            }, 2000);
-        }
-
-        button.addEventListener('click', function () {
-            navigator.clipboard.writeText(code.textContent.replace(/\n$/, '')).then(
-                function () { report('copied', true); },
-                function () { report('copyFailed', false); }
-            );
-        });
-
-        block.appendChild(button);
-    });
-
-    /* ── Heading anchors ─────────────────────────────────────────────────────── */
-    all('.manual-article').forEach(function (article) {
-        all('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]', article).forEach(function (heading) {
-            var anchor = document.createElement('a');
-            anchor.href = '#' + encodeURIComponent(heading.id);
-            anchor.className = 'manual-heading-anchor';
-            anchor.textContent = '#';
-            anchor.setAttribute('aria-label', text('anchorLabel'));
-            heading.appendChild(anchor);
-        });
-    });
-
-    /* ── Table of contents ───────────────────────────────────────────────────── */
-    (function initToc() {
-        var links = all('[data-toc] a');
-        var box = document.querySelector('[data-toc]');
-        var shown = null;
-        var pending = false;
-
-        var sections = links.map(function (link) {
-            return { link: link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) };
-        }).filter(function (section) { return section.heading; });
-
-        if (!sections.length) { return; }
-
-        function update() {
-            pending = false;
-            var atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
-            var current = null;
-
-            sections.forEach(function (section) {
-                if (section.heading.getBoundingClientRect().top <= 120 || (atEnd && section.heading.getBoundingClientRect().top < window.innerHeight)) { current = section; }
-            });
-
-            sections.forEach(function (section) {
-                if (section === current) { section.link.setAttribute('aria-current', 'true'); } else { section.link.removeAttribute('aria-current'); }
-            });
-
-            /* A long table of contents follows the reading. */
-            if (current !== shown && box.scrollHeight > box.clientHeight) {
-                box.scrollTop = current ? current.link.offsetTop - box.clientHeight / 2 : 0;
-            }
-            shown = current;
-        }
-
-        window.addEventListener('scroll', function () {
-            if (!pending) { pending = true; requestAnimationFrame(update); }
-        }, { passive: true });
-        update();
+        window.addEventListener('resize', measure);
+        measure();
     }());
 }());

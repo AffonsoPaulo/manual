@@ -1,25 +1,16 @@
+@use('ServeraCloud\Manual\Support\ManualIcon')
 @use('ServeraCloud\Manual\Support\ManualText')
-<div class="manual-search-wrap" data-search-wrap>
-    <svg class="manual-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>
-    <input
-        class="manual-search"
-        type="search"
-        placeholder="{{ ManualText::get('search_placeholder') }}"
-        aria-label="{{ ManualText::get('search_label') }}"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded="false"
-        aria-controls="manual-search-results"
-        aria-keyshortcuts="Control+K Meta+K"
-        autocomplete="off"
-        spellcheck="false"
-        data-manual-search>
-    <kbd class="manual-search-kbd" aria-hidden="true" data-search-shortcut>Ctrl K</kbd>
-    <div class="manual-search-panel" data-search-panel hidden>
-        <p class="manual-search-status" role="status" data-search-status></p>
-        <div id="manual-search-results" class="manual-search-results" role="listbox" aria-label="{{ ManualText::get('search_results') }}" data-manual-search-results></div>
+<dialog class="manual-dialog manual-search-dialog" aria-label="{{ ManualText::get('search_label') }}" data-search-dialog>
+    <div class="manual-search-field">
+        {!! ManualIcon::svg('search') !!}
+        <input type="text" placeholder="{{ ManualText::get('search_label') }}" aria-label="{{ ManualText::get('search_label') }}" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="manual-search-results" autocomplete="off" spellcheck="false" data-manual-search>
+        <button type="button" class="manual-icon-button" aria-label="{{ ManualText::get('search_close') }}" data-dialog-close>{!! ManualIcon::svg('x') !!}</button>
     </div>
-</div>
+    <div id="manual-search-results" class="manual-search-results" role="listbox" aria-label="{{ ManualText::get('search_results') }}" data-manual-search-results></div>
+    <div class="manual-search-footer">
+        <span class="manual-search-hint"><span class="manual-search-kbd"><kbd role="img" aria-label="{{ ManualText::get('key_up') }}">{!! ManualIcon::svg('arrow-up') !!}</kbd><kbd role="img" aria-label="{{ ManualText::get('key_down') }}">{!! ManualIcon::svg('arrow-down') !!}</kbd></span>{{ ManualText::get('search_navigate') }}</span>
+        <span class="manual-search-hint"><kbd>Enter</kbd>{{ ManualText::get('search_open') }}</span>
+        <span role="status" data-search-status></span>
+        <label class="manual-search-scope" hidden><input type="checkbox" data-search-scope><span></span></label>
+    </div>
+</dialog>

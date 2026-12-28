@@ -1,24 +1,23 @@
+@use('ServeraCloud\Manual\Support\ManualDisplay')
+@use('ServeraCloud\Manual\Support\ManualIcon')
 @use('ServeraCloud\Manual\Support\ManualText')
 <aside class="manual-sidebar" id="manual-sidebar">
+    <button type="button" class="manual-icon-button manual-sidebar-close" aria-label="{{ ManualText::get('nav_close') }}" data-sidebar-close>{!! ManualIcon::svg('x') !!}</button>
+    @if (ManualDisplay::header() === 'split')
     <div class="manual-sidebar-header">
-        <div class="manual-sidebar-title">
-            @include('manual::partials.brand')
-            @include('manual::partials.language-switcher')
-            @include('manual::partials.theme-toggle')
-            <button type="button" class="manual-icon-button manual-sidebar-close" aria-label="{{ ManualText::get('nav_close') }}" data-sidebar-close>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-            </button>
-        </div>
-        @includeWhen($searchEndpoint, 'manual::partials.search')
+        @include('manual::partials.brand')
+        <button type="button" class="manual-icon-button" aria-label="{{ ManualText::get('nav_hide') }}" title="{{ ManualText::get('nav_hide') }}" aria-controls="manual-sidebar" aria-expanded="true" data-sidebar-hide>{!! ManualIcon::svg('panel-left') !!}</button>
     </div>
+    @endif
     <div class="manual-sidebar-body">
         @if ($navigation !== [])
         <nav class="manual-nav" aria-label="{{ ManualText::get('nav_label') }}">
             @include('manual::partials.navigation', ['items' => $navigation])
         </nav>
         @endif
+    </div>
+    <div class="manual-sidebar-footer">
+        @include('manual::partials.social')
         @include('manual::partials.links')
     </div>
 </aside>
