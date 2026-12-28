@@ -29,7 +29,7 @@ final class InitDocCommand extends Command {
         $languages = ManualLanguages::byPreference();
 
         try {
-            $writer->ensureDirectory($paths->imagesPath());
+            $writer->ensureDirectory($paths->mediaPath());
 
             foreach ($languages as $language) {
                 foreach (ManualLanguages::using($language, fn(): array => $this->scaffold($paths, $writer, (string) $language)) as $result) {
@@ -68,7 +68,7 @@ final class InitDocCommand extends Command {
         foreach ($writer->bundledFiles($directory) as $relativePath) {
             // Images and files have one folder for every language.
             $shared = match (true) {
-                str_starts_with($relativePath, '_images/') => $paths->imagesPath() . substr($relativePath, strlen('_images')),
+                str_starts_with($relativePath, '_media/') => $paths->mediaPath() . substr($relativePath, strlen('_media')),
                 str_starts_with($relativePath, '_files/') => $paths->filesPath() . substr($relativePath, strlen('_files')),
                 default => null,
             };

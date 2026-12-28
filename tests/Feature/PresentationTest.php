@@ -72,11 +72,11 @@ final class PresentationTest extends TestCase {
 
             > Citação [!NOTE] comum.
 
-            ![Tela](@image/a.png "Legenda")
+            ![Tela](@media/a.png "Legenda")
 
-            [![Tela](@image/a.png "Ampliar")](@image/a.png)
+            [![Tela](@media/a.png "Ampliar")](@media/a.png)
 
-            Texto com ![ícone](@image/a.png) no meio.
+            Texto com ![ícone](@media/a.png) no meio.
 
             ```php
             echo 1;
@@ -183,17 +183,17 @@ final class PresentationTest extends TestCase {
     }
 
     public function test_a_disguised_svg_is_downloaded_instead_of_displayed(): void {
-        $this->files->ensureDirectoryExists($this->docsPath . '/_images');
-        $this->files->put($this->docsPath . '/_images/a.png', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $this->files->ensureDirectoryExists($this->docsPath . '/_media');
+        $this->files->put($this->docsPath . '/_media/a.png', '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
         $this->writeImage('b.png');
 
         $this->assertStringStartsWith(
             'attachment',
-            (string) $this->get('/manual/_images/a.png')->assertOk()->headers->get('Content-Disposition'),
+            (string) $this->get('/manual/_media/a.png')->assertOk()->headers->get('Content-Disposition'),
         );
         $this->assertStringContainsString(
             'sandbox',
-            (string) $this->get('/manual/_images/b.png')->assertOk()->headers->get('Content-Security-Policy'),
+            (string) $this->get('/manual/_media/b.png')->assertOk()->headers->get('Content-Security-Policy'),
         );
     }
 

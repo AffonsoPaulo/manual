@@ -34,7 +34,7 @@ final class DisplayOptionsTest extends TestCase {
             'github' => 'https://github.com/acme',
             'unknown' => 'https://unknown.test',
             'x' => null,
-            ['label' => 'Blog', 'icon' => '@image/blog.png', 'url' => 'https://blog.test'],
+            ['label' => 'Blog', 'icon' => '@media/blog.png', 'url' => 'https://blog.test'],
             'news' => ['label' => 'Notícias', 'icon' => 'img/a(b).svg', 'url' => 'https://news.test'],
             ['label' => 'Contato', 'url' => 'https://contact.test'],
         ]);
@@ -46,7 +46,7 @@ final class DisplayOptionsTest extends TestCase {
             ->assertDontSee('unknown.test')
             ->getContent();
 
-        $this->assertMatchesRegularExpression('~manual-social-image-0:before\{-webkit-mask-image:url\("[^"]*/manual/_images/blog\.png[^"]*"\)~', $html);
+        $this->assertMatchesRegularExpression('~manual-social-image-0:before\{-webkit-mask-image:url\("[^"]*/manual/_media/blog\.png[^"]*"\)~', $html);
         $this->assertStringContainsString('manual-social-image manual-social-image-news', $html);
         $this->assertStringContainsString('.manual-social-image-news:before{', $html);
     }
@@ -54,11 +54,11 @@ final class DisplayOptionsTest extends TestCase {
     public function test_the_logo_can_come_from_the_images_folder(): void {
         $this->writeDoc('index.md', '# Home');
         $this->writeImage('marca/logo.png');
-        config()->set('manual.theme.logo', '@image/marca/logo.png');
+        config()->set('manual.theme.logo', '@media/marca/logo.png');
 
         preg_match('~manual-brand[\s\S]*?<img[^>]+src="([^"]+)"~', (string) $this->get('/manual')->getContent(), $matches);
 
-        $this->assertStringContainsString('/manual/_images/marca/logo.png', $matches[1] ?? '');
+        $this->assertStringContainsString('/manual/_media/marca/logo.png', $matches[1] ?? '');
         $this->get(html_entity_decode($matches[1]))->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
@@ -225,7 +225,7 @@ final class DisplayOptionsTest extends TestCase {
 
     public function test_no_inline_style_breaks_a_content_security_policy(): void {
         $this->writeDoc('index.md', "---\nlayout: home\n---\n\n[!HERO]\n# Oi\n[/HERO]\n\n[!CARDS from=sections]");
-        $this->writeDoc('a/index.md', "---\ncolor: '#0f766e'\nimage: '@image/a.png'\n---\n# A\n\n| A | B |\n|:-:|--:|\n| 1 | 2 |");
+        $this->writeDoc('a/index.md', "---\ncolor: '#0f766e'\nimage: '@media/a.png'\n---\n# A\n\n| A | B |\n|:-:|--:|\n| 1 | 2 |");
 
         foreach (['/manual', '/manual/a', '/manual/nada'] as $url) {
             $this->assertDoesNotMatchRegularExpression('~<[^>]+\sstyle="~', (string) $this->get($url)->getContent(), $url);

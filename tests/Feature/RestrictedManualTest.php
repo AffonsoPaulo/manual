@@ -19,7 +19,7 @@ final class RestrictedManualTest extends TestCase {
         $this->writeDoc('index.md', '# Segredo');
         $this->writeImage('foto.png');
 
-        foreach (['', '/nada', '/_images/foto.png', '/_manual/search.json'] as $path) {
+        foreach (['', '/nada', '/_media/foto.png', '/_manual/search.json'] as $path) {
             $this->get('/manual' . $path)->assertForbidden()->assertDontSee('Segredo');
         }
 

@@ -21,7 +21,7 @@ use ServeraCloud\Manual\Http\Middleware\SetManualLanguage;
 use ServeraCloud\Manual\Services\ContentMetadataExtractor;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FrontMatterParser;
-use ServeraCloud\Manual\Services\ImageLocator;
+use ServeraCloud\Manual\Services\MediaLocator;
 use ServeraCloud\Manual\Services\ManualCache;
 use ServeraCloud\Manual\Services\ManualPathResolver;
 use ServeraCloud\Manual\Services\ManualRepository;
@@ -101,13 +101,13 @@ final class ManualServiceProvider extends ServiceProvider {
         $prefix = ManualUrl::prefix();
         $searchEnabled = (bool) config('manual.search.enabled', true);
         $searchEndpoint = trim((string) config('manual.search.endpoint', '_manual/search.json'), '/');
-        $imagesEnabled = (bool) config('manual.images.enabled', true);
+        $mediaEnabled = (bool) config('manual.media.enabled', true);
         // Not make(): the shared instance would keep the configuration of the boot for every request of Octane.
         $paths = $this->app->build(ManualPathResolver::class);
         $filesConstraint = (bool) config('manual.files.enabled', true) ? preg_quote($paths->filesFolder(), '#') . '/.+' : null;
-        $imagesExtensions = (array) config('manual.images.extensions', ImageLocator::EXTENSIONS);
+        $mediaExtensions = (array) config('manual.media.extensions', MediaLocator::EXTENSIONS);
 
-        $imageConstraint = preg_quote($paths->imagesFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
+        $mediaConstraint = preg_quote($paths->mediaFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $mediaExtensions)) . ')';
 
         $domain = ManualUrl::domain();
         $assets = ltrim($prefix . '/_manual/assets/{file}', '/');
@@ -125,16 +125,16 @@ final class ManualServiceProvider extends ServiceProvider {
 
         ($domain === null ? Route::getFacadeRoot() : Route::domain($domain))->middleware([...(array) config('manual.middleware', ['web']), SetManualLanguage::class])
             ->as('manual.')
-            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
-                $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
+            ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $mediaEnabled, $mediaConstraint, $filesConstraint): void {
+                $register = function () use ($searchEnabled, $searchEndpoint, $mediaEnabled, $mediaConstraint, $filesConstraint): void {
                     if ($searchEnabled && $searchEndpoint !== '') {
                         Route::get($searchEndpoint, SearchIndexController::class)->name('search');
                     }
 
-                    if ($imagesEnabled) {
+                    if ($mediaEnabled) {
                         Route::get('/{path}', FileController::class)
-                            ->where('path', $imageConstraint)
-                            ->name('image');
+                            ->where('path', $mediaConstraint)
+                            ->name('media');
                     }
 
                     if ($filesConstraint !== null) {

@@ -19,7 +19,7 @@ use ServeraCloud\Manual\Support\NumberedName;
 final class PageCards {
     public function __construct(
         private readonly ConfigRepository $config,
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly ManualPathResolver $paths,
     ) {
     }
@@ -160,7 +160,7 @@ final class PageCards {
     public function imagePath(DocumentDescriptor $document): ?string {
         $image = trim((string) ($document->frontMatter['image'] ?? ''));
 
-        return $image === '' ? null : $this->paths->imagesFolder() . '/' . preg_replace('~^(?:@images?)?/+~', '', $image);
+        return $image === '' ? null : $this->paths->mediaFolder() . '/' . preg_replace('~^(?:@media)?/+~', '', $image);
     }
 
     /**
@@ -170,11 +170,11 @@ final class PageCards {
     private function image(DocumentDescriptor $document, ?Closure $imageUrl): ?array {
         $path = $this->imagePath($document);
 
-        if ($path === null || $imageUrl === null || $this->images->find($path) === null) {
+        if ($path === null || $imageUrl === null || $this->media->find($path) === null) {
             return null;
         }
 
-        $dark = $this->images->darkVersion($path);
+        $dark = $this->media->darkVersion($path);
 
         return ['light' => $imageUrl($path), 'dark' => $dark === null ? null : $imageUrl($dark)];
     }

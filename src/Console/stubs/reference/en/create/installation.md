@@ -46,7 +46,7 @@ Everything lives in `docs/manual`, a regular folder in your project that you com
 
 ```
 docs/manual
-├── _images/               screenshots and other images
+├── _media/               images and videos
 ├── index.md               the home page
 └── guide/                 a section in the menu
     ├── index.md

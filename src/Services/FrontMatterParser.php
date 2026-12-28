@@ -244,7 +244,7 @@ final class FrontMatterParser {
 
     /**
      * In a title or description, a colon and a "#" are part of the sentence, as is a symbol or a quoted word at the start.
-     * YAML takes them as errors, or drops the text after them. The "@image/" of an image is also an error for it.
+     * YAML takes them as errors, or drops the text after them. The "@media/" of an image is also an error for it.
      *
      * It also reads "color: #0f766e" as a comment, and a list of such colors is an error. The value is kept as text,
      * with its spaces, so manual:build can warn about the missing quotes.

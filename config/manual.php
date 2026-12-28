@@ -47,8 +47,8 @@ return [
     'links' => [],
 
     // Social links, opened in a new tab: 'github', 'linkedin', 'instagram', 'x', 'youtube' and 'facebook', as
-    // 'github' => 'https://github.com/you'. For any other one: ['label' => 'Blog', 'icon' => '@image/blog.svg', 'url' => '…'],
-    // with an SVG from the images folder ('@image/blog.svg') or inside public/.
+    // 'github' => 'https://github.com/you'. For any other one: ['label' => 'Blog', 'icon' => '@media/blog.svg', 'url' => '…'],
+    // with an SVG from the "_media" folder ('@media/blog.svg') or inside public/.
     'social' => [],
 
     // Position of the social links: 'end' of the bar or beside the 'search'. Only for the 'split' header.
@@ -73,7 +73,7 @@ return [
         // true or false: shows the button that switches between light, dark and the system.
         'toggle' => true,
 
-        // Logo: '@image/logo.svg' (from the images folder), a path inside public/ or a URL. null uses the default mark.
+        // Logo: '@media/logo.svg' (from the "_media" folder), a path inside public/ or a URL. null uses the default mark.
         'logo' => null,
 
         // Icon of the browser tab, written like the logo. null keeps the favicon.ico of the application.
@@ -130,12 +130,13 @@ return [
         'endpoint' => '_manual/search.json',
     ],
 
-    'images' => [
+    // Images and videos shown in the pages: ![Description](@media/screen.png).
+    'media' => [
         'enabled' => true,
 
         // Folder inside source_path.
-        'path' => '_images',
-        'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'],
+        'path' => '_media',
+        'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico', 'mp4', 'webm', 'ogv', 'mov', 'm4v'],
     ],
 
     // Files to download, such as spreadsheets and PDFs: [Template](@file/template.xlsx).

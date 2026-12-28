@@ -51,9 +51,9 @@ abstract class TestCase extends Orchestra {
     }
 
     protected function writeImage(string $relativePath): void {
-        $this->files->ensureDirectoryExists(dirname($this->docsPath . '/_images/' . $relativePath));
+        $this->files->ensureDirectoryExists(dirname($this->docsPath . '/_media/' . $relativePath));
         $this->files->put(
-            $this->docsPath . '/_images/' . $relativePath,
+            $this->docsPath . '/_media/' . $relativePath,
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
         );
     }

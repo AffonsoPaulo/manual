@@ -63,7 +63,7 @@ final class ResilienceTest extends TestCase {
 
     public function test_build_warms_the_same_pages_served_to_any_host(): void {
         $this->writeImage('a.png');
-        $this->writeDoc('index.md', "# Home\n\n![a](@image/a.png) ![b](_images/a.png) [home](index.md) {{ route('manual.search') }}");
+        $this->writeDoc('index.md', "# Home\n\n![a](@media/a.png) ![b](_media/a.png) [home](index.md) {{ route('manual.search') }}");
         $this->artisan('manual:build')->assertSuccessful();
 
         $keys = app(ManualCache::class)->trackedKeys();
@@ -71,7 +71,7 @@ final class ResilienceTest extends TestCase {
         foreach (['http://localhost', 'http://docs.test:8080', 'http://outro.test'] as $origin) {
             $this->get($origin . '/manual')
                 ->assertOk()
-                ->assertSee('src="' . $origin . '/manual/_images/a.png"', false)
+                ->assertSee('src="' . $origin . '/manual/_media/a.png"', false)
                 ->assertSee('href="' . $origin . '/manual"', false)
                 ->assertSee($origin . '/manual/_manual/search.json')
                 ->assertDontSee('manual-origin');
@@ -214,11 +214,11 @@ final class ResilienceTest extends TestCase {
         url()->formatHostUsing(fn(string $root): string => str_replace('://', '://docs.', $root));
         $this->writeImage('a.png');
         $this->writeDoc('a.md', '# A');
-        $this->writeDoc('b.md', "# B\n\n[a](a.md) ![i](@image/a.png) [s]({{ route('manual.search') }})");
+        $this->writeDoc('b.md', "# B\n\n[a](a.md) ![i](@media/a.png) [s]({{ route('manual.search') }})");
 
         $html = (string) $this->get('http://site.test:8080/manual/b')->getContent();
 
-        foreach (['a', '_images/a.png', '_manual/search.json'] as $path) {
+        foreach (['a', '_media/a.png', '_manual/search.json'] as $path) {
             $this->assertStringContainsString('="http://docs.site.test:8080/manual/' . $path . '"', $html);
         }
 
@@ -290,34 +290,34 @@ final class ResilienceTest extends TestCase {
 
     public function test_build_reports_images_that_cannot_be_served(): void {
         $this->writeImage('ok.png');
-        $this->files->copy($this->docsPath . '/_images/ok.png', $this->docsPath . '/solta.png');
-        $this->writeDoc('guia/a.md', '![1](@image/ok.png) ![2](../_images/ok.png) ![3](https://example.com/x.png) ![4](/x.png) ![5](@image/nada.png) ![6](../solta.png)');
+        $this->files->copy($this->docsPath . '/_media/ok.png', $this->docsPath . '/solta.png');
+        $this->writeDoc('guia/a.md', '![1](@media/ok.png) ![2](../_media/ok.png) ![3](https://example.com/x.png) ![4](/x.png) ![5](@media/nada.png) ![6](../solta.png)');
 
-        $this->assertSame(['guia/a.md' => ['@image/nada.png', '../solta.png']], $this->buildWarnings('missing image'));
+        $this->assertSame(['guia/a.md' => ['@media/nada.png', '../solta.png']], $this->buildWarnings('missing image'));
         $this->artisan('manual:build')
-            ->expectsOutputToContain('guia/a.md: missing image in line 1: @image/nada.png')
-            ->expectsOutputToContain('Only images inside')
+            ->expectsOutputToContain('guia/a.md: missing image in line 1: @media/nada.png')
+            ->expectsOutputToContain('Only images and videos inside')
             ->assertSuccessful();
     }
 
     public function test_build_reports_images_written_in_another_case(): void {
         $this->writeImage('telas/ação.png');
-        $this->writeDoc('a.md', '![1](@image/telas/ação.png) ![2](@image/telas/' . Normalizer::normalize('ação', Normalizer::FORM_D) . '.png) ![3](@image/telas/ação.PNG) ![4](@image/Telas/ação.png)');
+        $this->writeDoc('a.md', '![1](@media/telas/ação.png) ![2](@media/telas/' . Normalizer::normalize('ação', Normalizer::FORM_D) . '.png) ![3](@media/telas/ação.PNG) ![4](@media/Telas/ação.png)');
 
-        $this->assertSame(['a.md' => ['@image/telas/ação.PNG', '@image/Telas/ação.png']], $this->buildWarnings('missing image'));
+        $this->assertSame(['a.md' => ['@media/telas/ação.PNG', '@media/Telas/ação.png']], $this->buildWarnings('missing image'));
     }
 
     public function test_browsers_only_download_again_what_changed(): void {
         $this->writeImage('a.png');
         $this->writeDoc('index.md', '# Home');
 
-        $image = $this->get('/manual/_images/a.png')->assertOk();
-        $this->get('/manual/_images/a.png', ['If-Modified-Since' => $image->headers->get('Last-Modified')])->assertStatus(304);
+        $image = $this->get('/manual/_media/a.png')->assertOk();
+        $this->get('/manual/_media/a.png', ['If-Modified-Since' => $image->headers->get('Last-Modified')])->assertStatus(304);
 
-        $this->files->append($this->docsPath . '/_images/a.png', 'x');
-        touch($this->docsPath . '/_images/a.png', time() - 9000);
+        $this->files->append($this->docsPath . '/_media/a.png', 'x');
+        touch($this->docsPath . '/_media/a.png', time() - 9000);
         clearstatcache();
-        $this->get('/manual/_images/a.png', [
+        $this->get('/manual/_media/a.png', [
             'If-Modified-Since' => $image->headers->get('Last-Modified'),
             'If-None-Match' => $image->headers->get('ETag'),
         ])->assertOk();
@@ -330,7 +330,7 @@ final class ResilienceTest extends TestCase {
 
     public function test_images_are_private_and_not_sniffed(): void {
         $this->writeImage('FOTO.PNG');
-        $response = $this->get('/manual/_images/FOTO.PNG')->assertOk();
+        $response = $this->get('/manual/_media/FOTO.PNG')->assertOk();
 
         $this->assertSame('no-cache, private', $response->headers->get('Cache-Control'));
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));

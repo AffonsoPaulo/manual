@@ -75,7 +75,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 |---|---|---|---|
 | `theme.mode` | `'auto'`, `'light'` ou `'dark'` | `'auto'` | [Tema inicial](../style/appearance.md#tema-claro-e-escuro). `'auto'` segue o sistema operacional |
 | `theme.toggle` | `true` ou `false` | `true` | [Botão de tema](../style/appearance.md#tema-claro-e-escuro) |
-| `theme.logo` | `'@image/logo.svg'`, caminho dentro de `public/`, URL ou `null` | `null` | [Logo](../style/appearance.md#logo). `null` usa o símbolo padrão |
+| `theme.logo` | `'@media/logo.svg'`, caminho dentro de `public/`, URL ou `null` | `null` | [Logo](../style/appearance.md#logo). `null` usa o símbolo padrão |
 | `theme.favicon` | Como em `theme.logo` | `null` | [Favicon](../style/appearance.md#favicon). `null` usa o da aplicação |
 | `theme.colors` | `'nome' => 'cor'` ou `'nome' => ['claro', 'escuro']` | `[]` | [Cores com nome](../style/appearance.md#cores-com-nome) para as seções |
 | `theme.tokens` | `'token' => 'valor'` ou `'token' => ['claro', 'escuro']` | `[]` | [Cores, fontes e medidas](../style/appearance.md#tokens) |
@@ -94,29 +94,29 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 | `search.enabled` | `true` ou `false` | `true` | [Ativar ou desativar a busca](../connect/search.md#alterar-a-url-ou-desativar-a-busca) |
 | `search.endpoint` | Texto | `'_manual/search.json'` | [URL do arquivo de busca](../connect/search.md#alterar-a-url-ou-desativar-a-busca) |
 
-## Imagens
+## Imagens e vídeos
 
 | Chave | Valores aceitos | Padrão | Para que serve |
 |---|---|---|---|
-| `images.enabled` | `true` ou `false` | `true` | Servir as imagens do manual |
-| `images.path` | Caminho dentro de `source_path` | `'_images'` | Pasta das imagens |
-| `images.extensions` | Lista de extensões de imagem | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` e `ico` | [Formatos aceitos](../write/images.md#formatos-de-imagem-aceitos) |
+| `media.enabled` | `true` ou `false` | `true` | Servir as imagens e os vídeos do manual |
+| `media.path` | Caminho dentro de `source_path` | `'_media'` | Pasta das imagens e dos vídeos |
+| `media.extensions` | Lista de extensões de imagem e de vídeo | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg`, `ico`, `mp4`, `webm`, `ogv`, `mov` e `m4v` | [Formatos aceitos](../write/images.md#formatos-aceitos) |
 
 Por exemplo, para guardar as imagens em uma pasta chamada `telas` e aceitar só dois formatos:
 
 ```php
-'images' => [
+'media' => [
     'path' => 'telas',
     'extensions' => ['png', 'webp'],
 ],
 ```
 
-Nas páginas, nada muda: `@image/` passa a apontar para a nova pasta.
+Nas páginas, nada muda: `@media/` passa a apontar para a nova pasta.
 
-Se todas as suas imagens ficam em outro site, você pode desativar esse recurso. Com isso, `@image/` deixa de funcionar:
+Se todas as suas imagens e vídeos ficam em outro site, você pode desativar esse recurso. Com isso, `@media/` deixa de funcionar:
 
 ```php
-'images' => [
+'media' => [
     'enabled' => false,
 ],
 ```

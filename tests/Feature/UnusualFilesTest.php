@@ -103,18 +103,18 @@ final class UnusualFilesTest extends TestCase {
 
     public function test_addresses_of_files_are_reserved(): void {
         $this->writeImage('i.png');
-        $this->writeDoc('a.md', "---\nurl: _images/i.png\n---\n# A");
+        $this->writeDoc('a.md', "---\nurl: _media/i.png\n---\n# A");
         $this->writeDoc('b.md', "---\nurl: _manual/assets/ui.js\n---\n# B");
-        $this->writeDoc('c.md', "---\nurl: _images/sobre\n---\n# C");
+        $this->writeDoc('c.md', "---\nurl: _media/sobre\n---\n# C");
 
         $errors = app(ManualRepository::class)->build()['errors'];
         $this->assertSame(['a.md', 'b.md'], array_column($errors, 'relativePath'));
-        $this->get('/manual/_images/sobre')->assertOk();
+        $this->get('/manual/_media/sobre')->assertOk();
     }
 
     public function test_markdown_files_among_the_images_are_not_pages(): void {
         $this->writeDoc('index.md', '# Início');
-        $this->writeDoc('_images/README.md', '# Créditos das fotos');
+        $this->writeDoc('_media/README.md', '# Créditos das fotos');
 
         $this->assertSame(1, app(ManualRepository::class)->build()['documents']);
     }

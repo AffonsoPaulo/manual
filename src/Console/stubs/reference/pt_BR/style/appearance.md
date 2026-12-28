@@ -31,11 +31,11 @@ O menu passa a mostrar "SEC". O nome completo continua na aba do navegador, apar
 
 ## Logo
 
-Salve o arquivo na pasta `_images` do manual e informe o caminho em `theme.logo`:
+Salve o arquivo na pasta `_media` do manual e informe o caminho em `theme.logo`:
 
 ```php
 'theme' => [
-    'logo' => '@image/logo.svg',
+    'logo' => '@media/logo.svg',
 ],
 ```
 
@@ -47,7 +47,7 @@ O ícone da aba do navegador fica em `theme.favicon` e aceita os mesmos caminhos
 
 ```php
 'theme' => [
-    'favicon' => '@image/favicon.svg',
+    'favicon' => '@media/favicon.svg',
 ],
 ```
 

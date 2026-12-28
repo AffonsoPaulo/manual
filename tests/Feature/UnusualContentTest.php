@@ -56,7 +56,7 @@ final class UnusualContentTest extends TestCase {
         $this->writeImage('s.png');
         $this->writeImage('s.dark.png');
 
-        $html = $this->page('<img src="@image/s.png" width="300">');
+        $html = $this->page('<img src="@media/s.png" width="300">');
         $this->assertSame(2, substr_count($html, 'width="300"'));
         $this->assertStringNotContainsString('height="1"', $html);
     }

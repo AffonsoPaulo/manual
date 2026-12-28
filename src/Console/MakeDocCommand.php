@@ -260,7 +260,7 @@ final class MakeDocCommand extends Command implements PromptsForMissingInput {
     private function sameName(string $written, array $roots, string $path, int $flags): ?string {
         foreach ($roots as $root) {
             $names = array_map(basename(...), glob(addcslashes($root . $path, '[]{}*?') . ($flags === GLOB_ONLYDIR ? '/*' : '/*.md'), $flags) ?: []);
-            // The ones with "_", such as "_images", have no pages.
+            // The ones with "_", such as "_media", have no pages.
             $names = preg_grep('/^_/', $names, PREG_GREP_INVERT) ?: [];
             $plain = fn(string $name): string => NumberedName::without($flags === GLOB_ONLYDIR ? $name : substr($name, 0, -3));
             $same = [...array_intersect($names, [$written]), ...array_filter($names, fn(string $name): bool => $plain($name) === $written)];

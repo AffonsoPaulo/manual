@@ -21,7 +21,7 @@ final class PageChecker {
         private readonly MarkdownRenderer $renderer,
         private readonly PageFieldChecker $fields,
         private readonly BlockChecker $blocks,
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly FileLocator $files,
         private readonly ManualPathResolver $paths,
         private readonly PortableUrls $portableUrls,
@@ -68,6 +68,11 @@ final class PageChecker {
             if ($target?->draft === true && ! $document->draft) {
                 $warnings[] = sprintf('link to a draft, which will not work after publishing: %s', $written);
 
+                continue;
+            }
+
+            // It has its own warning.
+            if (preg_match('~^@images?/~', $written) === 1) {
                 continue;
             }
 
@@ -198,16 +203,17 @@ final class PageChecker {
      * @return list<string>
      */
     private function images(DocumentDescriptor $document): array {
-        if (! (bool) $this->config->get('manual.images.enabled', true)) {
+        if (! (bool) $this->config->get('manual.media.enabled', true)) {
             return [];
         }
 
-        $missing = $this->renderer->missingImages($document);
-        $folder = $this->paths->imagesFolder() . '/';
-        $names = $missing === [] ? [] : array_map(fn(string $path): string => '@image/' . substr($path, strlen($folder)), $this->images->all());
+        // It has its own warning.
+        $missing = array_values((array) preg_grep('~^@images?/~', $this->renderer->missingImages($document), PREG_GREP_INVERT));
+        $folder = $this->paths->mediaFolder() . '/';
+        $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), $this->media->all());
 
-        return array_map(fn(string $written): string => 'missing image' . $this->placeOf($written, $document) . ': ' . $written . (Video::isFile($written)
-            ? sprintf('. Videos go in the folder "%s", and are written as "@file/%s".', $this->paths->filesFolder(), basename($written))
+        return array_map(fn(string $written): string => (Video::isFile($written) ? 'missing video' : 'missing image') . $this->placeOf($written, $document) . ': ' . $written . (in_array($written, $names, strict: true)
+            ? '. The file exists, but what is inside it does not match its extension, or the extension is not in "media.extensions".'
             : Suggestion::sentence(Suggestion::closestFile($written, $names))), $missing);
     }
 

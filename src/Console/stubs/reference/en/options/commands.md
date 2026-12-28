@@ -75,7 +75,7 @@ Everything else is only a warning, because the page still opens:
 - links to files, or parts of pages, that don't exist, and links to [drafts](../write/page-settings.md#drafts);
 - links and images with spaces in the address, which appear as text, table rows with more cells than the header, and headings, lists, tables or bold that appear as text because a space or line is missing;
 - HTML and helpers that would disappear or show up as text, and settings outside the start of the file;
-- images and [files to download](../write/files.md) that don't exist, or whose names differ in uppercase and lowercase letters;
+- images, videos and [files to download](../write/files.md) that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
 - [blocks](../write/blocks.md), options, values and link markers that don't exist, blocks that were never closed, a `[!TAB]` outside `[!TABS]`, `[!CARDS]` items without a link, and videos without a valid `url` or a `title`;
 - misspelled [page settings](../write/page-settings.md), such as `titel`, and settings that do nothing on that page;

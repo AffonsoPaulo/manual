@@ -68,6 +68,6 @@ Isso acontece, por exemplo, com `notas/1.emitir.md` e `notas/2.emitir.md`. O pri
 
 ## URLs reservadas
 
-O manual usa algumas URLs internamente: `_images/…` para as imagens, `_files/…` para os arquivos, `_manual/assets/…` para os estilos e scripts e `_manual/search.json` para a busca. Nenhuma página pode usá-las. Em manuais com vários idiomas, o parâmetro `?manual_language=` também é reservado.
+O manual usa algumas URLs internamente: `_media/…` para as imagens e os vídeos, `_files/…` para os arquivos, `_manual/assets/…` para os estilos e scripts e `_manual/search.json` para a busca. Nenhuma página pode usá-las. Em manuais com vários idiomas, o parâmetro `?manual_language=` também é reservado.
 
 Para trocar o `/manual`, que vale para todas as páginas, veja [URL do manual](../connect/location.md#url-do-manual).

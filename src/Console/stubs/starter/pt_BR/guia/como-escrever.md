@@ -35,10 +35,10 @@ Escreva o caminho do arquivo, e o manual cuida da URL:
 [Avisos](como-escrever.md#avisos)
 ```
 
-Salve as imagens na pasta `_images`. O texto entre aspas é a legenda:
+Salve as imagens na pasta `_media`. O texto entre aspas é a legenda:
 
 ```md
-![Tela de login](@image/login.png "Tela de login")
+![Tela de login](@media/login.png "Tela de login")
 ```
 
 ## Avisos

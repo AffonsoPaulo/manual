@@ -7,7 +7,7 @@ namespace ServeraCloud\Manual\Http\Controllers;
 use Illuminate\Http\Request;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FileLocator;
-use ServeraCloud\Manual\Services\ImageLocator;
+use ServeraCloud\Manual\Services\MediaLocator;
 use ServeraCloud\Manual\Services\PageAccess;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class FileController {
     public function __construct(
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly FileLocator $files,
         private readonly DocumentScanner $scanner,
         private readonly PageAccess $access,
@@ -32,7 +32,7 @@ final class FileController {
     private function file(Request $request): Response {
         $image = $request->route('path');
         $path = (string) ($image ?? $request->route('file'));
-        $file = ($image === null ? $this->files->find($path) : $this->images->find($path)) ?? abort(404);
+        $file = ($image === null ? $this->files->find($path) : $this->media->find($path)) ?? abort(404);
         $headers = ['Content-Type' => $file['type'], 'X-Content-Type-Options' => 'nosniff'];
 
         if (FileLocator::opensInTheBrowser($file['type'], $path)) {

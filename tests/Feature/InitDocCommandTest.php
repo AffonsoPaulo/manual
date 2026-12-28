@@ -17,7 +17,7 @@ final class InitDocCommandTest extends TestCase {
         $this->assertFileExists($this->docsPath . '/index.md');
         $this->assertFileExists($this->docsPath . '/guia/index.md');
         $this->assertFileExists($this->docsPath . '/guia/como-escrever.md');
-        $this->assertDirectoryExists($this->docsPath . '/_images');
+        $this->assertDirectoryExists($this->docsPath . '/_media');
     }
 
     public function test_it_creates_the_default_manual_scaffold_in_a_relative_source_path(): void {
@@ -91,24 +91,24 @@ final class InitDocCommandTest extends TestCase {
 
         $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();
 
-        foreach (['pt_BR/_images/busca.webp', 'en/_images/search.dark.webp', 'en/_images/icons/gear.svg'] as $image) {
+        foreach (['pt_BR/_media/busca.webp', 'en/_media/search.dark.webp', 'en/_media/icons/gear.svg'] as $image) {
             $this->assertFileEquals($stubs . $image, $this->docsPath . '/' . substr($image, strpos($image, '/') + 1));
         }
 
-        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_images');
+        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_media');
         $this->assertSame([], $this->buildWarnings('missing image'));
-        $this->get('/manual/_images/busca.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
-        $this->get('/manual/_images/icons/gear.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->get('/manual/_media/busca.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get('/manual/_media/icons/gear.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 
         $this->assertFileEquals($stubs . 'en/_files/quick-guide.pdf', $this->docsPath . '/_files/quick-guide.pdf');
         $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_files');
         $this->assertSame([], $this->buildWarnings('missing file'));
-        $this->get('/manual/_files/como-buscar.mp4')->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $this->get('/manual/_media/como-buscar.mp4')->assertOk()->assertHeader('Content-Type', 'video/mp4');
 
         // An image of the author with the same name is kept.
-        $this->files->put($this->docsPath . '/_images/busca.webp', 'mine');
-        $this->artisan('manual:init', ['--reference' => true])->expectsOutputToContain('skipped _images/busca.webp')->assertSuccessful();
-        $this->assertSame('mine', $this->files->get($this->docsPath . '/_images/busca.webp'));
+        $this->files->put($this->docsPath . '/_media/busca.webp', 'mine');
+        $this->artisan('manual:init', ['--reference' => true])->expectsOutputToContain('skipped _media/busca.webp')->assertSuccessful();
+        $this->assertSame('mine', $this->files->get($this->docsPath . '/_media/busca.webp'));
     }
 
     /**

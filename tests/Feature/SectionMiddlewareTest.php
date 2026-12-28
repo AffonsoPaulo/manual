@@ -211,9 +211,9 @@ final class SectionMiddlewareTest extends TestCase {
         $this->get('/manual/nada')->assertNotFound()->assertDontSee('guia/abrir');
 
         $this->writeImage('tela.png');
-        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->get('/manual/_media/tela.png')->assertRedirect('/login');
         $this->signIn(1);
-        $this->get('/manual/_images/tela.png')->assertOk();
+        $this->get('/manual/_media/tela.png')->assertOk();
     }
 
     public function test_a_translation_at_the_same_address_has_the_same_rule(): void {
@@ -239,22 +239,22 @@ final class SectionMiddlewareTest extends TestCase {
         $this->get('/manual/notas/emitir')->assertRedirect('/login');
     }
 
-    public function test_the_first_page_of_any_language_restricts_the_images(): void {
+    public function test_the_first_page_of_any_language_restricts_the_media(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/index.md', '# Início');
         $this->writeDoc('en/index.md', "---\nmiddleware: auth\n---\n# Home");
         $this->writeImage('tela.png');
 
-        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
-        $this->withCookie('manual_language', 'en')->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->get('/manual/_media/tela.png')->assertRedirect('/login');
+        $this->withCookie('manual_language', 'en')->get('/manual/_media/tela.png')->assertRedirect('/login');
     }
 
-    public function test_a_language_without_a_folder_does_not_open_the_images(): void {
+    public function test_a_language_without_a_folder_does_not_open_the_media(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('en/index.md', "---\nmiddleware: auth\n---\n# Home");
         $this->writeImage('tela.png');
 
-        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->get('/manual/_media/tela.png')->assertRedirect('/login');
         $this->get('/manual')->assertRedirect('/login');
     }
 

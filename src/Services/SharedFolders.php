@@ -10,7 +10,7 @@ use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Finds what the pages use from a folder such as "_images": first in the folder of the current language, then in the one
+ * Finds what the pages use from a folder such as "_media": first in the folder of the current language, then in the one
  * that every language shares, and then in the other languages, whose pages are shown while they are not translated.
  */
 final class SharedFolders {
@@ -42,8 +42,8 @@ final class SharedFolders {
     }
 
     /**
-     * @param  string  $folder  Such as "_images".
-     * @param  string  $path  Relative to the source folder, such as "_images/logo.svg".
+     * @param  string  $folder  Such as "_media".
+     * @param  string  $path  Relative to the source folder, such as "_media/logo.svg".
      * @return array{root: string, file: string}|null
      */
     public function locate(string $folder, string $path): ?array {

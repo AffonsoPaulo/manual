@@ -35,10 +35,10 @@ Write the path to the file, and the manual takes care of the URL:
 [Callouts](writing-pages.md#callouts)
 ```
 
-Save images in the `_images` folder. The text in quotes is the caption:
+Save images in the `_media` folder. The text in quotes is the caption:
 
 ```md
-![Login screen](@image/login.png "Login screen")
+![Login screen](@media/login.png "Login screen")
 ```
 
 ## Callouts

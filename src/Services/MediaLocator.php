@@ -6,12 +6,14 @@ namespace ServeraCloud\Manual\Services;
 
 use finfo;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use ServeraCloud\Manual\Support\Video;
 
 /**
- * Finds the images that may be served. The image route and "manual:build" share these rules.
+ * Finds the images and videos that may be served, from the "_media" folder. Their route and "manual:build" share
+ * these rules.
  */
-final class ImageLocator {
-    public const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico'];
+final class MediaLocator {
+    public const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico', ...Video::EXTENSIONS];
 
     public function __construct(
         private readonly ConfigRepository $config,
@@ -25,19 +27,19 @@ final class ImageLocator {
      * @return array{path: string, type: string}|null
      */
     public function find(string $path): ?array {
-        if (! (bool) $this->config->get('manual.images.enabled', true)) {
+        if (! (bool) $this->config->get('manual.media.enabled', true)) {
             return null;
         }
 
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
-        $allowed = (array) $this->config->get('manual.images.extensions', self::EXTENSIONS);
+        $allowed = (array) $this->config->get('manual.media.extensions', self::EXTENSIONS);
 
         if (! in_array($extension, array_map(strtolower(...), $allowed), strict: true)) {
             return null;
         }
 
-        $file = $this->folders->locate($this->paths->imagesFolder(), $path)['file'] ?? null;
+        $file = $this->folders->locate($this->paths->mediaFolder(), $path)['file'] ?? null;
 
         if ($file === null) {
             return null;
@@ -47,13 +49,15 @@ final class ImageLocator {
 
         if ($extension === 'svg' && str_starts_with($type, 'text/') && $this->isSvg($file)) {
             $type = 'image/svg+xml';
+        } elseif ($extension === 'ogv' && $type === 'application/ogg') {
+            $type = 'video/ogg';
         }
 
-        return str_starts_with($type, 'image/') ? ['path' => $file, 'type' => $type] : null;
+        return str_starts_with($type, Video::isFile($path) ? 'video/' : 'image/') ? ['path' => $file, 'type' => $type] : null;
     }
 
     public function hasExactName(string $path): bool {
-        return $this->folders->hasExactName($this->paths->imagesFolder(), $path);
+        return $this->folders->hasExactName($this->paths->mediaFolder(), $path);
     }
 
     /**
@@ -63,9 +67,9 @@ final class ImageLocator {
      * @return string|null  Relative to the source folder.
      */
     public function darkVersion(string $path): ?string {
-        $folder = $this->paths->imagesFolder();
+        $folder = $this->paths->mediaFolder();
         $dark = (string) preg_replace('/(?<!\.dark)(\.[^.\/]+)$/i', '.dark$1', $path);
-        $root = $dark === $path ? null : $this->folders->locate($folder, $path)['root'] ?? null;
+        $root = $dark === $path || Video::isFile($path) ? null : $this->folders->locate($folder, $path)['root'] ?? null;
 
         return $root !== null && $this->folders->has($root, $folder, $dark) ? $dark : null;
     }
@@ -79,22 +83,22 @@ final class ImageLocator {
         return array_values(array_filter($this->all(), function (string $name): bool {
             $light = (string) preg_replace('/\.dark(\.[^.\/]+)$/i', '$1', $name);
 
-            return $light !== $name && $this->find($light) === null;
+            return $light !== $name && ! Video::isFile($name) && $this->find($light) === null;
         }));
     }
 
     /**
-     * A cached page knows which images exist and the size of some of them.
+     * A cached page knows which images and videos exist, and the size of some of them.
      */
     public function signature(): string {
-        return $this->folders->signature($this->paths->imagesFolder());
+        return $this->folders->signature($this->paths->mediaFolder());
     }
 
     /**
-     * @return list<string>  Every image, relative to the source folder.
+     * @return list<string>  Every image and video, relative to the source folder.
      */
     public function all(): array {
-        return $this->folders->all($this->paths->imagesFolder());
+        return $this->folders->all($this->paths->mediaFolder());
     }
 
     /**

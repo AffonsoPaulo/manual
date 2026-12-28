@@ -50,13 +50,13 @@ For any other link, such as your blog, set the name, icon and URL yourself:
     'github' => 'https://github.com/your-account',
     [
         'label' => 'Blog',
-        'icon' => '@image/blog.svg',
+        'icon' => '@media/blog.svg',
         'url' => 'https://example.com/blog',
     ],
 ],
 ```
 
-`icon` is an SVG file in the `_images` folder or, without the `@image/`, one you already have in `public/`. It's shown in the same color as the other icons, in both light and dark themes. The name appears on hover, and screen readers read it aloud.
+`icon` is an SVG file in the `_media` folder or, without the `@media/`, one you already have in `public/`. It's shown in the same color as the other icons, in both light and dark themes. The name appears on hover, and screen readers read it aloud.
 
 If you'd rather have the icons next to the search box, change their position:
 

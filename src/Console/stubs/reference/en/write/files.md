@@ -6,7 +6,7 @@ icon: paperclip
 
 # Files
 
-A spreadsheet template, a contract, a guide to print: anything readers need to open or download can live alongside your manual. The files on this page are real, so go ahead and click them.
+A spreadsheet template, a contract, a guide to print: anything readers need to open or download can live alongside your manual. Images and videos shown on a page have [a folder of their own](images.md). The files on this page are real, so go ahead and click them.
 
 ## Add a file
 

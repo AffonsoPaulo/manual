@@ -46,7 +46,7 @@ Tudo fica em `docs/manual`, uma pasta comum do projeto, que deve ir para o Git j
 
 ```
 docs/manual
-├── _images/               capturas de tela e outras imagens
+├── _media/               imagens e vídeos
 ├── index.md               página inicial
 └── guia/                  uma seção do menu
     ├── index.md

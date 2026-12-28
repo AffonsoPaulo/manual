@@ -118,7 +118,7 @@ final class BlockChecker {
         return sprintf('"%s" does not appear, because HTML is removed. ', $matches[1]) . match (true) {
             $tag === 'br' && $this->isInCell($node) => 'A table cell has only one line.',
             $tag === 'br' => 'To break the line, end it with "\\".',
-            $tag === 'img' => 'Write ![Description](@image/name.png).',
+            $tag === 'img' => 'Write ![Description](@media/name.png).',
             $tag === 'table' => 'Write the table with "|", as in Markdown.',
             $tag === 'details' => 'Write [!DETAILS title="Question"] … [/DETAILS].',
             $node instanceof HtmlBlock => 'The text next to it does not appear either. Leave only the text, or put it between backticks to show the tag.',
@@ -183,10 +183,10 @@ final class BlockChecker {
      */
     private function foreignMark(string $line): ?string {
         return match (true) {
-            preg_match('/!\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write ![Description](%s).', $matches[0], str_contains($matches[1], ' ') ? '<@image/' . basename($matches[1]) . '>' : '@image/' . basename($matches[1])),
+            preg_match('/!\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write ![Description](%s).', $matches[0], str_contains($matches[1], ' ') ? '<@media/' . basename($matches[1]) . '>' : '@media/' . basename($matches[1])),
             preg_match('/(?<!\\\\)\[\[(?=[^\s\[\]])[^\[\]\n]+\]\](?![(\[])/', $line, $matches) === 1 => sprintf('"%s" appears as text. Write [Text](page.md).', $matches[0]),
             preg_match('/^(?::::[ \t]*|!!![ \t]+)(\p{L}+)/iu', $line, $matches) === 1 => sprintf('"%1$s" appears as text. Write [!%2$s] … [/%2$s].', $matches[0], strtoupper(in_array(strtolower($matches[1]), ManualBlock::CALLOUTS, strict: true) ? $matches[1] : 'note')),
-            preg_match('/(?<![\]\\\\])(\[(?![ xX]\])[^\[\]]+\]) \((?:[^()\s]+\.md(?:#[^()\s]*)?|https?:\/\/[^()\s]+|@(?:file|image)s?\/[^()]+)\)/', $line, $matches) === 1 => sprintf('%s is not a link. Remove the space between "]" and "(".', $matches[1]),
+            preg_match('/(?<![\]\\\\])(\[(?![ xX]\])[^\[\]]+\]) \((?:[^()\s]+\.md(?:#[^()\s]*)?|https?:\/\/[^()\s]+|@(?:media|files?)\/[^()]+)\)/', $line, $matches) === 1 => sprintf('%s is not a link. Remove the space between "]" and "(".', $matches[1]),
             preg_match('/^[•·▪◦][\s\x{A0}]*[\p{L}\p{N}]/u', $line) === 1 => sprintf('"%s" does not start a list. Write "-" and a space.', mb_substr($line, 0, 1)),
             default => null,
         };
@@ -221,19 +221,23 @@ final class BlockChecker {
     }
 
     /**
-     * "![Screen](@image/)" and "[Text]()", left to be finished later.
+     * "![Screen](@media/)" and "[Text]()", left to be finished later.
      */
     private function withoutAddress(Image|Link $node): ?string {
         $text = StringContainerHelper::getChildText($node);
 
         return match (true) {
-            $node instanceof Image && preg_match('~^(?:@(?:images?)?/*)?$~', trim($node->getUrl())) === 1 => sprintf('the image "%1$s" has no file. Write ![%1$s](@image/name.png).', $text),
+            $node instanceof Image && preg_match('~^(?:@(?:media)?/*)?$~', trim($node->getUrl())) === 1 => sprintf('the image "%1$s" has no file. Write ![%1$s](@media/name.png).', $text),
             $node instanceof Link && trim($node->getUrl()) === '' => sprintf('the link "%s" leads nowhere. Write its address between "(" and ")".', $text),
             default => null,
         };
     }
 
     private function fileOfTheComputer(string $url): ?string {
+        if (preg_match('~^@images?/+(.*)$~s', $url, $matches) === 1) {
+            return sprintf('there is no "@image/". Images and videos are in the folder "%s", and are written as "@media/%s".', $this->paths->mediaFolder(), rawurldecode($matches[1]));
+        }
+
         return preg_match('~^(?:[a-z]:(?:[\\\\/]|%5C)|file:)~i', $url) === 1
             ? sprintf('"%s" is on your computer, where readers cannot open it. Copy it to the folder of the images or of the files.', rawurldecode($url))
             : null;
@@ -268,7 +272,7 @@ final class BlockChecker {
         }
 
         // Names of files may have parentheses, as in "Screenshot (12).png".
-        $file = '(@(?:image|file)s?/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?|(?:https?://|mailto:|tel:)[^()\n"“”<>]*[^()\n"“”<> ])';
+        $file = '(@(?:media|files?)/[^\n"“”<>]*?\.[a-z0-9]{2,5}|[^()\n"“”<>]+?\.md(?:#[^ ()\n"“”]*)?|(?:https?://|mailto:|tel:)[^()\n"“”<>]*[^()\n"“”<> ])';
 
         if (preg_match('~\]\(tel:((?=[^)]* |\()(?:[+\d ./-]|\([\d ]*\))+)\)~i', $text, $matches) === 1) {
             return sprintf('the address has spaces, so the link appears as text. Write (tel:%s).', preg_replace('/[^\d+]/', '', $matches[1]));
@@ -643,7 +647,7 @@ final class BlockChecker {
      * Written like the other blocks.
      */
     private function videoBlock(string $url = '', string $title = ''): string {
-        return sprintf('there is no block named [!VIDEO]. A video is written like an image: ![%s](%s).', $title ?: 'What it shows', $url ?: '@file/tour.mp4');
+        return sprintf('there is no block named [!VIDEO]. A video is written like an image: ![%s](%s).', $title ?: 'What it shows', $url ?: '@media/tour.mp4');
     }
 
     /**

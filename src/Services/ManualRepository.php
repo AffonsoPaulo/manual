@@ -33,7 +33,7 @@ final class ManualRepository {
         private readonly PortableUrls $portableUrls,
         private readonly PageChecker $checker,
         private readonly PageCards $cards,
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly FileLocator $files,
         private readonly SharedFolders $folders,
         private readonly PageAccess $access,
@@ -59,7 +59,7 @@ final class ManualRepository {
         $debug = (bool) $this->config->get('app.debug', false);
         $html = $this->portableUrls->expand($this->portableHtml($portableDocument, $portable));
         $navigation = $this->navigation($manifest, $document);
-        $children = $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::image(...)) : [];
+        $children = $document->isIndex ? $this->cards->siblings($manifest, $document, ManualUrl::document(...), ManualUrl::media(...)) : [];
         $warnings = $debug ? $this->checker->warnings($portableDocument, $portable) : [];
 
         return new RenderedManualPage(
@@ -163,14 +163,14 @@ final class ManualRepository {
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         return $this->cache->together(fn(): array => $this->folders->readOnce($this->validate(...)));
     }
 
     /**
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_images: list<string>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, drafts: list<string>, warnings: array<string, list<string>>, restricted: array<string, int>, orphan_media: list<string>, errors: list<DocumentError>, routes: array<string, string>}
      */
     private function validate(): array {
         $this->scanner->waitForSavedFiles();
@@ -181,7 +181,7 @@ final class ManualRepository {
         $warnings = [];
         $restricted = [];
         $errors = $manifest->errors;
-        $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
+        $mediaEnabled = (bool) $this->config->get('manual.media.enabled', true);
 
         foreach ($manifest->documents as $document) {
             try {
@@ -214,7 +214,7 @@ final class ManualRepository {
             'drafts' => array_column(array_filter($manifest->documents, fn(DocumentDescriptor $document): bool => $document->draft), 'relativePath'),
             'warnings' => array_filter($warnings),
             'restricted' => $restricted,
-            'orphan_images' => $imagesEnabled ? $this->images->orphanDarkVersions() : [],
+            'orphan_media' => $mediaEnabled ? $this->media->orphanDarkVersions() : [],
             'errors' => $errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
         ];
@@ -346,9 +346,9 @@ final class ManualRepository {
             'page',
             $manifest->signature,
             $document->relativePath,
-            (string) (int) $this->config->get('manual.images.enabled', true),
-            (string) $this->config->get('manual.images.path', '_images'),
-            $this->images->signature(),
+            (string) (int) $this->config->get('manual.media.enabled', true),
+            (string) $this->config->get('manual.media.path', '_media'),
+            $this->media->signature(),
             // Only this block shows the size of a file.
             stripos($document->markdown, '[!file') === false ? '' : $this->files->signature(),
             (string) json_encode($this->config->get('manual.files'), JSON_PARTIAL_OUTPUT_ON_ERROR),
@@ -365,7 +365,7 @@ final class ManualRepository {
                 $document,
                 $manifest,
                 fn(string $path): string => ManualUrl::document($path, $urls),
-                $this->fileUrlGenerator('images', 'manual.image', ManualUrl::image(...), $urls),
+                $this->fileUrlGenerator('media', 'manual.media', ManualUrl::media(...), $urls),
                 $this->fileUrlGenerator('files', 'manual.file', ManualUrl::download(...), $urls),
             );
         });

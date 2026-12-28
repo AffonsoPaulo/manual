@@ -58,7 +58,7 @@ To use an image instead of the icon:
 image: installation.svg
 ```
 
-For `icon`, use the name of a [Lucide icon](https://lucide.dev/icons). For `image`, use a file from the `_images` folder. If you set both, the image wins. To keep the cards the same height, use the same option for every page in a section.
+For `icon`, use the name of a [Lucide icon](https://lucide.dev/icons). For `image`, use a file from the `_media` folder. If you set both, the image wins. To keep the cards the same height, use the same option for every page in a section.
 
 ## Short title for the menu
 
@@ -208,7 +208,7 @@ A misspelled name, such as `titel` instead of `title`, doesn't take the page dow
 | `redirect_from` | An old URL or a list of them | [Change a URL without losing old links](../organize/addresses.md#change-a-url-without-losing-old-links) |
 | `key` | Text | [Permanent key](#permanent-key) |
 | `icon` | Icon name | Icon for the [card](#card-icon-or-image) or the [section](../organize/sections.md#section-icon-and-color) |
-| `image` | A file in the `_images` folder | Image for the [card](#card-icon-or-image) |
+| `image` | A file in the `_media` folder | Image for the [card](#card-icon-or-image) |
 | `page_actions` | A list with `markdown`, `link` and `edit` | [Page buttons](#page-buttons) |
 | `color` | A name, such as `teal`; hex, `rgb()`, `hsl()` or `oklch()`; or a list with the light and dark colors | [Section color](../organize/sections.md#section-icon-and-color). Only in a folder's `index.md` |
 | `layout` | `home` | [Home page](blocks.md#build-a-home-page). Only in the root `index.md` |

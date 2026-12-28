@@ -37,7 +37,7 @@ O arquivo de destino não existe. Confira o nome e a pasta. Arquivos para baixar
 
 ## A imagem não aparece
 
-Confira se ela está na pasta `_images` e se tem um dos [formatos aceitos](../write/images.md#formatos-de-imagem-aceitos).
+Confira se ela está na pasta `_media` e se tem um dos [formatos aceitos](../write/images.md#formatos-aceitos).
 
 Se ela aparece no seu computador, mas não no servidor, compare as maiúsculas e minúsculas do nome. Se estiverem iguais, veja o próximo item.
 

@@ -18,7 +18,7 @@ use ServeraCloud\Manual\Support\Suggestion;
 final class ConfigChecker {
     public function __construct(
         private readonly ConfigRepository $config,
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly ManualPathResolver $paths,
         private readonly PageFieldChecker $fields,
         private readonly ViewFactory $views,
@@ -181,7 +181,9 @@ final class ConfigChecker {
         $warnings = [];
 
         foreach ($written as $name => $path) {
-            if (is_string($path) && preg_match('~^@images?/+(.+)$~', $path, $matches) && ! $this->images->hasExactName($this->paths->imagesFolder() . '/' . $matches[1])) {
+            if (is_string($path) && preg_match('~^@images?/+(.+)$~', $path, $matches)) {
+                $warnings[] = sprintf('there is no "@image/", used in "%s". Write "@media/%s".', $name, $matches[1]);
+            } elseif (is_string($path) && preg_match('~^@media/+(.+)$~', $path, $matches) && ! $this->media->hasExactName($this->paths->mediaFolder() . '/' . $matches[1])) {
                 $warnings[] = sprintf('missing image in "%s": %s', $name, $path);
             } elseif (is_string($path) && preg_match('~^(?!@|[a-z][a-z\d+.-]*:|//).+\.(?:svg|png|jpe?g|gif|webp|avif|ico)$~i', $path) === 1 && ! is_file(public_path($path))) {
                 $warnings[] = sprintf('missing image in "%s", which must be inside "public": %s', $name, $path);

@@ -87,7 +87,7 @@ final class MarkdownRenderer {
     public function __construct(
         private readonly MarkdownEngine $markdown,
         private readonly ManualPathResolver $paths,
-        private readonly ImageLocator $images,
+        private readonly MediaLocator $media,
         private readonly FileLocator $files,
         private readonly PageCards $cards,
         private readonly BlockRenderer $blocks,
@@ -369,20 +369,22 @@ final class MarkdownRenderer {
     }
 
     /**
-     * "![What it shows](@file/tour.mp4)". Among other things there is no room for a player, so it becomes a link.
+     * "![What it shows](@media/tour.mp4)". Among other things there is no room for a player, so it becomes a link.
      */
     private function embedVideos(DOMDocument $dom, RawHtml $raw): void {
         foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
             $video = Video::from($image->getAttribute('src'));
             $parent = $image->parentNode;
 
-            if ($video === null || ! $parent instanceof DOMElement || $parent->tagName === 'a') {
+            if ($video === null || ! $parent instanceof DOMElement) {
                 continue;
             }
 
             $title = $image->getAttribute('alt');
 
-            if ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td'], strict: true) && $parent->childNodes->length === 1)) {
+            if ($parent->tagName === 'a') {
+                $parent->replaceChild($dom->createTextNode($title ?: ManualText::get('video')), $image);
+            } elseif ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td'], strict: true) && $parent->childNodes->length === 1)) {
                 $parent->replaceChild($raw->node($dom, $this->blocks->video($video, $title)), $image);
             } else {
                 $link = $dom->createElement('a');
@@ -419,6 +421,11 @@ final class MarkdownRenderer {
     private function addDarkVersions(DOMDocument $dom, DocumentDescriptor $document): void {
         foreach (iterator_to_array($dom->getElementsByTagName('img')) as $image) {
             [$light, $written] = array_pad(explode('#dark=', $image->getAttribute('src'), 2), 2, null);
+
+            if (Video::isFile($light)) {
+                continue;
+            }
+
             $image->setAttribute('src', $light);
             $dark = $written === null ? $this->siblingDarkVersion($light, $document) : $this->darkReference($light, $written, $document);
 
@@ -440,7 +447,7 @@ final class MarkdownRenderer {
             foreach ([['light', $image], ['dark', $copy]] as [$theme, $version]) {
                 $version->setAttribute('class', trim($version->getAttribute('class') . ' manual-only-' . $theme));
                 $path = $this->imagePath($version->getAttribute('src'), $document);
-                $file = $path === null ? null : $this->images->find($path);
+                $file = $path === null ? null : $this->media->find($path);
                 $size = $file === null ? false : @getimagesize($file['path']);
 
                 // A size chosen by the author is kept.
@@ -456,13 +463,13 @@ final class MarkdownRenderer {
 
     private function siblingDarkVersion(string $light, DocumentDescriptor $document): ?string {
         $path = $this->imagePath($light, $document);
-        $dark = $path === null ? null : $this->images->darkVersion($path);
+        $dark = $path === null ? null : $this->media->darkVersion($path);
 
-        return $dark === null ? null : '@image/' . implode('/', array_map(rawurlencode(...), explode('/', substr($dark, strlen($this->paths->imagesFolder()) + 1))));
+        return $dark === null ? null : '@media/' . implode('/', array_map(rawurlencode(...), explode('/', substr($dark, strlen($this->paths->mediaFolder()) + 1))));
     }
 
     /**
-     * What is written in "#dark=": a full address, @image/ or a path from the folder of the light image.
+     * What is written in "#dark=": a full address, @media/ or a path from the folder of the light image.
      */
     private function darkReference(string $light, string $written, DocumentDescriptor $document): ?string {
         if (preg_match('~^https?://~i', $written)) {
@@ -474,10 +481,10 @@ final class MarkdownRenderer {
             return null;
         }
 
-        $reference = preg_match('~^@images?/~', $written) ? $written : preg_replace('~[^/]*$~', '', explode('?', $light)[0]) . $written;
+        $reference = preg_match('~^@media/~', $written) ? $written : preg_replace('~[^/]*$~', '', explode('?', $light)[0]) . $written;
         $path = $this->imagePath($reference, $document);
 
-        return $path === null || ($this->images->find($path) !== null && $this->images->hasExactName($path)) ? $reference : null;
+        return $path === null || ($this->media->find($path) !== null && $this->media->hasExactName($path)) ? $reference : null;
     }
 
     /**
@@ -771,7 +778,7 @@ final class MarkdownRenderer {
      * @return iterable<array{0: DOMElement, 1: string, 2: string}>
      */
     private function pageReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
-        $folders = [$this->paths->imagesFolder() . '/', $this->paths->filesFolder() . '/'];
+        $folders = [$this->paths->mediaFolder() . '/', $this->paths->filesFolder() . '/'];
 
         foreach ($this->localReferences($dom, 'a', 'href') as $reference) {
             if (! Str::startsWith((string) $this->pathFromSource($reference[1], $document), $folders)) {
@@ -807,7 +814,7 @@ final class MarkdownRenderer {
         $dom = $this->dom($this->markdown->toHtml($document->markdown));
 
         foreach ($this->imageReferences($dom, $document) as [, , $written, , $path]) {
-            if ($this->images->find($path) === null || ! $this->images->hasExactName($path)) {
+            if ($this->media->find($path) === null || ! $this->media->hasExactName($path)) {
                 $missing[$written] = $written;
             }
         }
@@ -822,7 +829,7 @@ final class MarkdownRenderer {
 
         $card = $this->cards->imagePath($document);
 
-        if ($card !== null && ($this->images->find($card) === null || ! $this->images->hasExactName($card))) {
+        if ($card !== null && ($this->media->find($card) === null || ! $this->media->hasExactName($card))) {
             $missing[$card] = (string) $document->frontMatter['image'];
         }
 
@@ -884,12 +891,12 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Images of the page, and links that point to the images folder.
+     * Images and videos of the page, and links that point to their folder.
      *
      * @return iterable<array{0: DOMElement, 1: string, 2: string, 3: string, 4: string}>  Node, attribute, path as written, suffix and path from the source folder.
      */
     private function imageReferences(DOMDocument $dom, DocumentDescriptor $document): iterable {
-        $folder = $this->paths->imagesFolder() . '/';
+        $folder = $this->paths->mediaFolder() . '/';
         $files = $this->paths->filesFolder() . '/';
 
         foreach (['img' => 'src', 'a' => 'href'] as $tag => $attribute) {
@@ -913,12 +920,12 @@ final class MarkdownRenderer {
     }
 
     private function pathFromSource(string $path, DocumentDescriptor $document): ?string {
-        if (str_starts_with($path, '/') || preg_match('~^@(?:image|file)s?/+$~', $path)) {
+        if (str_starts_with($path, '/') || preg_match('~^@(?:media|files?)/+$~', $path)) {
             return null;
         }
 
-        $resolved = preg_match('~^@(image|file)s?/+(.*)$~s', $path, $matches)
-            ? ($matches[1] === 'image' ? $this->paths->imagesFolder() : $this->paths->filesFolder()) . '/' . $matches[2]
+        $resolved = preg_match('~^@(media|files?)/+(.*)$~s', $path, $matches)
+            ? ($matches[1] === 'media' ? $this->paths->mediaFolder() : $this->paths->filesFolder()) . '/' . $matches[2]
             : $this->resolveRelativePath($document, $path);
 
         return $resolved === '' ? null : $resolved;

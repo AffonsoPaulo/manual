@@ -71,8 +71,8 @@ final class ManualUrl {
             : self::generate('manual.document', $routePath, $urls);
     }
 
-    public static function image(string $path, ?UrlGenerator $urls = null): string {
-        return self::withLanguage(self::generate('manual.image', $path, $urls));
+    public static function media(string $path, ?UrlGenerator $urls = null): string {
+        return self::withLanguage(self::generate('manual.media', $path, $urls));
     }
 
     /**
@@ -83,11 +83,11 @@ final class ManualUrl {
     }
 
     /**
-     * A file of the settings: "@image/logo.svg" from the images folder, a path inside public/ or a full address.
+     * A file of the settings: "@media/logo.svg" from the "_media" folder, a path inside public/ or a full address.
      */
     public static function file(string $path): string {
-        return preg_match('~^@images?/+(.+)$~', $path, $matches) && Route::has('manual.image')
-            ? self::image(app(ManualPathResolver::class)->imagesFolder() . '/' . $matches[1])
+        return preg_match('~^@media/+(.+)$~', $path, $matches) && Route::has('manual.media')
+            ? self::media(app(ManualPathResolver::class)->mediaFolder() . '/' . $matches[1])
             : asset($path);
     }
 

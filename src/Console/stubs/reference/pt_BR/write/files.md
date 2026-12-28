@@ -6,7 +6,7 @@ icon: paperclip
 
 # Arquivos
 
-Um modelo de planilha, um contrato, um guia para imprimir: tudo o que o leitor precisa abrir ou baixar pode ficar junto com o manual. Os arquivos desta página são de verdade, então clique neles à vontade.
+Um modelo de planilha, um contrato, um guia para imprimir: tudo o que o leitor precisa abrir ou baixar pode ficar junto com o manual. Imagens e vídeos que aparecem na página têm [outra pasta](images.md). Os arquivos desta página são de verdade, então clique neles à vontade.
 
 ## Adicionar um arquivo
 

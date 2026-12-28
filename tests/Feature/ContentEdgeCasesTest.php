@@ -173,7 +173,7 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->writeDoc('meu guia.md', '# G');
         $this->writeImage('minha foto.png');
 
-        $html = $this->html('[a](instituição.md#topo) [b](<meu guia.md>) ![c](<_images/minha foto.png>) ![d](<@image/minha foto.png?v=1>)');
+        $html = $this->html('[a](instituição.md#topo) [b](<meu guia.md>) ![c](<_media/minha foto.png>) ![d](<@media/minha foto.png?v=1>)');
         preg_match_all('/(?:href|src)="([^"]+)"/', $html, $matches);
 
         $this->assertCount(4, $matches[1]);
@@ -201,7 +201,7 @@ final class ContentEdgeCasesTest extends TestCase {
 
         $this->writeDoc('duvida.md', "---\nslug: 'como-funciona?'\n---\n# Título de " . md5('duvida.md'));
         $this->writeImage('print #1 {a}.png');
-        $this->writeDoc('page.md', "# P\n\n[c](C%23.md) [d]({{ doc_public('usuarios/{id}') }})\n\n![i](@image/print%20%231%20{a}.png)");
+        $this->writeDoc('page.md', "# P\n\n[c](C%23.md) [d]({{ doc_public('usuarios/{id}') }})\n\n![i](@media/print%20%231%20{a}.png)");
 
         $open = fn(string $url) => $this->get((string) strtok(html_entity_decode($url), '#'))->assertOk();
         $repository = app(ManualRepository::class);

@@ -37,7 +37,7 @@ The file it points to doesn't exist. Check the name and the folder. Files to dow
 
 ## An image doesn't show up
 
-Make sure it's in the `_images` folder and in one of the [supported formats](../write/images.md#supported-image-formats).
+Make sure it's in the `_media` folder and in one of the [supported formats](../write/images.md#supported-formats).
 
 If it works on your computer but not on the server, compare the uppercase and lowercase letters in its name. If those match, see the next section.
 

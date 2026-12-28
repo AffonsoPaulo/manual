@@ -13,13 +13,13 @@ final class UnusualSettingsTest extends TestCase {
     public function test_the_prefix_can_have_parameters(): void {
         $this->registerWithPrefix('{conta}/ajuda');
         URL::defaults(['conta' => 'acme']);
-        $this->writeDoc('index.md', "# Início\n\n[Guia](guia.md)\n\n![Foto](@image/a.png)");
+        $this->writeDoc('index.md', "# Início\n\n[Guia](guia.md)\n\n![Foto](@media/a.png)");
         $this->writeDoc('guia.md', '# Guia rápido');
         $this->writeImage('a.png');
 
         $this->get('/acme/ajuda/guia')->assertOk()->assertSee('Guia rápido');
         $this->get('/acme/ajuda')->assertOk()->assertSee('/acme/ajuda/guia"', false);
-        $this->get('/acme/ajuda/_images/a.png')->assertOk();
+        $this->get('/acme/ajuda/_media/a.png')->assertOk();
         $this->get('/acme/ajuda/_manual/assets/ui.js')->assertOk();
         $this->get('/acme/ajuda/_manual/search.json')->assertJsonCount(2, 'documents');
     }

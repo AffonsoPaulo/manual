@@ -48,7 +48,7 @@ Encontre o passo a passo de cada tarefa.
 [!BUTTON outline] [Ver os links](links.md)
 
 [!ASIDE]
-![Tela do manual](@image/pagina-inicial.webp)
+![Tela do manual](@media/pagina-inicial.webp)
 [/ASIDE]
 [/HERO]
 ```
@@ -62,7 +62,7 @@ Encontre o passo a passo de cada tarefa.
 [!BUTTON outline] [Ver os links](links.md)
 
 [!ASIDE]
-![Tela do manual](@image/pagina-inicial.webp)
+![Tela do manual](@media/pagina-inicial.webp)
 [/ASIDE]
 [/HERO]
 
@@ -158,7 +158,7 @@ Para mostrar uma imagem no lugar do ícone, escreva-a antes do link:
 
 ```md
 [!CARDS]
-- ![](@image/loja.webp) [Loja](https://example.com) Veja os planos.
+- ![](@media/loja.webp) [Loja](https://example.com) Veja os planos.
 [/CARDS]
 ```
 

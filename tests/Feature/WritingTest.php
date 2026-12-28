@@ -44,7 +44,7 @@ final class WritingTest extends TestCase {
     public function test_warnings_suggest_what_the_author_meant(): void {
         $this->writeImage('Telas/Login.png');
         $this->writeDoc('1.guia/2.instalação.md', "# I\n\n## Passo a passo");
-        $this->writeDoc('guia/a.md', "---\ntitel: A\norde: 2\nautor: eu\n---\n# A\n\n[x](instalacao.md) [y](instalação.md#passo-a-pasos) [z](/instalação.md) [w](nada-parecido.md)\n\n![](@image/login.png)\n\n[!CARDS colums=2 from=page]\n\n[!CARD]\n\n[!HERO big=1]\na\n[/HERO]\n\n[!NOTE] Texto na mesma linha\n\n> [!TIP]\n> certo");
+        $this->writeDoc('guia/a.md', "---\ntitel: A\norde: 2\nautor: eu\n---\n# A\n\n[x](instalacao.md) [y](instalação.md#passo-a-pasos) [z](/instalação.md) [w](nada-parecido.md)\n\n![](@media/login.png)\n\n[!CARDS colums=2 from=page]\n\n[!CARD]\n\n[!HERO big=1]\na\n[/HERO]\n\n[!NOTE] Texto na mesma linha\n\n> [!TIP]\n> certo");
 
         $this->assertSame([
             '"titel" does nothing. Did you mean "title"?',
@@ -58,7 +58,7 @@ final class WritingTest extends TestCase {
             'broken link: instalação.md#passo-a-pasos. Did you mean "instalação.md#passo-a-passo"?',
             'broken link: /instalação.md. Did you mean "/guia/instalação.md"?',
             'broken link: nada-parecido.md',
-            'missing image: @image/login.png. Did you mean "@image/Telas/Login.png"?',
+            'missing image: @media/login.png. Did you mean "@media/Telas/Login.png"?',
         ], $this->warnings('guia/a.md'));
     }
 
@@ -102,7 +102,7 @@ final class WritingTest extends TestCase {
 
     public function test_the_warnings_of_a_page_say_what_where_and_how(): void {
         $this->writeDoc('_includes/aviso.md', '[z](fora.md)');
-        $this->writeDoc('guia/a.md', "---\ndescricao: x\n---\n# A\n\n[b](nada.md)\n\n[!DICA]\n\n[](https://x.test) ![Ola. \"<b>](@image/) [c](<a b.md>)\n\n[!INCLUDE file=\"aviso.md\"]");
+        $this->writeDoc('guia/a.md', "---\ndescricao: x\n---\n# A\n\n[b](nada.md)\n\n[!DICA]\n\n[](https://x.test) ![Ola. \"<b>](@media/) [c](<a b.md>)\n\n[!INCLUDE file=\"aviso.md\"]");
         $problems = array_map(
             fn(PageProblem $problem): array => [(string) $problem->text, (string) $problem->solution, $problem->place],
             PageProblem::all($this->warningsWithLines('guia/a.md'), app(ManualRepository::class)->page('guia/a')->document),
@@ -145,8 +145,8 @@ final class WritingTest extends TestCase {
         $this->writeDoc('index.md', '# A');
         $this->get('/manual')->assertDontSee('rel="icon"', false);
 
-        config()->set('manual.theme.favicon', '@image/icone.svg');
-        $this->get('/manual')->assertSee('<link rel="icon" href="http://localhost/manual/_images/icone.svg">', false);
+        config()->set('manual.theme.favicon', '@media/icone.svg');
+        $this->get('/manual')->assertSee('<link rel="icon" href="http://localhost/manual/_media/icone.svg">', false);
         $this->get('/manual/nada')->assertNotFound()->assertSee('rel="icon"', false);
 
         config()->set('manual.theme.favicon', 'img/x.png');
@@ -179,7 +179,7 @@ final class WritingTest extends TestCase {
         $this->writeDoc('a/b.md', '# B [1](@/notas/emitri) [0](@/nota/) [2](/notas/emitir) [3](/notas/#x) [4](/vendas) [5](/painel) [6](@/nada-parecido/) [7](/) [8](/manual) [9](@/notas/emitir#nada) ![t](@/)');
 
         $this->assertSame([
-            'line 1: the image "t" has no file. Write ![t](@image/name.png).',
+            'line 1: the image "t" has no file. Write ![t](@media/name.png).',
             'broken link: @/notas/emitri. Did you mean "@/notas/emitir"?',
             'broken link: @/nota/. Did you mean "@/notas"?',
             'broken link: /notas/emitir. Did you mean "@/notas/emitir"?',
@@ -198,12 +198,12 @@ final class WritingTest extends TestCase {
         $this->writeImage('a.png');
         $this->writeImage('a.dark.png');
         $this->writeDoc('b.md', "---\nicon: bell\n---\n# B");
-        $html = $this->html("[!CARDS]\n- ![](@image/a.png) [Loja](https://x.test) Compre\n\n- ![](@image/a.png)\n\n  [](b.md)\n- [Sem](b.md)\n[/CARDS]");
+        $html = $this->html("[!CARDS]\n- ![](@media/a.png) [Loja](https://x.test) Compre\n\n- ![](@media/a.png)\n\n  [](b.md)\n- [Sem](b.md)\n[/CARDS]");
 
         $this->assertSame(2, substr_count($html, 'manual-card-image'));
         $this->assertSame(2, substr_count($html, 'class="manual-only-dark"'));
         $this->assertSame(1, substr_count($html, 'manual-card-icon'));
-        $this->assertStringContainsString('_images/a.dark.png', $html);
+        $this->assertStringContainsString('_media/a.dark.png', $html);
         $this->assertStringNotContainsString('data-manual-zoom', $html);
         $this->assertStringContainsString('Compre', $html);
     }
@@ -448,16 +448,17 @@ final class WritingTest extends TestCase {
     }
 
     public function test_a_mistake_in_a_video_has_a_warning(): void {
-        $this->writeDoc('_files/a.mp4', 'x');
-        $this->writeDoc('a.md', "![](@file/a.mp4)\n\n![Canal](https://www.youtube.com/@canal)\n\n![V](@image/a.mp4)\n\n[!VIDEO url=\"@file/a.mp4\" title=\"Tour\"]\n\n[!VIDEO](https://youtu.be/dQw4w9WgXcQ)\n\n[!VÍDEO]\n\n![x](javascript:1/a.mp4)");
+        $this->writeDoc('_media/a.mp4', 'x');
+        $this->writeDoc('a.md', "![](@media/a.mp4)\n\n![Canal](https://www.youtube.com/@canal)\n\n![V](@media/b.mp4)\n\n[!VIDEO url=\"@media/a.mp4\" title=\"Tour\"]\n\n[!VIDEO](https://youtu.be/dQw4w9WgXcQ)\n\n[!VÍDEO]\n\n![x](javascript:1/a.mp4)");
 
         $this->assertSame([
-            'line 1: the video has no description, for those who cannot see it. Write ![What it shows](@file/a.mp4).',
+            'line 1: the video has no description, for those who cannot see it. Write ![What it shows](@media/a.mp4).',
             'line 3: "https://www.youtube.com/@canal" is not the address of a video. Copy the one of the page that plays it.',
-            'line 7: there is no block named [!VIDEO]. A video is written like an image: ![Tour](@file/a.mp4).',
+            'line 7: there is no block named [!VIDEO]. A video is written like an image: ![Tour](@media/a.mp4).',
             'line 9: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](https://youtu.be/dQw4w9WgXcQ).',
-            'line 11: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](@file/tour.mp4).',
-            'missing image: @image/a.mp4. Videos go in the folder "_files", and are written as "@file/a.mp4".',
+            'line 11: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](@media/tour.mp4).',
+            'missing video in line 1: @media/a.mp4. The file exists, but what is inside it does not match its extension, or the extension is not in "media.extensions".',
+            'missing video in line 5: @media/b.mp4. Did you mean "@media/a.mp4"?',
         ], $this->warnings('a.md'));
         $this->assertStringNotContainsString('javascript', app(ManualRepository::class)->page('a')->html);
     }
@@ -646,18 +647,18 @@ final class WritingTest extends TestCase {
         yield 'unknown marker' => ['[!LINKTO] [B](b.md)', 'line 1: [!LINKTO] appears as text. Before a link, use [!BUTTON], [!BUTTON outline] or [!ICON name].'];
         yield 'icon without name' => ['[!ICON] [B](b.md)', 'line 1: [!ICON] needs a name, such as [!ICON github]. The names are in https://lucide.dev/icons.'];
         yield 'spaces in the address' => ['See [B](@file/my b.pdf) (a note.md)', 'line 1: the address has spaces, so the link appears as text. Write (<@file/my b.pdf>).'];
-        yield 'spaces and caption' => ['![B](@image/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@image/my b.png> "My caption").'];
-        yield 'parentheses in the name' => ['![B](@image/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@image/Screenshot (12).png>).'];
-        yield 'curly quotes' => ['![B](@image/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@image/b.png "My caption").'];
-        yield 'quotes in a caption' => ['![B](@image/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@image/b.png "The “new” screen").'];
+        yield 'spaces and caption' => ['![B](@media/my b.png "My caption")', 'line 1: the address has spaces, so the link appears as text. Write (<@media/my b.png> "My caption").'];
+        yield 'parentheses in the name' => ['![B](@media/Screenshot (12).png)', 'line 1: the address has spaces, so the link appears as text. Write (<@media/Screenshot (12).png>).'];
+        yield 'curly quotes' => ['![B](@media/b.png “My caption”)', 'line 1: the caption is not between straight quotes, so the link appears as text. Write (@media/b.png "My caption").'];
+        yield 'quotes in a caption' => ['![B](@media/b.png "The "new" screen")', 'line 1: the caption has straight quotes inside, so the link appears as text. Write (@media/b.png "The “new” screen").'];
         yield 'title in a quote' => ['> [!warning] Cuidado', 'line 1: [!WARNING] appears as text. Write [!WARNING title="Title"] … [/WARNING], without the ">".'];
         yield 'callout of Obsidian' => ["> [!info] Aviso\n> texto", 'line 1: [!INFO] appears as text. Write [!NOTE title="Title"] … [/NOTE], without the ">".'];
         yield 'link of Obsidian' => ['Veja [[Página|nome]] e `[[ -f x ]]`', 'line 1: "[[Página|nome]]" appears as text. Write [Text](page.md).'];
-        yield 'image of Obsidian' => ['![[telas/a b.png|300]]', 'line 1: "![[telas/a b.png|300]]" appears as text. Write ![Description](<@image/a b.png>).'];
+        yield 'image of Obsidian' => ['![[telas/a b.png|300]]', 'line 1: "![[telas/a b.png|300]]" appears as text. Write ![Description](<@media/a b.png>).'];
         yield 'callout of Docusaurus' => ["Oi\n\n:::warning\ntexto\n:::", 'line 3: ":::warning" appears as text. Write [!WARNING] … [/WARNING].'];
         yield 'two titles' => ["# A\n\n# B\n\n# C", 'line 3: a page has only one title with "#". Write the others with "##", or the outline leaves them out.'];
         yield 'block of HTML' => ["<div>\ntexto\n</div>", 'line 1: "<div>" does not appear, because HTML is removed. The text next to it does not appear either. Leave only the text, or put it between backticks to show the tag.'];
-        yield 'image in HTML' => ['a <img src="x.png">', 'line 1: "<img src="x.png">" does not appear, because HTML is removed. Write ![Description](@image/name.png).'];
+        yield 'image in HTML' => ['a <img src="x.png">', 'line 1: "<img src="x.png">" does not appear, because HTML is removed. Write ![Description](@media/name.png).'];
         yield 'other extension' => ['[x](a.mdx)', 'broken link: a.mdx. The name of a page ends in ".md". Rename the file.'];
         yield 'order of Docusaurus' => ["---\nsidebar_position: 2\n---\n# A", '"sidebar_position" does nothing. Did you mean "order"?'];
         yield 'publish of Obsidian' => ["---\npublish: false\n---\n# A", '"publish" does nothing. To keep the page from the readers, use "draft: true".'];
@@ -729,7 +730,7 @@ final class WritingTest extends TestCase {
 
     public function test_a_page_goes_to_the_folder_shown_in_the_menu(): void {
         $this->writeDoc('3.contas-a-pagar/a.md', '# A');
-        $this->writeDoc('_images/a.png', 'x');
+        $this->writeDoc('_media/a.png', 'x');
         $this->artisan('manual:make', ['name' => 'images/Formatos'])->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/images/formatos.md');
         $this->artisan('manual:make', ['name' => 'Contas a pagar/Estornar boleto'])->assertSuccessful();
@@ -836,7 +837,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.cache_store', 'rediss');
         config()->set('manual.edit_url', 'https://a.b/edit');
         config()->set('manual.theme.logo', 'img/nada.svg');
-        config()->set('manual.theme.favicon', '@image/nada.ico');
+        config()->set('manual.theme.favicon', '@media/nada.ico');
 
         $this->assertSame([
             'there is no middleware named "atuh", so no page opens.',
@@ -844,7 +845,7 @@ final class WritingTest extends TestCase {
             'there is no cache store named "rediss" in config/cache.php, so every page is built again in each visit.',
             '"edit_url" has no "{path}", so the button of every page opens the same address.',
             'missing image in "theme.logo", which must be inside "public": img/nada.svg',
-            'missing image in "theme.favicon": @image/nada.ico',
+            'missing image in "theme.favicon": @media/nada.ico',
         ], app(ConfigChecker::class)->warnings());
     }
 
@@ -860,11 +861,11 @@ final class WritingTest extends TestCase {
 
     #[DataProvider('freeTexts')]
     public function test_a_title_may_start_with_anything(string $written, string $title): void {
-        $this->writeDoc('a.md', "---\ndescription: " . $written . "\nimage: @image/a b.svg # capa\nmiddleware: web\n---\n# A");
+        $this->writeDoc('a.md', "---\ndescription: " . $written . "\nimage: @media/a b.svg # capa\nmiddleware: web\n---\n# A");
         $document = app(DocumentScanner::class)->scan()->documentForRoute('a');
 
         $this->assertSame($title, $document?->description);
-        $this->assertSame('@image/a b.svg', $document->frontMatter['image']);
+        $this->assertSame('@media/a b.svg', $document->frontMatter['image']);
         $this->assertSame(['web'], $document->frontMatter['middleware']);
     }
 
@@ -907,14 +908,14 @@ final class WritingTest extends TestCase {
         app()->setLocale('pt_BR');
         $this->get('/manual')->assertNotFound()->assertSee('Há páginas fora das pastas de idioma')->assertDontSee('manual:init');
 
-        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@image/nada.png) [y](https://a.b/outra.md) [z](nao%20ha.md) [w](sem.md#parte)');
+        $this->writeDoc('pt_BR/_includes/aviso.md', '[x](nada.md) ![i](@media/nada.png) [y](https://a.b/outra.md) [z](nao%20ha.md) [w](sem.md#parte)');
         $this->writeDoc('pt_BR/a.md', "[!INCLUDE file=\"aviso.md\"]\n\n[y](outra.md)");
         $this->writeDoc('pt_BR/novo/index.md', "---\nredirect_from: velho\n---\n# N");
         $this->writeDoc('pt_BR/novo/p.md', '# P');
         $this->writeDoc('en/velho/index.md', '# V');
 
         ManualLanguages::using('pt_BR', function (): void {
-            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link in _includes/aviso.md: nao ha.md', 'broken link in _includes/aviso.md: sem.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @image/nada.png'], $this->warnings('a.md'));
+            $this->assertSame(['broken link in _includes/aviso.md: nada.md', 'broken link in _includes/aviso.md: nao ha.md', 'broken link in _includes/aviso.md: sem.md', 'broken link: outra.md', 'missing image in _includes/aviso.md: @media/nada.png'], $this->warnings('a.md'));
             $this->assertStringContainsString('leads to "en/velho/index.md"', $this->warnings('novo/index.md')[0]);
         });
 
@@ -1023,11 +1024,11 @@ final class WritingTest extends TestCase {
     }
 
     public function test_links_and_images_without_an_address_have_a_warning(): void {
-        $this->writeDoc('a.md', "# A\n\n![Tela](@image/ \"Legenda\")\n\n![Login]() [Preços]()\n\n[!DICA] texto\n\n[!ATENÇÃO] [A](a.md)\n\n[](a.md) [b](#a)");
+        $this->writeDoc('a.md', "# A\n\n![Tela](@media/ \"Legenda\")\n\n![Login]() [Preços]()\n\n[!DICA] texto\n\n[!ATENÇÃO] [A](a.md)\n\n[](a.md) [b](#a)");
 
         $this->assertSame([
-            'line 3: the image "Tela" has no file. Write ![Tela](@image/name.png).',
-            'line 5: the image "Login" has no file. Write ![Login](@image/name.png).',
+            'line 3: the image "Tela" has no file. Write ![Tela](@media/name.png).',
+            'line 5: the image "Login" has no file. Write ![Login](@media/name.png).',
             'line 5: the link "Preços" leads nowhere. Write its address between "(" and ")".',
             'line 7: there is no block named [!DICA]. Did you mean "[!TIP]"?',
             'line 9: there is no block named [!ATENÇÃO]. Did you mean "[!WARNING]"?',
@@ -1105,7 +1106,7 @@ final class WritingTest extends TestCase {
         config()->set('manual.header', 'bars');
         config()->set('manual.heder', 'bar');
         config()->set('manual.theme.mode', 'black');
-        config()->set('manual.theme.logo', '@image/logo.svg');
+        config()->set('manual.theme.logo', '@media/logo.svg');
         config()->set('manual.theme.tokens', ['acent' => '#000', '--font' => 'x', 'minha-cor' => '#111', 'accent-2' => '#222']);
         config()->set('manual.page_actions', ['copy']);
         config()->set('manual.social', ['mastodon' => 'https://x.test', 'github' => 'https://github.com/x']);
@@ -1118,7 +1119,7 @@ final class WritingTest extends TestCase {
             '"acent" does nothing in "theme.tokens". Did you mean "accent"?',
             '"--font" does nothing in "theme.tokens". Write the name in lower case and without the dashes at the start.',
             '"mastodon" does not appear in "social". Use github, linkedin, instagram, x, youtube, facebook, or a list with "label", "url" and "icon".',
-            'missing image in "theme.logo": @image/logo.svg',
+            'missing image in "theme.logo": @media/logo.svg',
         ], app(ConfigChecker::class)->warnings());
         $this->artisan('manual:build', ['--strict' => true])->expectsOutputToContain('config/manual.php: "heder"')->assertFailed();
     }
@@ -1126,11 +1127,11 @@ final class WritingTest extends TestCase {
     public function test_a_replaced_image_has_its_new_size(): void {
         foreach ([10, 400] as $width) {
             foreach (['claro', 'escuro'] as $name) {
-                $this->writeDoc("_images/$name.gif", 'GIF89a' . pack('v2', $width, 10) . str_repeat("\0", $width));
+                $this->writeDoc("_media/$name.gif", 'GIF89a' . pack('v2', $width, 10) . str_repeat("\0", $width));
             }
 
             clearstatcache();
-            $sizes[] = $this->html('![A](@image/claro.gif#dark=escuro.gif)');
+            $sizes[] = $this->html('![A](@media/claro.gif#dark=escuro.gif)');
         }
 
         $this->assertStringContainsString('width="400"', $sizes[1]);
@@ -1162,7 +1163,7 @@ final class WritingTest extends TestCase {
     }
 
     public function test_strict_forgets_the_warnings_of_the_last_run(): void {
-        $this->writeDoc('index.md', '[x](nada.md) ![i](@image/nada.png)');
+        $this->writeDoc('index.md', '[x](nada.md) ![i](@media/nada.png)');
         $this->assertSame(1, Artisan::call('manual:build', ['--strict' => true]));
         $this->writeDoc('index.md', '# Certo');
         $this->assertSame(0, Artisan::call('manual:build', ['--strict' => true]));

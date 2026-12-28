@@ -174,6 +174,34 @@ final class FilesTest extends TestCase {
         $this->assertSame(['b.md' => ['missing file in line 1: @file/apresentacao.mp4']], app(ManualRepository::class)->build()['warnings']);
     }
 
+    public function test_a_video_is_served_from_the_folder_of_the_images(): void {
+        $video = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Console/stubs/reference/en/_media/how-to-search.mp4');
+        $this->writeDoc('_media/tour.mp4', $video);
+        $this->writeDoc('_media/tour.dark.mp4', $video);
+        $this->writeDoc('_media/falso.mp4', '<script>alert(1)</script>');
+        $this->writeDoc('index.md', "![Tour](@media/tour.mp4 \"Legenda\")\n\n[![Capa](@media/tour.mp4)](@media/tour.mp4)");
+
+        $html = $this->get('/manual')->assertOk()->getContent();
+        $this->assertSame(1, substr_count((string) $html, '<video src="http://localhost/manual/_media/tour.mp4"'));
+        $this->assertStringNotContainsString('tour.dark.mp4', (string) $html);
+        $this->assertStringNotContainsString('<img', (string) $html);
+        $this->get('/manual/_media/tour.mp4', ['Range' => 'bytes=0-99'])->assertStatus(206)->assertHeader('Content-Type', 'video/mp4')->assertHeader('Content-Length', '100');
+        $this->get('/manual/_media/falso.mp4')->assertNotFound();
+        $this->artisan('manual:build')->doesntExpectOutputToContain('no light version')->assertSuccessful();
+    }
+
+    public function test_the_old_name_of_the_folder_has_a_warning(): void {
+        $this->writeDoc('_media/a.png', 'x');
+        $this->writeDoc('a.md', "![A](@image/a.png)\n\n[B](@images/b%20c.png)");
+        config()->set('manual.theme.logo', '@image/logo.svg');
+
+        $this->assertSame([
+            'line 1: there is no "@image/". Images and videos are in the folder "_media", and are written as "@media/a.png".',
+            'line 3: there is no "@image/". Images and videos are in the folder "_media", and are written as "@media/b c.png".',
+        ], app(ManualRepository::class)->build()['warnings']['a.md']);
+        $this->artisan('manual:build')->expectsOutputToContain('there is no "@image/", used in "theme.logo". Write "@media/logo.svg".');
+    }
+
     public function test_a_page_cannot_take_the_address_of_a_file(): void {
         $this->writeDoc('a.md', "---\nurl: _files/a\n---\n# A");
 

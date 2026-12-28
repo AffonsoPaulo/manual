@@ -6,7 +6,7 @@
 
 Turn a folder of Markdown files into a documentation site inside your Laravel app. No build step, no Node.js, no database.
 
-![A manual made with the package, with the menu on the left and a card for each section](src/Console/stubs/reference/en/_images/home-page.webp)
+![A manual made with the package, with the menu on the left and a card for each section](src/Console/stubs/reference/en/_media/home-page.webp)
 
 - **Folders become the menu.** URLs, navigation and previous and next links all come from your files.
 - **Save and see.** Come back to the browser and the page is up to date, with a warning about any broken link or misspelled block. The cache looks after itself.
@@ -47,20 +47,20 @@ description: From the order to the invoice in your customer's inbox.
 
 Open your [orders]({{ route('orders.index') }}) and select **Issue invoice**.
 
-![The Issue invoice button](@image/issue-button.png "At the top of the order")
+![The Issue invoice button](@media/issue-button.png "At the top of the order")
 
 [!WARNING]
 You can't edit an invoice after it's issued. [Cancel it](cancel-an-invoice.md) and issue a new one.
 [/WARNING]
 ```
 
-The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, images come from the `_images` folder, and files to download come from `_files`, as in `[Template](@file/template.xlsx)`.
+The block at the top is optional. Links point to files, `{{ route() }}` points to screens in your app, images and videos come from the `_media` folder, and files to download come from `_files`, as in `[Template](@file/template.xlsx)`.
 
 ## Organize the menu
 
 ```
 docs/manual
-├── _images/
+├── _media/
 ├── index.md                         /manual
 └── 1.invoices/                      a section in the menu
     ├── index.md                     /manual/invoices
@@ -95,7 +95,7 @@ return [
     'links' => ['Back to the app' => '/dashboard'],
     'languages' => ['en', 'es'],
     'theme' => [
-        'logo' => '@image/logo.svg',
+        'logo' => '@media/logo.svg',
         'tokens' => ['accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif'],
     ],
 ];

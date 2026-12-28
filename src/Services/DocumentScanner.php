@@ -122,7 +122,7 @@ final class DocumentScanner {
             return [];
         }
 
-        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude([$this->pathResolver->imagesFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($folder);
+        $found = Finder::create()->files()->ignoreUnreadableDirs()->name('/\.md$/i')->exclude([$this->pathResolver->mediaFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($folder);
         $markdownFiles = iterator_to_array($found, preserve_keys: false);
 
         usort($markdownFiles, fn(SplFileInfo $left, SplFileInfo $right): int => strcmp(
@@ -231,7 +231,7 @@ final class DocumentScanner {
                 continue;
             }
 
-            foreach (Finder::create()->directories()->ignoreUnreadableDirs()->exclude([$this->pathResolver->imagesFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($path) as $folder) {
+            foreach (Finder::create()->directories()->ignoreUnreadableDirs()->exclude([$this->pathResolver->mediaFolder(), $this->pathResolver->filesFolder(), IncludeResolver::FOLDER])->in($path) as $folder) {
                 if (! $folder->isReadable()) {
                     $folders[$this->relativePath($folder)] ??= $position === 0;
                 }
@@ -684,10 +684,10 @@ final class DocumentScanner {
             return true;
         }
 
-        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.images.extensions', ImageLocator::EXTENSIONS));
+        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.media.extensions', MediaLocator::EXTENSIONS));
 
-        return (bool) $this->config->get('manual.images.enabled', true)
-            && str_starts_with($routePath, $this->pathResolver->imagesFolder() . '/')
+        return (bool) $this->config->get('manual.media.enabled', true)
+            && str_starts_with($routePath, $this->pathResolver->mediaFolder() . '/')
             && in_array(strtolower(pathinfo($routePath, PATHINFO_EXTENSION)), $extensions, strict: true);
     }
 
@@ -813,7 +813,7 @@ final class DocumentScanner {
             (string) (int) (bool) $this->config->get('app.debug', false),
             ManualText::get('home_title'), // Not the locale, which a visitor may be able to choose.
             $this->markdownSettings(),
-            (string) json_encode([$this->config->get('manual.images'), $this->pathResolver->imagesFolder(), $this->config->get('manual.files'), $this->pathResolver->filesFolder()], JSON_PARTIAL_OUTPUT_ON_ERROR),
+            (string) json_encode([$this->config->get('manual.media'), $this->pathResolver->mediaFolder(), $this->config->get('manual.files'), $this->pathResolver->filesFolder()], JSON_PARTIAL_OUTPUT_ON_ERROR),
         ];
 
         foreach ($markdownFiles as $file) {

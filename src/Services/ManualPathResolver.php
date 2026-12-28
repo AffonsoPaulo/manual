@@ -43,10 +43,10 @@ final class ManualPathResolver {
     }
 
     /**
-     * Folder of the images, shared by every language.
+     * Folder of the images and videos, shared by every language.
      */
-    public function imagesPath(): string {
-        return $this->rootPath() . DIRECTORY_SEPARATOR . $this->imagesFolder();
+    public function mediaPath(): string {
+        return $this->rootPath() . DIRECTORY_SEPARATOR . $this->mediaFolder();
     }
 
     /**
@@ -57,10 +57,10 @@ final class ManualPathResolver {
     }
 
     /**
-     * Name of the folder of the images. Absolute paths are not supported.
+     * Name of the folder of the images and videos. Absolute paths are not supported.
      */
-    public function imagesFolder(): string {
-        return $this->folder('manual.images.path', '_images');
+    public function mediaFolder(): string {
+        return $this->folder('manual.media.path', '_media');
     }
 
     /**

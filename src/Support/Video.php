@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace ServeraCloud\Manual\Support;
 
 /**
- * How to show a video, written like an image: "![What it shows](@file/tour.mp4)".
+ * How to show a video, written like an image: "![What it shows](@media/tour.mp4)".
  */
 final readonly class Video {
+    public const array EXTENSIONS = ['mp4', 'webm', 'ogv', 'mov', 'm4v'];
+
     private const string FILE = '~\.(?:mp4|webm|ogv|mov|m4v)(?:[?#]|$)~i';
 
     private function __construct(

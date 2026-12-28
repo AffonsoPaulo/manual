@@ -82,16 +82,16 @@ final class LanguagesTest extends TestCase {
     public function test_images_are_shared_and_can_be_translated(): void {
         $this->writeImage('shared.png');
         $this->writeImage('login.png');
-        $this->files->ensureDirectoryExists($this->docsPath . '/en/_images');
-        $this->files->put($this->docsPath . '/en/_images/login.png', $this->files->get($this->docsPath . '/_images/login.png') . 'en');
-        $this->writeDoc('en/a.md', '![a](@image/shared.png) ![b](@image/login.png) ![c](@image/Login.png) ![d](../../secret.png)');
+        $this->files->ensureDirectoryExists($this->docsPath . '/en/_media');
+        $this->files->put($this->docsPath . '/en/_media/login.png', $this->files->get($this->docsPath . '/_media/login.png') . 'en');
+        $this->writeDoc('en/a.md', '![a](@media/shared.png) ![b](@media/login.png) ![c](@media/Login.png) ![d](../../secret.png)');
 
-        $this->get('/manual/_images/shared.png')->assertOk();
-        $size = fn(): int => strlen((string) $this->get('/manual/_images/login.png')->assertOk()->streamedContent());
+        $this->get('/manual/_media/shared.png')->assertOk();
+        $size = fn(): int => strlen((string) $this->get('/manual/_media/login.png')->assertOk()->streamedContent());
         $portuguese = $size();
         app()->setLocale('en');
         $this->assertSame($portuguese + 2, $size());
-        $this->assertSame(['@image/Login.png', '../../secret.png'], $this->buildWarnings('missing image')['a.md']);
+        $this->assertSame(['@media/Login.png', '../../secret.png'], $this->buildWarnings('missing image')['a.md']);
     }
 
     public function test_build_covers_every_language_and_visitors_add_nothing_to_the_cache(): void {
@@ -133,8 +133,8 @@ final class LanguagesTest extends TestCase {
 
         $this->assertFileExists($this->docsPath . '/pt_BR/guia/index.md');
         $this->assertStringContainsString('(guia/como-escrever.md)', $this->readDoc('en/index.md'));
-        $this->assertDirectoryExists($this->docsPath . '/_images');
-        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_images');
+        $this->assertDirectoryExists($this->docsPath . '/_media');
+        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_media');
 
         app()->setLocale('en');
         $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();

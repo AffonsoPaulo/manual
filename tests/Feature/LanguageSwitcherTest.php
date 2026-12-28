@@ -14,15 +14,15 @@ final class LanguageSwitcherTest extends TestCase {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('pt_BR/index.md', '# Boas-vindas');
         $this->writeDoc('pt_BR/instalação #1.md', '# Instalação');
-        $this->writeDoc('pt_BR/so-aqui.md', "# Só em português\n\n![a](@image/a.png?v=2#x)");
+        $this->writeDoc('pt_BR/so-aqui.md', "# Só em português\n\n![a](@media/a.png?v=2#x)");
         $this->writeDoc('en/index.md', '# Welcome');
         $this->writeDoc('en/instalação #1.md', '# Installation');
         $this->writeImage('a.png');
-        $this->files->ensureDirectoryExists($this->docsPath . '/en/_images');
-        $this->files->put($this->docsPath . '/en/_images/a.png', $this->files->get($this->docsPath . '/_images/a.png') . 'en');
+        $this->files->ensureDirectoryExists($this->docsPath . '/en/_media');
+        $this->files->put($this->docsPath . '/en/_media/a.png', $this->files->get($this->docsPath . '/_media/a.png') . 'en');
     }
 
-    public function test_the_choice_applies_to_pages_search_and_images(): void {
+    public function test_the_choice_applies_to_pages_search_and_media(): void {
         $this->get('/manual')
             ->assertSee('Boas-vindas')
             ->assertSee('href="?manual_language=en"', false)
@@ -36,7 +36,7 @@ final class LanguageSwitcherTest extends TestCase {
         $this->withCookie('manual_language', 'en');
         $this->get('/manual')->assertOk()->assertSee('Welcome')->assertSee('lang="en"', false)->assertSee('Change language');
         $this->assertSame('Welcome', $this->getJsonWithCookies('/manual/_manual/search.json')->json('documents.0.title'));
-        $this->assertStringEndsWith('en', $this->get('/manual/_images/a.png')->streamedContent());
+        $this->assertStringEndsWith('en', $this->get('/manual/_media/a.png')->streamedContent());
         $this->assertNull(config('manual.locale'));
     }
 
@@ -58,15 +58,15 @@ final class LanguageSwitcherTest extends TestCase {
         $this->get('/manual/so-aqui?manual_language=en')->assertRedirect('/manual/so-aqui');
     }
 
-    public function test_a_page_shown_in_another_language_brings_its_own_search_and_images(): void {
+    public function test_a_page_shown_in_another_language_brings_its_own_search_and_media(): void {
         $this->withCookie('manual_language', 'en');
 
         $this->get('/manual/so-aqui')
             ->assertOk()
             ->assertSee('search.json?manual_language=pt_BR"', false)
-            ->assertSee('_images/a.png?manual_language=pt_BR&amp;v=2#x"', false);
+            ->assertSee('_media/a.png?manual_language=pt_BR&amp;v=2#x"', false);
         $this->assertSame('Boas-vindas', $this->getJsonWithCookies('/manual/_manual/search.json?manual_language=pt_BR')->json('documents.0.title'));
-        $this->assertStringEndsNotWith('en', $this->get('/manual/_images/a.png?manual_language=pt_BR&v=2')->assertCookieMissing('manual_language')->streamedContent());
+        $this->assertStringEndsNotWith('en', $this->get('/manual/_media/a.png?manual_language=pt_BR&v=2')->assertCookieMissing('manual_language')->streamedContent());
     }
 
     public function test_values_out_of_the_list_change_nothing(): void {

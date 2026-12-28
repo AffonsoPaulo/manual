@@ -30,7 +30,7 @@ final readonly class PageProblem {
         $place = '';
 
         // "line 9: …", "_includes/notice.md: …" and "broken link in line 9: …".
-        if (preg_match('/^((?:broken link|missing image|missing file)(?= in )|)(?: in )?(line \d+|[^":]+\.md): (.*)$/s', $warning, $matches) === 1) {
+        if (preg_match('/^((?:broken link|missing image|missing video|missing file)(?= in )|)(?: in )?(line \d+|[^":]+\.md): (.*)$/s', $warning, $matches) === 1) {
             $place = $matches[2];
             $warning = ($matches[1] === '' ? '' : $matches[1] . ': ') . $matches[3];
         }

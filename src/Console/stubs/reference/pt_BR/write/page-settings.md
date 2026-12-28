@@ -58,7 +58,7 @@ Para usar uma imagem no lugar do ícone:
 image: instalacao.svg
 ```
 
-Em `icon`, use o nome de um [ícone do Lucide](https://lucide.dev/icons). Em `image`, informe um arquivo da pasta `_images`. Se os dois campos estiverem preenchidos, a imagem é usada. Para que os cartões fiquem com a mesma altura, use a mesma opção em todas as páginas da seção.
+Em `icon`, use o nome de um [ícone do Lucide](https://lucide.dev/icons). Em `image`, informe um arquivo da pasta `_media`. Se os dois campos estiverem preenchidos, a imagem é usada. Para que os cartões fiquem com a mesma altura, use a mesma opção em todas as páginas da seção.
 
 ## Título curto para o menu
 
@@ -208,7 +208,7 @@ Um nome errado, como `titel` no lugar de `title`, não derruba a página, mas o 
 | `redirect_from` | URL antiga ou lista de URLs | [Mudar a URL sem perder os links antigos](../organize/addresses.md#mudar-a-url-sem-perder-os-links-antigos) |
 | `key` | Texto | [Identificador fixo](#identificador-fixo) |
 | `icon` | Nome de um ícone | Ícone do [cartão](#ícone-ou-imagem-do-cartão) ou da [seção](../organize/sections.md#ícone-e-cor-da-seção) |
-| `image` | Arquivo da pasta `_images` | Imagem do [cartão](#ícone-ou-imagem-do-cartão) |
+| `image` | Arquivo da pasta `_media` | Imagem do [cartão](#ícone-ou-imagem-do-cartão) |
 | `page_actions` | Lista com `markdown`, `link` e `edit` | [Botões da página](#botões-da-página) |
 | `color` | Nome, como `teal`; hex, `rgb()`, `hsl()` ou `oklch()`; ou uma lista com a cor do tema claro e a do escuro | [Cor da seção](../organize/sections.md#ícone-e-cor-da-seção). Só no `index.md` de uma pasta |
 | `layout` | `home` | [Página inicial](blocks.md#montar-a-página-inicial). Só no `index.md` da raiz |

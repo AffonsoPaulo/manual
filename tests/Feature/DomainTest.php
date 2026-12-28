@@ -46,16 +46,16 @@ final class DomainTest extends TestCase {
     }
 
     public function test_search_images_files_and_styles_open_in_the_domain(): void {
-        $this->writeDoc('index.md', "# Start\n\n![a](@image/a.png) [b](@file/b.txt)");
+        $this->writeDoc('index.md', "# Start\n\n![a](@media/a.png) [b](@file/b.txt)");
         $this->writeImage('a.png');
         $this->writeDoc('_files/b.txt', 'text');
 
         $this->get('http://help.example.test:8080/')
-            ->assertSee('src="http://help.example.test:8080/_images/a.png"', false)
+            ->assertSee('src="http://help.example.test:8080/_media/a.png"', false)
             ->assertSee('href="http://help.example.test:8080/_files/b.txt"', false)
             ->assertSee('data-search-endpoint="http://help.example.test:8080/_manual/search.json"', false);
 
-        foreach (['_images/a.png', '_files/b.txt', '_manual/search.json', '_manual/assets/layout.css'] as $path) {
+        foreach (['_media/a.png', '_files/b.txt', '_manual/search.json', '_manual/assets/layout.css'] as $path) {
             $this->get('http://help.example.test/' . $path)->assertOk();
         }
 

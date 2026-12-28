@@ -31,11 +31,11 @@ The menu now shows "DEC". The full name still appears in the browser tab and on 
 
 ## Logo
 
-Save the file in the manual's `_images` folder and set its path in `theme.logo`:
+Save the file in the manual's `_media` folder and set its path in `theme.logo`:
 
 ```php
 'theme' => [
-    'logo' => '@image/logo.svg',
+    'logo' => '@media/logo.svg',
 ],
 ```
 
@@ -47,7 +47,7 @@ The icon on the browser tab is set in `theme.favicon`, which takes the same path
 
 ```php
 'theme' => [
-    'favicon' => '@image/favicon.svg',
+    'favicon' => '@media/favicon.svg',
 ],
 ```
 

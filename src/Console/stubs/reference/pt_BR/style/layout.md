@@ -50,13 +50,13 @@ Para qualquer outro link, como o de um blog, informe o nome, o ícone e a URL:
     'github' => 'https://github.com/sua-conta',
     [
         'label' => 'Blog',
-        'icon' => '@image/blog.svg',
+        'icon' => '@media/blog.svg',
         'url' => 'https://example.com/blog',
     ],
 ],
 ```
 
-Em `icon`, informe um arquivo SVG da pasta `_images` ou, sem o `@image/`, um que já esteja em `public/`. Ele é exibido na mesma cor dos outros ícones, tanto no tema claro quanto no escuro. O nome aparece ao passar o mouse e é lido pelos leitores de tela.
+Em `icon`, informe um arquivo SVG da pasta `_media` ou, sem o `@media/`, um que já esteja em `public/`. Ele é exibido na mesma cor dos outros ícones, tanto no tema claro quanto no escuro. O nome aparece ao passar o mouse e é lido pelos leitores de tela.
 
 Se preferir os ícones ao lado da busca, altere a posição:
 

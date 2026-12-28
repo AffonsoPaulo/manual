@@ -50,12 +50,12 @@ final class BuildManualCommand extends Command {
                 $routes[$language] = $result['routes'];
             }
 
-            $status = max($status, $this->report($result, $paths->imagesPath()));
+            $status = max($status, $this->report($result, $paths->mediaPath()));
         }
 
         $this->reportTranslations($routes);
 
-        $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->imagesFolder(), $paths->filesFolder()]));
+        $downloads = implode('|', array_map(fn(string $folder): string => preg_quote($folder, '~') . '/', [$paths->mediaFolder(), $paths->filesFolder()]));
 
         // Notepad may add ".txt", which Windows hides.
         foreach (is_dir($paths->rootPath()) ? Finder::create()->files()->ignoreUnreadableDirs()->notPath('~(?:^|[/\\\\])(?:_|' . $downloads . ')~')->name('/\.(?:md\.txt|markdown|mdx)$/i')->in($paths->rootPath())->sortByName() : [] as $file) {
@@ -114,7 +114,7 @@ final class BuildManualCommand extends Command {
     /**
      * @param  array<string, mixed>  $result
      */
-    private function report(array $result, string $imagesPath): int {
+    private function report(array $result, string $mediaPath): int {
         foreach ($result['warnings'] as $document => $messages) {
             foreach ($messages as $message) {
                 $this->warn(sprintf('%s: %s', $document, $message));
@@ -131,12 +131,12 @@ final class BuildManualCommand extends Command {
             $this->line(sprintf('Draft, which only appears while APP_DEBUG is on: %s', $draft));
         }
 
-        foreach ($result['orphan_images'] as $image) {
+        foreach ($result['orphan_media'] as $image) {
             $this->warn(sprintf('"%s" has no light version, so it is never shown.', $image));
         }
 
-        if (preg_grep('/^missing image\b/', array_merge(...array_values($result['warnings']))) !== []) {
-            $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
+        if (preg_grep('/^missing (?:image|video)\b/', array_merge(...array_values($result['warnings']))) !== []) {
+            $this->warn(sprintf('Only images and videos inside "%s" are served, and upper and lower case letters must match.', $mediaPath));
         }
 
         foreach ($result['errors'] as $error) {

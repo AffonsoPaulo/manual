@@ -48,7 +48,7 @@ Find step-by-step instructions for every task.
 [!BUTTON outline] [Learn about links](links.md)
 
 [!ASIDE]
-![A page of the manual](@image/home-page.webp)
+![A page of the manual](@media/home-page.webp)
 [/ASIDE]
 [/HERO]
 ```
@@ -62,7 +62,7 @@ Find step-by-step instructions for every task.
 [!BUTTON outline] [Learn about links](links.md)
 
 [!ASIDE]
-![A page of the manual](@image/home-page.webp)
+![A page of the manual](@media/home-page.webp)
 [/ASIDE]
 [/HERO]
 
@@ -158,7 +158,7 @@ To show an image instead of the icon, put it in front of the link:
 
 ```md
 [!CARDS]
-- ![](@image/store.webp) [Store](https://example.com) See the plans.
+- ![](@media/store.webp) [Store](https://example.com) See the plans.
 [/CARDS]
 ```
 

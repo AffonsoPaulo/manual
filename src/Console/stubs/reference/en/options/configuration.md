@@ -75,7 +75,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 |---|---|---|---|
 | `theme.mode` | `'auto'`, `'light'` or `'dark'` | `'auto'` | [Starting theme](../style/appearance.md#light-and-dark-themes). `'auto'` follows the reader's system |
 | `theme.toggle` | `true` or `false` | `true` | [Theme button](../style/appearance.md#light-and-dark-themes) |
-| `theme.logo` | `'@image/logo.svg'`, path inside `public/`, URL or `null` | `null` | [Logo](../style/appearance.md#logo). `null` uses the default symbol |
+| `theme.logo` | `'@media/logo.svg'`, path inside `public/`, URL or `null` | `null` | [Logo](../style/appearance.md#logo). `null` uses the default symbol |
 | `theme.favicon` | Same as `theme.logo` | `null` | [Favicon](../style/appearance.md#favicon). `null` uses your app's |
 | `theme.colors` | `'name' => 'color'` or `'name' => ['light', 'dark']` | `[]` | [Named colors](../style/appearance.md#named-colors) for sections |
 | `theme.tokens` | `'token' => 'value'` or `'token' => ['light', 'dark']` | `[]` | [Colors, fonts and sizes](../style/appearance.md#tokens) |
@@ -94,29 +94,29 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 | `search.enabled` | `true` or `false` | `true` | [Turn search on or off](../connect/search.md#change-the-url-or-turn-search-off) |
 | `search.endpoint` | Text | `'_manual/search.json'` | [URL of the search file](../connect/search.md#change-the-url-or-turn-search-off) |
 
-## Images
+## Images and videos
 
 | Key | Accepted values | Default | What it's for |
 |---|---|---|---|
-| `images.enabled` | `true` or `false` | `true` | Serving the manual's images |
-| `images.path` | Path inside `source_path` | `'_images'` | Images folder |
-| `images.extensions` | List of image extensions | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg` and `ico` | [Supported formats](../write/images.md#supported-image-formats) |
+| `media.enabled` | `true` or `false` | `true` | Serving the manual's images and videos |
+| `media.path` | Path inside `source_path` | `'_media'` | Folder for images and videos |
+| `media.extensions` | List of image and video extensions | `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg`, `ico`, `mp4`, `webm`, `ogv`, `mov` and `m4v` | [Supported formats](../write/images.md#supported-formats) |
 
 For example, to keep your images in a folder called `screens` and allow only two formats:
 
 ```php
-'images' => [
+'media' => [
     'path' => 'screens',
     'extensions' => ['png', 'webp'],
 ],
 ```
 
-Your pages stay the same: `@image/` simply points to the new folder.
+Your pages stay the same: `@media/` simply points to the new folder.
 
-If all of your images are hosted elsewhere, you can turn this feature off. `@image/` will then stop working:
+If all of your images and videos are hosted elsewhere, you can turn this feature off. `@media/` will then stop working:
 
 ```php
-'images' => [
+'media' => [
     'enabled' => false,
 ],
 ```
