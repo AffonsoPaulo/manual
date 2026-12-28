@@ -1,0 +1,86 @@
+---
+description: Crie páginas, verifique o manual e limpe o cache.
+order: 2
+icon: terminal
+---
+
+# Comandos
+
+O pacote tem quatro comandos. No dia a dia, você vai usar dois: `manual:make`, para criar páginas, e `manual:build`, para verificar o manual. As mensagens são exibidas em inglês.
+
+## Criar um manual
+
+```bash
+php artisan manual:init
+```
+
+Cria as primeiras páginas no idioma da aplicação. Se você já definiu mais de um idioma em [`languages`](../organize/languages.md), cria as páginas em cada um deles.
+
+Arquivos existentes são preservados. Para restaurar os originais, use `--force`, que **sobrescreve o que você escreveu neles**:
+
+```bash
+php artisan manual:init --force
+```
+
+Para gerar esta documentação em vez das páginas iniciais, use `--reference`.
+
+## Criar uma página
+
+```bash
+php artisan manual:make "notas/Emitir uma nota"
+```
+
+O que vem antes da última barra é a pasta, e o restante é o título. O comando cria o arquivo `notas/emitir-uma-nota.md` já com o título. Se o nome da pasta tiver um [número](../organize/sections.md#ordem-das-páginas), como `1.notas`, você não precisa digitá-lo.
+
+Você pode definir as [configurações da página](../write/page-settings.md) no mesmo comando:
+
+```bash
+php artisan manual:make "notas/Emitir uma nota" --order=1 --key=notas.emitir --description="Do pedido até a nota chegar ao e-mail do cliente."
+```
+
+Opções disponíveis:
+
+| Opção | O que faz | Exemplo |
+|---|---|---|
+| `--title=` | Usa um título diferente do nome informado | `--title="Emitir"` |
+| `--description=` | Define a [descrição](../write/page-settings.md#descrição) | `--description="Do pedido à nota."` |
+| `--order=` | Define a [posição no menu](../write/page-settings.md#posição-no-menu) | `--order=1` |
+| `--slug=` | Altera a [parte final da URL](../organize/addresses.md#encurtar-a-url) | `--slug=nova` |
+| `--url=` | Altera [todo o caminho da URL](../organize/addresses.md#mover-um-arquivo-sem-mudar-a-url) | `--url=ajuda/notas` |
+| `--key=` | Define um [identificador fixo](../write/page-settings.md#identificador-fixo) | `--key=notas.emitir` |
+| `--hidden` | [Oculta a página](../write/page-settings.md#ocultar-uma-página) | `--hidden` |
+| `--language=` | Escolhe um dos idiomas de [`languages`](../organize/languages.md). Sem ela, usa o da aplicação | `--language=es` |
+| `--force` | Sobrescreve a página, se ela já existir | `--force` |
+
+Se as suas páginas seguem sempre a mesma estrutura, [altere o modelo](../style/screens.md#alterar-o-modelo-das-novas-páginas).
+
+## Verificar o manual
+
+```bash
+php artisan manual:build
+```
+
+Lê todas as páginas, aponta os problemas e deixa tudo em cache. Rode antes de publicar e em cada [deploy](../publish/deploy.md).
+
+Os problemas que tiram uma página do ar fazem o comando falhar, com código de saída diferente de zero:
+
+- um valor inválido nas [configurações da página](../write/page-settings.md#erros-na-página);
+- uma URL ou uma `key` usada por duas páginas;
+- um `route()`, `doc()` ou `doc_public()` que não encontra o destino.
+
+Os demais geram apenas avisos, porque a página continua abrindo:
+
+- links para arquivos ou partes de páginas que não existem;
+- imagens que não existem ou cujo nome difere em maiúsculas e minúsculas;
+- [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
+- [blocos](../write/blocks.md) que não existem ou que não foram fechados;
+- [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
+- páginas sem tradução e pastas de idioma com o nome errado, em manuais com vários idiomas.
+
+## Limpar o cache
+
+```bash
+php artisan manual:clear
+```
+
+Remove o cache do manual, incluindo o de versões antigas, e nada mais. Raramente é necessário, porque as mudanças nos arquivos são detectadas automaticamente. Veja [Quando limpar o cache](../publish/cache.md#quando-limpar-o-cache).

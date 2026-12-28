@@ -66,16 +66,20 @@ final class InitDocCommand extends Command {
         $results = [];
 
         foreach ($writer->bundledFiles($directory) as $relativePath) {
-            $target = $paths->resolveDocumentPath(strtr($relativePath, $names));
-            $result = ! $writer->exists($target->absolutePath)
+            $isImage = str_starts_with($relativePath, '_images/');
+            $target = $isImage
+                ? $paths->imagesPath() . substr($relativePath, strlen('_images'))
+                : $paths->resolveDocumentPath(strtr($relativePath, $names))->absolutePath;
+            $result = ! $writer->exists($target)
                 ? 'created'
                 : ($this->option('force') ? 'overwritten' : 'skipped');
 
             if ($result !== 'skipped') {
-                $writer->write($target->absolutePath, strtr($writer->stub($directory . '/' . $relativePath), $names));
+                $contents = $writer->stub($directory . '/' . $relativePath);
+                $writer->write($target, $isImage ? $contents : strtr($contents, $names));
             }
 
-            $this->line(sprintf('<%1$s>%2$s</%1$s> %3$s', $result === 'skipped' ? 'comment' : 'info', $result, ltrim($language . '/' . $target->relativePath, '/')));
+            $this->line(sprintf('<%1$s>%2$s</%1$s> %3$s', $result === 'skipped' ? 'comment' : 'info', $result, ltrim(($isImage ? '' : $language . '/') . strtr($relativePath, $names), '/')));
             $results[] = $result;
         }
 

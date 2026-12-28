@@ -71,7 +71,11 @@ final class InitDocCommandTest extends TestCase {
 
         $this->artisan('manual:init', $options)->expectsOutputToContain('/manual')->assertSuccessful();
         $this->assertFileExists($this->docsPath . '/' . $page);
-        $this->assertSame([], app(ManualRepository::class)->build()['broken_links']);
+        $result = app(ManualRepository::class)->build();
+        $this->assertSame([], $result['broken_links']);
+        $this->assertSame([], $result['missing_images']);
+        $this->assertSame([], $result['warnings']);
+        $this->assertSame([], $result['errors']);
         $this->artisan('manual:build')->expectsOutputToContain('Manual build complete')->assertSuccessful();
     }
 
@@ -91,10 +95,10 @@ final class InitDocCommandTest extends TestCase {
         $structure = [];
 
         foreach (['en', 'pt_BR'] as $language) {
-            foreach ($this->files->allFiles($folder . $language) as $file) {
+            foreach ($this->pages($folder . $language) as $file) {
                 $text = $this->withUnixLines($file->getContents());
-                preg_match_all('/^(?:order|key)(?=:)|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^> \[!\w+\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
-                $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = [...$matches[0], ...preg_grep('/^(?:order|key): /', explode("\n", explode("\n---\n", $text)[0]))];
+                preg_match_all('/^(?:order|key|icon|color)(?=:)|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^\[\/?!?\w+(?: outline)?\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
+                $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = [...$matches[0], ...preg_grep('/^(?:order|key|icon|color): /', explode("\n", explode("\n---\n", $text)[0]))];
             }
 
             ksort($structure[$language]);
@@ -113,7 +117,7 @@ final class InitDocCommandTest extends TestCase {
         }
 
         preg_match('/:root \{(.*?)\n\}/s', $this->withUnixLines($this->files->get($package . '/resources/dist/layout.css')), $root);
-        preg_match_all('/^    --([a-z-]+):\s*(?:light-dark\((.+), (.+)\)|(.+));$/m', $root[1], $tokens, PREG_SET_ORDER);
+        preg_match_all('/^    --([a-z-]+):\s*(?:light-dark\(((?:[^(),]|\((?:[^()]|\([^()]*\))*\))+), (.+)\)|(.+));$/m', $root[1], $tokens, PREG_SET_ORDER);
         $this->assertNotEmpty($tokens);
 
         foreach (['en', 'pt_BR'] as $language) {
@@ -140,7 +144,7 @@ final class InitDocCommandTest extends TestCase {
         foreach (['en', 'pt_BR'] as $language) {
             $examples = '';
 
-            foreach ($this->files->allFiles($package . '/src/Console/stubs/reference/' . $language) as $file) {
+            foreach ($this->pages($package . '/src/Console/stubs/reference/' . $language) as $file) {
                 preg_match_all('/^(`{3,})\w*\n(.*?)^\1$/ms', $this->withUnixLines($file->getContents()), $blocks);
                 $examples .= implode("\n", $blocks[2]);
             }
@@ -152,10 +156,17 @@ final class InitDocCommandTest extends TestCase {
                 }
             }
 
-            foreach (['title', 'description', 'order', 'hidden', 'slug', 'url', 'key'] as $field) {
+            foreach (['title', 'description', 'order', 'hidden', 'slug', 'url', 'key', 'icon', 'image', 'color', 'published', 'updated', 'page_actions', 'layout', 'middleware'] as $field) {
                 $this->assertMatchesRegularExpression('/^' . $field . ': /m', $examples, $language);
             }
         }
+    }
+
+    /**
+     * @return array<\Symfony\Component\Finder\SplFileInfo>
+     */
+    private function pages(string $folder): array {
+        return array_filter($this->files->allFiles($folder), fn($file): bool => $file->getExtension() === 'md');
     }
 
     /**

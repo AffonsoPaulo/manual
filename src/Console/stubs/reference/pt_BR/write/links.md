@@ -1,0 +1,97 @@
+---
+description: Crie links para outras páginas, para partes de uma página e para as telas da aplicação.
+order: 2
+icon: link
+---
+
+# Links
+
+No manual, você não precisa escrever URLs. Aponte para o arquivo, para a rota ou para o identificador da página, e o pacote monta a URL certa. Assim, os links continuam funcionando mesmo que o manual mude de endereço.
+
+## Link para outra página
+
+Informe o caminho do arquivo a partir do arquivo atual:
+
+```md
+Se houver algum erro, [cancele a nota](cancelar-uma-nota.md).
+```
+
+Para chegar a uma página de outra pasta, use `../`:
+
+```md
+Antes, [cadastre o cliente](../clientes/cadastrar-um-cliente.md).
+```
+
+Como são caminhos de arquivos reais, esses links também funcionam no seu editor e no GitHub.
+
+Se você [numera os arquivos](../organize/sections.md#ordem-das-páginas) para ordenar as páginas, pode omitir o número: `cancelar-uma-nota.md` encontra `2.cancelar-uma-nota.md`. Com isso, mudar a ordem não quebra os links do manual. No editor e no GitHub, porém, links sem o número não funcionam.
+
+[!TIP]
+Se o nome do arquivo tiver espaços, coloque o caminho entre `<` e `>`: `[Passos](<primeiros passos.md>)`. Se tiver `#`, use `%23`: `[C#](C%23.md)`.
+[/TIP]
+
+## Link para uma parte da página
+
+Acrescente `#` e o título da parte, em minúsculas e com hifens no lugar dos espaços:
+
+```md
+Veja [o que fazer quando o botão está desabilitado](emitir-uma-nota.md#o-botão-está-desabilitado).
+```
+
+Se for na mesma página, basta o `#`: `[Emissão](#emissão)`.
+
+Os acentos são opcionais. Você pode escrever com eles, como no GitHub, ou sem.
+
+## Link para uma tela da aplicação
+
+Em vez de escrever "acesse o menu Pedidos", leve o usuário direto para lá. Use o nome da rota, como em uma view Blade:
+
+```md
+Acesse os [pedidos]({{ route('orders.index') }}) e escolha um.
+```
+
+Se a URL da tela mudar, o link acompanha.
+
+Rotas com parâmetros obrigatórios não funcionam aqui: a página é a mesma para todo mundo, então não há como saber qual pedido o usuário quer ver. Nesse caso, use a tela de listagem.
+
+## Link que não depende do caminho do arquivo
+
+Se os arquivos mudam de pasta com frequência, os links por caminho precisam ser corrigidos a cada mudança. Para evitar isso, dê à página um identificador fixo com `key`:
+
+```md
+---
+key: notas.emitir
+---
+
+# Emitir uma nota
+```
+
+Depois, em qualquer página, use esse identificador com `doc()`:
+
+```md
+[Emitir uma nota]({{ doc('notas.emitir') }})
+```
+
+A partir daí, o arquivo pode mudar de nome e de pasta sem quebrar o link.
+
+Se a página não tem `key`, use `doc_public()` com o caminho dela na URL do manual:
+
+```md
+[Emitir uma nota]({{ doc_public('notas/emitir-uma-nota') }})
+```
+
+Dentro de blocos de código, como os desta página, `{{ }}` é exibido como foi escrito.
+
+## Encontrar links quebrados
+
+Com `APP_DEBUG` ativo, links para arquivos que não existem aparecem sublinhados em vermelho. Para verificar o manual inteiro, incluindo os links para partes de uma página, rode:
+
+```bash
+php artisan manual:build
+```
+
+```
+Broken link in "notas/emitir-uma-nota.md": cancelar.md
+```
+
+Um link quebrado não impede a página de abrir. Já um erro em `route()`, `doc()` ou `doc_public()`, como o nome de uma rota que não existe, é mais sério: a página sai do ar até ser corrigida, e o `manual:build` falha. Veja [Erros na página](page-settings.md#erros-na-página).

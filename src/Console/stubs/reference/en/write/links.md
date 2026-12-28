@@ -1,0 +1,97 @@
+---
+description: Link to other pages, to part of a page and to screens in your app.
+order: 2
+icon: link
+---
+
+# Links
+
+You never have to write URLs in your manual. Point to a file, a route or a page's key, and the package works out the right URL. That way, your links keep working even if the manual moves to a different address.
+
+## Link to another page
+
+Use the path to the file, relative to the one you're editing:
+
+```md
+If something is wrong, [cancel the invoice](cancel-an-invoice.md).
+```
+
+To reach a page in another folder, use `../`:
+
+```md
+First, [add the customer](../customers/add-a-customer.md).
+```
+
+Because these are real file paths, they also work in your editor and on GitHub.
+
+If you [number your files](../organize/sections.md#page-order) to sort the pages, you can leave the number out: `cancel-an-invoice.md` finds `2.cancel-an-invoice.md`. That way, reordering pages never breaks a link in the manual. Links without the number don't work in your editor or on GitHub, though.
+
+[!TIP]
+If a file name contains spaces, wrap the path in `<` and `>`: `[Steps](<first steps.md>)`. If it contains a `#`, write `%23`: `[C#](C%23.md)`.
+[/TIP]
+
+## Link to part of a page
+
+Add a `#` followed by the heading, in lowercase and with hyphens instead of spaces:
+
+```md
+See [what to do when the button is disabled](issue-an-invoice.md#the-button-is-disabled).
+```
+
+Within the same page, the `#` part is enough: `[Issue the invoice](#issue-the-invoice)`.
+
+Accents are optional. You can keep them, as GitHub does, or leave them out.
+
+## Link to a screen in your app
+
+Instead of telling people to "go to the Orders menu", take them there. Use the route name, just as you would in a Blade view:
+
+```md
+Open your [orders]({{ route('orders.index') }}) and pick one.
+```
+
+If the URL of that screen ever changes, the link changes with it.
+
+Routes with required parameters won't work here. Everyone sees the same page, so there's no way to know which order a particular reader has in mind. Link to the list instead.
+
+## Links that don't depend on the file path
+
+If your files move around a lot, you'll have to fix the links that use their paths every time. To avoid that, give the page a permanent identifier with `key`:
+
+```md
+---
+key: invoices.issue
+---
+
+# Issue an invoice
+```
+
+Then use that key with `doc()` on any page:
+
+```md
+[Issue an invoice]({{ doc('invoices.issue') }})
+```
+
+From then on, you can rename or move the file without breaking the link.
+
+If the page doesn't have a `key`, use `doc_public()` with its path in the manual's URL:
+
+```md
+[Issue an invoice]({{ doc_public('invoices/issue-an-invoice') }})
+```
+
+Inside code blocks, like the ones on this page, `{{ }}` is shown exactly as you wrote it.
+
+## Find broken links
+
+While `APP_DEBUG` is on, links to files that don't exist are underlined in red. To check the whole manual, including links to part of a page, run:
+
+```bash
+php artisan manual:build
+```
+
+```
+Broken link in "invoices/issue-an-invoice.md": cancel.md
+```
+
+A broken link doesn't stop a page from opening. An error in `route()`, `doc()` or `doc_public()`, such as the name of a route that doesn't exist, is more serious: the page is taken down until you fix it, and `manual:build` fails. See [Page errors](page-settings.md#page-errors).
