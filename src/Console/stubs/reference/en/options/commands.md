@@ -74,6 +74,7 @@ Everything else is only a warning, because the page still opens:
 - images that don't exist, or whose names differ in uppercase and lowercase letters;
 - [dark theme versions](../write/images.md#images-for-the-dark-theme) that don't exist or have no light version;
 - [blocks](../write/blocks.md) that don't exist or were never closed;
+- [code tabs](../write/markdown.md#code-tabs) with the same name in the same group;
 - [section colors](../organize/sections.md#section-icon-and-color) that aren't valid, or hex values without quotes;
 - untranslated pages and misnamed language folders, in multilingual manuals.
 

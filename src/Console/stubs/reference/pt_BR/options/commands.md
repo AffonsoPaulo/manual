@@ -74,6 +74,7 @@ Os demais geram apenas avisos, porque a página continua abrindo:
 - imagens que não existem ou cujo nome difere em maiúsculas e minúsculas;
 - [versões para o tema escuro](../write/images.md#imagens-para-o-tema-escuro) que não existem ou que estão sem a versão clara;
 - [blocos](../write/blocks.md) que não existem ou que não foram fechados;
+- [abas](../write/markdown.md#código-em-abas) com o mesmo nome no mesmo grupo;
 - [cores de seção](../organize/sections.md#ícone-e-cor-da-seção) inválidas ou em hex sem aspas;
 - páginas sem tradução e pastas de idioma com o nome errado, em manuais com vários idiomas.
 

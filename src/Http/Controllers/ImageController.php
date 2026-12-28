@@ -21,7 +21,7 @@ final class ImageController {
 
     public function __invoke(Request $request): Response {
         // The rule of the first index.md is the one of the whole manual, and the images are of the whole manual.
-        return $this->access->run($request, $this->scanner->scanPortable()->middlewareOf('index.md'), fn(): Response => $this->image($request));
+        return $this->access->run($request, $this->scanner->middlewareOfTheManual(), fn(): Response => $this->image($request));
     }
 
     private function image(Request $request): Response {

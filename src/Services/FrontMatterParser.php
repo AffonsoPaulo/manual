@@ -58,9 +58,7 @@ final class FrontMatterParser {
 
         foreach ($attributes as $name => $value) {
             // Ignoring these would leave open a page that was meant to be restricted.
-            $isMiddleware = strtolower((string) preg_replace('/[\p{Z}\p{C}]+/u', '', (string) $name)) === 'middleware';
-
-            if (($isMiddleware && ($name !== 'middleware' || $value === null)) || (is_array($value) && $this->hasMiddleware($value))) {
+            if (($this->isMiddleware($name) && ($name !== 'middleware' || $value === null)) || (is_array($value) && $this->hasMiddleware($value))) {
                 throw new InvalidFrontMatterException(sprintf(
                     'The "middleware" front matter for "%s" must be written in lower case, have a value and be outside the other fields.',
                     $documentPath,
@@ -83,11 +81,22 @@ final class FrontMatterParser {
     }
 
     /**
+     * In any case and with invisible characters, which come along with copied text.
+     */
+    private function isMiddleware(int|string $name): bool {
+        return strtolower(str_replace(' ', '', $this->visible((string) $name))) === 'middleware';
+    }
+
+    private function visible(string $text): string {
+        return trim((string) preg_replace('/[\p{Z}\p{C}]+/u', ' ', mb_scrub($text)));
+    }
+
+    /**
      * @param  array<array-key, mixed>  $values
      */
     private function hasMiddleware(array $values): bool {
         foreach ($values as $name => $value) {
-            if (strtolower(trim((string) $name)) === 'middleware' || (is_array($value) && $this->hasMiddleware($value))) {
+            if ($this->isMiddleware($name) || (is_array($value) && $this->hasMiddleware($value))) {
                 return true;
             }
         }
@@ -109,7 +118,7 @@ final class FrontMatterParser {
         $code = null;
 
         foreach ($lines as $index => $line) {
-            $line = trim($line);
+            $line = $this->visible($line);
             $isSetting = preg_match('/^(["\']?)middleware\1\s*:/i', $line) === 1;
 
             // As a word that starts a sentence: "Middleware: a layer of the application".

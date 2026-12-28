@@ -52,7 +52,8 @@ final class DocumentScanner {
     public function scanPortable(): ManualManifest {
         $sourcePath = $this->sourcePath();
 
-        if (! $this->files->isDirectory($sourcePath)) {
+        // With pages in the other languages only, their links and rules still count.
+        if (array_filter(ManualLanguages::byPreference(), fn(?string $language): bool => $this->files->isDirectory($this->pathResolver->languagePath($language))) === []) {
             return ManualManifest::fromDocuments($sourcePath, sha1($sourcePath . '|empty'), []);
         }
 
@@ -76,6 +77,29 @@ final class DocumentScanner {
             array_map(DocumentDescriptor::fromArray(...), $payload['others']),
             $payload['rules'],
         );
+    }
+
+    /**
+     * The middleware of the whole manual, without looking at the rest of it.
+     *
+     * @return list<string>|false
+     */
+    public function middlewareOfTheManual(): array|false {
+        $rootKey = ManualManifest::ruleKey('index.md');
+        $files = [];
+
+        foreach (ManualLanguages::byPreference() as $language) {
+            $folder = $this->pathResolver->languagePath($language);
+            $found = $this->files->isDirectory($folder) ? Finder::create()->files()->ignoreUnreadableDirs()->depth(0)->name('/index\.md$/i')->in($folder) : [];
+
+            foreach ($found as $file) {
+                if (ManualManifest::ruleKey($this->relativePath($file)) === $rootKey) {
+                    $files[] = $file;
+                }
+            }
+        }
+
+        return $this->rules($files)[$rootKey] ?? [];
     }
 
     /**
@@ -221,8 +245,7 @@ final class DocumentScanner {
                 $rule = false;
             }
 
-            $known = $rules[$key] ?? [];
-            $rules[$key] = $rule === false || $known === false ? false : array_values(array_unique([...$known, ...$rule]));
+            $rules[$key] = $this->addRules($rules[$key] ?? [], $rule);
         }
 
         return array_filter($rules, fn(array|false $rule): bool => $rule !== []);
@@ -230,6 +253,7 @@ final class DocumentScanner {
 
     /**
      * A translation may have another file name and the same address. Each one gets the rules of all of them.
+     * One of these files may be the page of a section, or have a third address, so it goes on until nothing changes.
      *
      * @param  array<string, list<string>|false>  $rules
      * @param  list<SplFileInfo>  $files
@@ -240,7 +264,6 @@ final class DocumentScanner {
             return $rules;
         }
 
-        $known = ManualManifest::fromDocuments('', '', [], rules: $rules);
         $pages = [];
 
         foreach ($files as $file) {
@@ -252,19 +275,36 @@ final class DocumentScanner {
                 $address = $this->defaultRoutePath($relativePath);
             }
 
-            $pages[mb_strtolower($address)][ManualManifest::ruleKey($relativePath)] = $known->middlewareOf($relativePath);
+            $pages[mb_strtolower($address)][ManualManifest::ruleKey($relativePath)] = $relativePath;
         }
 
-        foreach ($pages as $same) {
-            if (count($same) < 2) {
-                continue;
+        $pages = array_filter($pages, fn(array $same): bool => count($same) > 1);
+
+        do {
+            $before = $rules;
+            $known = ManualManifest::fromDocuments('', '', [], rules: $before);
+
+            foreach ($pages as $same) {
+                $shared = array_reduce($same, fn(array|false $all, string $path): array|false => $this->addRules($all, $known->middlewareOf($path)), []);
+
+                foreach (array_keys($same) as $key) {
+                    $rules[$key] = $this->addRules($rules[$key] ?? [], $shared);
+                }
             }
 
-            $all = in_array(false, $same, strict: true) ? false : array_values(array_unique(array_merge(...array_values(array_filter($same)))));
-            $rules = [...$rules, ...array_fill_keys(array_keys($same), $all)];
-        }
+            $rules = array_filter($rules, fn(array|false $rule): bool => $rule !== []);
+        } while ($rules !== $before);
 
-        return array_filter($rules, fn(array|false $rule): bool => $rule !== []);
+        return $rules;
+    }
+
+    /**
+     * @param  list<string>|false  $rule
+     * @param  list<string>|false  $other
+     * @return list<string>|false
+     */
+    private function addRules(array|false $rule, array|false $other): array|false {
+        return $rule === false || $other === false ? false : array_values(array_unique([...$rule, ...$other]));
     }
 
     /**

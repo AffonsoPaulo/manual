@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\ManualServiceProvider;
+use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -155,6 +156,9 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'invisible mark before the name' => ["order: 1\n\u{200B}middleware: auth"];
         yield 'wide space before the name' => ["order: 1\n\u{00A0}middleware: auth"];
         yield 'in a group of fields' => ['options: {middleware: auth}'];
+        yield 'wide space in a group of fields' => ["options:\n  \u{00A0}middleware: auth"];
+        yield 'invisible mark in a group of fields' => ["options:\n  \u{200B}middleware: auth"];
+        yield 'invisible mark without the closing line' => ["!---\n\u{200B}middleware: auth\n\n# Notas"];
         yield 'unknown permission' => ['middleware: can:nada'];
     }
 
@@ -220,6 +224,52 @@ final class SectionMiddlewareTest extends TestCase {
         $this->writeDoc('notas/index.md', mb_convert_encoding("---\nmiddleware: auth\n---\n# Notas", 'UTF-16LE', 'UTF-8'));
 
         $this->get('/manual/notas/emitir')->assertRedirect('/login');
+    }
+
+    public function test_the_first_page_of_any_language_restricts_the_images(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('pt_BR/index.md', '# Início');
+        $this->writeDoc('en/index.md', "---\nmiddleware: auth\n---\n# Home");
+        $this->writeImage('tela.png');
+
+        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->withCookie('manual_language', 'en')->get('/manual/_images/tela.png')->assertRedirect('/login');
+    }
+
+    public function test_a_language_without_a_folder_does_not_open_the_images(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $this->writeDoc('en/index.md', "---\nmiddleware: auth\n---\n# Home");
+        $this->writeImage('tela.png');
+
+        $this->get('/manual/_images/tela.png')->assertRedirect('/login');
+        $this->get('/manual')->assertRedirect('/login');
+    }
+
+    public function test_rules_pass_from_one_shared_address_to_another(): void {
+        config()->set('manual.languages', ['pt_BR', 'en', 'es']);
+        $this->writeDoc('pt_BR/index.md', '# Início');
+        $this->writeDoc('pt_BR/a.md', "---\nurl: um\n---\n# A");
+        $this->writeDoc('en/a.md', "---\nurl: dois\n---\n# A");
+        $this->writeDoc('en/b.md', "---\nurl: um\nmiddleware: auth\n---\n# B");
+        $this->writeDoc('es/c.md', "---\nurl: dois\nmiddleware: 'can:notas'\n---\n# C");
+        $this->signIn(2);
+
+        $this->get('/manual/um')->assertForbidden();
+        $this->get('/manual/dois')->assertForbidden();
+    }
+
+    public function test_a_middleware_of_the_group_can_be_repeated_after_another_one(): void {
+        $this->writeDoc('a.md', "---\nmiddleware: [auth, web]\n---\n# A\n\nconteúdo da página");
+        $this->signIn(1);
+
+        $this->withSession(['cart' => 'livro'])->get('/manual/a')->assertOk()->assertSee('conteúdo da página')->assertSessionHas('cart', 'livro');
+    }
+
+    public function test_the_next_request_has_its_own_services(): void {
+        $first = app(ManualRepository::class);
+        $this->assertSame($first, app(ManualRepository::class));
+        app()->forgetScopedInstances(); // What Octane does between requests.
+        $this->assertNotSame($first, app(ManualRepository::class));
     }
 
     public function test_a_signature_opens_only_its_page(): void {
