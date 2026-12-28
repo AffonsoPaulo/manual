@@ -87,6 +87,27 @@ final class InitDocCommandTest extends TestCase {
         yield 'reference in english' => ['en', ['--reference' => true], 'style/appearance.md'];
     }
 
+    public function test_the_reference_copies_the_images_of_every_language_to_the_shared_folder(): void {
+        config()->set('manual.languages', ['pt_BR', 'en']);
+        $stubs = dirname(__DIR__, 2) . '/src/Console/stubs/reference/';
+
+        $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();
+
+        foreach (['pt_BR/_images/busca.webp', 'en/_images/search.dark.webp', 'en/_images/icons/gear.svg'] as $image) {
+            $this->assertFileEquals($stubs . $image, $this->docsPath . '/' . substr($image, strpos($image, '/') + 1));
+        }
+
+        $this->assertDirectoryDoesNotExist($this->docsPath . '/en/_images');
+        $this->assertSame([], app(ManualRepository::class)->build()['missing_images']);
+        $this->get('/manual/_images/busca.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get('/manual/_images/icons/gear.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+
+        // An image of the author with the same name is kept.
+        $this->files->put($this->docsPath . '/_images/busca.webp', 'mine');
+        $this->artisan('manual:init', ['--reference' => true])->expectsOutputToContain('skipped _images/busca.webp')->assertSuccessful();
+        $this->assertSame('mine', $this->files->get($this->docsPath . '/_images/busca.webp'));
+    }
+
     /**
      * A page, section, table row or example added to one language has to reach the other.
      */
