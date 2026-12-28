@@ -217,7 +217,13 @@ final class PageChecker {
             $place = $this->placeOf($written, $document) . ': ' . $written;
 
             return match (true) {
-                preg_match('~' . BlockChecker::NOT_AN_IMAGE . '~i', $written) === 1 => sprintf('broken link%s. Put it in the folder "%s" and write [Text](@file/%3$s) or [!FILE url="@file/%3$s"].', $place, $this->paths->filesFolder(), basename($written)),
+                preg_match('~' . BlockChecker::NOT_AN_IMAGE . '~i', $written) === 1 || (in_array($written, $names, strict: true) && ! BlockChecker::isMedia($written)) => sprintf(
+                    'broken link%s. Put it in the folder "%s" and write [Text](%s) or [!FILE url="@file/%s"].',
+                    $place,
+                    $this->paths->filesFolder(),
+                    str_contains($written, ' ') ? '<@file/' . basename($written) . '>' : '@file/' . basename($written),
+                    basename($written),
+                ),
                 in_array($written, $names, strict: true) => $this->kindOf($written) . $place . '. The file exists, but what is inside it does not match its extension, or the extension is not in "media.extensions".',
                 default => $this->kindOf($written) . $place . Suggestion::sentence(Suggestion::closestFile($written, $names)),
             };

@@ -499,6 +499,16 @@ final class WritingTest extends TestCase {
             'broken link in line 1: @media/guia.pdf. Put it in the folder "_files" and write [Text](@file/guia.pdf) or [!FILE url="@file/guia.pdf"].',
         ], $this->warningsWithLines('a.md'));
         $this->get('/manual/a')->assertSee('Broken link: <code>@media/guia.pdf</code>', false);
+
+        $this->writeDoc('_media/n.txt', 'x');
+        $this->writeDoc('_files/n.txt', 'x');
+        $this->writeDoc('a.md', "![a](@file/n.txt)\n\n[b](@media/n.txt) [c](<@media/o guia.pdf>)\n\n[!CARDS]\n- [L](https://e.com) txt\n  - [M](https://f.com)\n  - solto\n[/CARDS]");
+        $this->assertSame([
+            'line 1: "@file/n.txt" is not an image or a video, so it does not appear. Write [!FILE url="@file/n.txt" title="…"].',
+            'line 5: "solto" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".',
+            'broken link in line 3: @media/n.txt. Put it in the folder "_files" and write [Text](@file/n.txt) or [!FILE url="@file/n.txt"].',
+            'broken link in line 3: @media/o guia.pdf. Put it in the folder "_files" and write [Text](<@file/o guia.pdf>) or [!FILE url="@file/o guia.pdf"].',
+        ], $this->warningsWithLines('a.md'));
     }
 
     public function test_addresses_that_are_not_text_or_have_sentences(): void {

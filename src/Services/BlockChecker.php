@@ -637,13 +637,18 @@ final class BlockChecker {
         };
     }
 
+    public static function isMedia(string $url): bool {
+        return in_array(strtolower(pathinfo(preg_replace('/[?#].*$/s', '', $url) ?? '', PATHINFO_EXTENSION)), MediaLocator::EXTENSIONS, strict: true);
+    }
+
     /**
      * One that should be in the folder of the images has another warning, as a missing one.
      */
     private function notAnImage(Image $node): ?string {
         $url = trim($node->getUrl());
 
-        return preg_match('~' . self::NOT_AN_IMAGE . '~i', $url) === 1 && FileCard::from($url) !== null
+        // Any other type in the folder of the files. In another site, only it knows what "a.php" is.
+        return (preg_match('~' . self::NOT_AN_IMAGE . '~i', $url) === 1 || (preg_match('~^@files?/~', $url) === 1 && ! self::isMedia($url))) && FileCard::from($url) !== null
             ? sprintf('"%s" is not an image or a video, so it does not appear. Write [!FILE url="%s" title="…"].', $url, $url)
             : null;
     }
@@ -703,9 +708,11 @@ final class BlockChecker {
         }
 
         foreach ($this->visibleChildren($block) as $child) {
-            foreach ($child instanceof ListBlock ? $child->children() : [$child] as $item) {
+            foreach ($child instanceof ListBlock ? $this->items($child) : [$child] as $item) {
                 if (! $child instanceof ListBlock || ! ($this->hasLink($item) || $this->hasVideoWithText($item))) {
-                    return sprintf('"%s" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".', Str::limit(trim(StringContainerHelper::getChildText($item)), 40));
+                    $text = implode(' ', array_map(StringContainerHelper::getChildText(...), $item instanceof ListItem ? $this->withoutLists($item) : [$item]));
+
+                    return sprintf('"%s" does not appear, because each card of [!CARDS] is an item with a link: "- [Title](page.md) Description".', Str::limit(trim($text), 40));
                 }
             }
         }
@@ -724,10 +731,45 @@ final class BlockChecker {
     }
 
     /**
+     * With the ones of the lists inside, which are cards too.
+     *
+     * @return list<Node>
+     */
+    private function items(ListBlock $list): array {
+        $items = [];
+
+        foreach ($list->children() as $item) {
+            $items[] = $item;
+
+            foreach ($item->children() as $child) {
+                array_push($items, ...($child instanceof ListBlock ? $this->items($child) : []));
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return list<Node>
+     */
+    private function withoutLists(Node $item): array {
+        return array_values(array_filter([...$item->children()], fn(Node $child): bool => ! $child instanceof ListBlock));
+    }
+
+    /**
+     * @return iterable<Node>
+     */
+    private function contentOf(Node $item): iterable {
+        foreach ($this->withoutLists($item) as $child) {
+            yield from $child->iterator();
+        }
+    }
+
+    /**
      * Beside a text, a video is a link to it.
      */
-    private function hasVideoWithText(Node $node): bool {
-        foreach ($node->iterator() as $child) {
+    private function hasVideoWithText(Node $item): bool {
+        foreach ($this->contentOf($item) as $child) {
             if ($child instanceof Image && Video::from($child->getUrl()) !== null && ($child->previous() ?? $child->next()) !== null) {
                 return true;
             }
@@ -736,8 +778,8 @@ final class BlockChecker {
         return false;
     }
 
-    private function hasLink(Node $node): bool {
-        foreach ($node->iterator() as $child) {
+    private function hasLink(Node $item): bool {
+        foreach ($this->contentOf($item) as $child) {
             if ($child instanceof Link || $child instanceof HtmlInline) {
                 return true;
             }
