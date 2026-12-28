@@ -66,7 +66,7 @@ final class FrontMatterParser {
         $normalized = $this->normalizeAttributes($this->restoreNumericText($attributes, $yaml), $documentPath);
 
         if (! array_key_exists('middleware', $normalized)) {
-            $this->guardMisplacedMiddleware(substr($contents, strlen($matches[0])), $documentPath);
+            $this->guardMisplacedMiddleware($contents, $documentPath);
         }
 
         return new ParsedFrontMatter(
@@ -76,18 +76,56 @@ final class FrontMatterParser {
     }
 
     /**
-     * Settings without the closing line, or with text before them, are read as part of the page. That must not
-     * happen in silence to the ones that restrict it.
+     * Settings without the closing line, with text before them or inside another field are not read. That must not
+     * happen in silence to the ones that restrict the page. Examples inside code blocks are fine.
      */
-    private function guardMisplacedMiddleware(string $body, string $documentPath): void {
-        $beforeCode = preg_split('/^\s*(?:`{3}|~{3})/m', $body, 2)[0] ?? $body;
+    private function guardMisplacedMiddleware(string $contents, string $documentPath): void {
+        $fence = null;
+        $inCode = false;
 
-        if (preg_match('/^\s*---[ \t]*\R(?:[ \t]*(?:[\w-]+[ \t]*:|-[ \t]|#).*\R|[ \t]*\R)*?[ \t]*["\']?middleware["\']?[ \t]*:/im', $beforeCode)) {
+        foreach (explode("\n", str_replace("\r", "\n", $contents)) as $line) {
+            $line = trim($line);
+            $mark = substr($line, 0, max(strspn($line, '`'), strspn($line, '~')));
+
+            if ($fence !== null) {
+                // The end of the block is a line with nothing but its mark.
+                if ($line === $mark && str_starts_with($mark, $fence)) {
+                    $fence = null;
+                    $inCode = false;
+                }
+            } elseif (strlen($mark) >= 3) {
+                $fence = $mark;
+            }
+
+            $inCode = $inCode || $this->looksLikeMiddleware($line);
+
+            if ($inCode && $fence === null) {
+                break;
+            }
+        }
+
+        // Still true at the end when the block was never closed, so it may not be code.
+        if ($inCode) {
             throw new InvalidFrontMatterException(sprintf(
-                'The settings with "middleware" in "%s" must be the first thing in the file, between two "---" lines.',
+                'The "middleware" in "%s" is not where it has effect. It must be in the settings at the start of the file, between two "---" lines. In an example, put it inside a code block.',
                 $documentPath,
             ));
         }
+    }
+
+    /**
+     * The name and a value without spaces, a list or nothing. In "Middleware: a layer of the application" it is only a word.
+     */
+    private function looksLikeMiddleware(string $line): bool {
+        $parts = explode(':', $line, 2);
+
+        if (strtolower(trim($parts[0], " \t\"'")) !== 'middleware' || ! isset($parts[1])) {
+            return false;
+        }
+
+        $value = trim(explode(' #', $parts[1], 2)[0]);
+
+        return $value === '' || strpbrk($value[0], '["\'') !== false || ! str_contains((string) preg_replace('/\s*,\s*/', ',', $value), ' ');
     }
 
     /**

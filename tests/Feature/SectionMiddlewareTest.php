@@ -132,12 +132,19 @@ final class SectionMiddlewareTest extends TestCase {
         yield 'without the closing line, after other fields' => ["!---\norder: 1\nicon: receipt\n\nmiddleware: auth\n\n# Notas"];
         yield 'after the title' => ["!# Notas\n\n---\nmiddleware: auth\n---\n"];
         yield 'in a second block' => ["!---\norder: 1\n---\n---\nmiddleware: auth\n---\n# Notas"];
+        yield 'inside another field' => ["description: |\n  Texto\n  middleware: auth"];
+        yield 'quoted name in the page' => ["!---\n\"middleware\": auth\n\n# Notas"];
+        yield 'without the opening line' => ["!middleware: [auth]\n---\n# Notas"];
+        yield 'after a code block' => ["!# Notas\n\n```\nx\n```\n\n---\nmiddleware: auth\n---"];
+        yield 'after a code block that never ends' => ["!```\nx\n\n---\nmiddleware: auth\n---"];
+        yield 'after many lines' => ['!---' . str_repeat("\na: b\n\n- c", 5000) . "\nmiddleware: auth\n"];
+        yield 'old line endings' => ["!---\rmiddleware: auth\r\r# Notas"];
         yield 'other closing line' => ["!---\nmiddleware: auth\n...\n# Notas"];
         yield 'unknown permission' => ['middleware: can:nada'];
     }
 
     public function test_a_page_can_explain_the_setting(): void {
-        $this->writeDoc('guia/regras.md', "# Regras\n\n```md\n---\nmiddleware: auth\n---\n```\n\n---\n\nO campo middleware: auth restringe.");
+        $this->writeDoc('guia/regras.md', "# Regras\n\n```md\n---\nmiddleware: auth\n---\n```\n\n---\n\nO campo middleware: auth restringe.\n\nMiddleware: uma camada da aplicação.");
 
         $this->get('/manual/guia/regras')->assertOk()->assertSee('restringe');
     }
