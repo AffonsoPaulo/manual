@@ -172,4 +172,46 @@ final class LanguagesTest extends TestCase {
 
         $this->artisan('manual:build')->expectsOutputToContain('Rename the folder "es-mx" to "es_MX"')->assertSuccessful();
     }
+
+    public function test_links_lead_to_pages_that_are_not_translated(): void {
+        app()->setLocale('en');
+        $this->writeDoc('pt_BR/guia/index.md', '# Guia');
+        $this->writeDoc('pt_BR/guia/notas.md', "---\nkey: notas\n---\n# Notas\n\n## Como emitir");
+        $this->writeDoc('en/links.md', '# Links' . "\n\n" . implode("\n\n", [
+            '[a](guia/notas.md#como-emitir)', '[b](guia/)', "[c]({{ doc('notas') }})", "[d]({{ doc_public('guia/notas') }})", '[e](guia/notas.md#nada)', '[f](nada.md)', '[g](install.md)',
+        ]));
+
+        $this->get('/manual/links')
+            ->assertOk()
+            ->assertSee('href="http://localhost/manual/guia/notas#como-emitir">a<', false)
+            ->assertSee('href="http://localhost/manual/guia">b<', false)
+            ->assertSee('href="http://localhost/manual/guia/notas">c<', false)
+            ->assertSee('href="http://localhost/manual/guia/notas">d<', false)
+            ->assertSee('data-broken-link="">f<', false)
+            ->assertSee('href="http://localhost/manual/install">g<', false)
+            ->assertDontSee('Guia</a>', false);
+        $this->get('/manual/guia/notas')->assertOk()->assertSee('lang="pt-BR"', false);
+
+        $build = app(ManualRepository::class)->build();
+        $this->assertSame(['links.md' => ['guia/notas.md#nada', 'nada.md']], $build['broken_links']);
+        $this->assertSame(3, $build['documents']);
+        $this->assertSame([], $build['errors']);
+    }
+
+    public function test_links_follow_changes_in_the_other_languages(): void {
+        app()->setLocale('en');
+        $this->writeDoc('en/links.md', '[a](nova.md) [b](2024.md)');
+        $this->get('/manual/links')->assertSee('data-broken-link="">a<', false);
+
+        $this->writeDoc('pt_BR/nova.md', '# Nova');
+        $this->get('/manual/links')->assertSee('href="http://localhost/manual/nova">a<', false);
+
+        // Translated with another file name and the same address.
+        $this->writeDoc('en/new.md', "---\nurl: nova\n---\n# New");
+        $this->get('/manual/links')->assertSee('href="http://localhost/manual/nova">a<', false);
+
+        // An invalid translation shows its error instead of the page of another language.
+        $this->writeDoc('en/2024.md', "---\ntitle: [x\n---\n");
+        $this->get('/manual/links')->assertSee('data-broken-link="">b<', false);
+    }
 }

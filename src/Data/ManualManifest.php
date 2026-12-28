@@ -33,14 +33,17 @@ final readonly class ManualManifest {
         public array $visibleDocuments,
         public array $visiblePositions,
         public array $errors,
+        /** Pages that only other languages have, or null when there are none. Links may lead to them. */
+        public ?self $others,
     ) {
     }
 
     /**
      * @param  list<DocumentDescriptor>  $documents
      * @param  list<DocumentError>  $errors
+     * @param  list<DocumentDescriptor>  $others
      */
-    public static function fromDocuments(string $sourcePath, string $signature, array $documents, array $errors = []): self {
+    public static function fromDocuments(string $sourcePath, string $signature, array $documents, array $errors = [], array $others = []): self {
         $root = new NavigationNode('', '');
         $byRoute = [];
         $byKey = [];
@@ -82,6 +85,7 @@ final readonly class ManualManifest {
                 $visible,
             )),
             errors: $errors,
+            others: $others === [] ? null : self::fromDocuments($sourcePath, $signature, $others),
         );
     }
 
@@ -96,7 +100,7 @@ final readonly class ManualManifest {
 
         return $documents === $this->documents
             ? $this
-            : self::fromDocuments($this->sourcePath, $this->signature, $documents, $this->errors);
+            : self::fromDocuments($this->sourcePath, $this->signature, $documents, $this->errors, $this->others->documents ?? []);
     }
 
     public function documentForRoute(string $routePath): ?DocumentDescriptor {
@@ -104,11 +108,11 @@ final readonly class ManualManifest {
     }
 
     public function documentForPublicPath(string $routePath): ?DocumentDescriptor {
-        return $this->documentForRoute($routePath);
+        return $this->documentForRoute($routePath) ?? $this->others?->documentForRoute($routePath);
     }
 
     public function documentForKey(string $key): ?DocumentDescriptor {
-        return $this->documentsByKey[$key] ?? null;
+        return $this->documentsByKey[$key] ?? $this->others?->documentForKey($key);
     }
 
     public function documentForRelativePath(string $relativePath): ?DocumentDescriptor {

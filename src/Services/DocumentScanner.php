@@ -16,6 +16,7 @@ use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\ReservedRouteException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
+use ServeraCloud\Manual\Support\ManualLanguages;
 use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\NumberedName;
 use Symfony\Component\Finder\SplFileInfo;
@@ -52,8 +53,37 @@ final class DocumentScanner {
             return ManualManifest::fromDocuments($sourcePath, sha1($sourcePath . '|empty'), []);
         }
 
+        $markdownFiles = $this->markdownFiles($sourcePath);
+        // Links can lead to pages that only other languages have.
+        $otherFiles = array_map(
+            fn(?string $language): array => $this->markdownFiles($this->pathResolver->languagePath($language)),
+            array_slice(ManualLanguages::byPreference(), 1),
+        );
+        $signature = $this->signature($sourcePath, $markdownFiles, $otherFiles);
+        $payload = $this->cache->remember(
+            $this->cache->key('manifest', $signature),
+            fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles, array_merge(...$otherFiles)),
+        );
+
+        return ManualManifest::fromDocuments(
+            $sourcePath,
+            $signature,
+            array_map(DocumentDescriptor::fromArray(...), $payload['documents']),
+            array_map(DocumentError::fromArray(...), $payload['errors']),
+            array_map(DocumentDescriptor::fromArray(...), $payload['others']),
+        );
+    }
+
+    /**
+     * @return list<SplFileInfo>
+     */
+    private function markdownFiles(string $folder): array {
+        if (! $this->files->isDirectory($folder)) {
+            return [];
+        }
+
         $markdownFiles = array_filter(
-            $this->files->allFiles($sourcePath),
+            $this->files->allFiles($folder),
             fn(SplFileInfo $file): bool => strtolower($file->getExtension()) === 'md',
         );
 
@@ -62,18 +92,7 @@ final class DocumentScanner {
             $this->relativePath($right),
         ));
 
-        $signature = $this->signature($sourcePath, $markdownFiles);
-        $payload = $this->cache->remember(
-            $this->cache->key('manifest', $signature),
-            fn(): array => $this->loadDocuments($sourcePath, $signature, $markdownFiles),
-        );
-
-        return ManualManifest::fromDocuments(
-            $sourcePath,
-            $signature,
-            array_map(DocumentDescriptor::fromArray(...), $payload['documents']),
-            array_map(DocumentError::fromArray(...), $payload['errors']),
-        );
+        return $markdownFiles;
     }
 
     public function localize(ManualManifest $manifest): ManualManifest {
@@ -86,9 +105,10 @@ final class DocumentScanner {
 
     /**
      * @param  list<SplFileInfo>  $markdownFiles
-     * @return array{documents: list<array<string, mixed>>, errors: list<array<string, string|null>>}
+     * @param  list<SplFileInfo>  $otherFiles  Files of the other languages.
+     * @return array{documents: list<array<string, mixed>>, errors: list<array<string, string|null>>, others: list<array<string, mixed>>}
      */
-    private function loadDocuments(string $sourcePath, string $signature, array $markdownFiles): array {
+    private function loadDocuments(string $sourcePath, string $signature, array $markdownFiles, array $otherFiles): array {
         /** @var array<string, DocumentDescriptor> $byRoute */
         $byRoute = [];
         /** @var array<string, DocumentDescriptor> $byKey */
@@ -119,7 +139,9 @@ final class DocumentScanner {
             }
         }
 
-        $lookup = ManualManifest::fromDocuments($sourcePath, $signature, array_values($byRoute));
+        $own = ManualManifest::fromDocuments($sourcePath, $signature, array_values($byRoute), $errors);
+        $others = $this->documentsOnlyIn($otherFiles, $own);
+        $lookup = ManualManifest::fromDocuments($sourcePath, $signature, $own->documents, others: $others);
         $documents = [];
 
         foreach ($lookup->documents as $document) {
@@ -133,7 +155,42 @@ final class DocumentScanner {
         return [
             'documents' => $documents,
             'errors' => array_map(fn(DocumentError $error): array => $error->toArray(), $errors),
+            'others' => array_map(fn(DocumentDescriptor $document): array => $document->toArray(), $others),
         ];
+    }
+
+    /**
+     * Pages of the other languages that a link would not find in this one, without their content.
+     *
+     * @param  list<SplFileInfo>  $files
+     * @return list<DocumentDescriptor>
+     */
+    private function documentsOnlyIn(array $files, ManualManifest $own): array {
+        $documents = [];
+
+        foreach ($files as $file) {
+            try {
+                $document = $this->readDocument($file, $this->relativePath($file));
+            } catch (ManualException) {
+                continue; // Reported in its own language.
+            }
+
+            // An invalid translation shows its error, not the page of another language.
+            if ($own->errorForRoute($document->routePath) !== null) {
+                continue;
+            }
+
+            if ($own->documentForRoute($document->routePath) === null
+                || $own->documentForRelativePath($document->relativePath) === null
+                || ($document->key !== null && $own->documentForKey($document->key) === null)) {
+                $documents[] = $document->with([
+                    'headings' => $this->metadata($document->markdown)['headings'],
+                    'markdown' => '',
+                ]);
+            }
+        }
+
+        return $documents;
     }
 
     private function readDocument(SplFileInfo $file, string $relativePath): DocumentDescriptor {
@@ -174,19 +231,7 @@ final class DocumentScanner {
      */
     private function resolveContent(DocumentDescriptor $document, ManualManifest $lookup): DocumentDescriptor {
         $markdown = $this->markdownHelperResolver->resolve($document->markdown, $lookup, $document->relativePath);
-        // Parsing is the slow part of a scan. Kept by content, so saving a page only parses that page.
-        $metadata = $this->cache->remember(
-            $this->cache->key('metadata', $markdown, $this->markdownSettings()),
-            function () use ($markdown): array {
-                ['headings' => $headings, 'plainText' => $plainText] = $this->contentMetadataExtractor->extract($markdown);
-
-                return [
-                    'headings' => array_map(fn(Heading $heading): array => $heading->jsonSerialize(), $headings),
-                    'plainText' => $plainText,
-                ];
-            },
-        );
-        $headings = array_map(fn(array $heading): Heading => new Heading(...$heading), $metadata['headings']);
+        ['headings' => $headings, 'plainText' => $plainText] = $this->metadata($markdown);
         $title = $document->title;
 
         foreach ($headings as $heading) {
@@ -203,8 +248,32 @@ final class DocumentScanner {
             'title' => $title === '' ? $document->fallbackLabel() : $title,
             'headings' => $headings,
             'markdown' => $markdown,
-            'plainText' => $metadata['plainText'],
+            'plainText' => $plainText,
         ]);
+    }
+
+    /**
+     * Parsing is the slow part of a scan. Kept by content, so saving a page only parses that page.
+     *
+     * @return array{headings: list<Heading>, plainText: string}
+     */
+    private function metadata(string $markdown): array {
+        $metadata = $this->cache->remember(
+            $this->cache->key('metadata', $markdown, $this->markdownSettings()),
+            function () use ($markdown): array {
+                ['headings' => $headings, 'plainText' => $plainText] = $this->contentMetadataExtractor->extract($markdown);
+
+                return [
+                    'headings' => array_map(fn(Heading $heading): array => $heading->jsonSerialize(), $headings),
+                    'plainText' => $plainText,
+                ];
+            },
+        );
+
+        return [
+            'headings' => array_map(fn(array $heading): Heading => new Heading(...$heading), $metadata['headings']),
+            'plainText' => $metadata['plainText'],
+        ];
     }
 
     private function markdownSettings(): string {
@@ -318,8 +387,9 @@ final class DocumentScanner {
 
     /**
      * @param  list<SplFileInfo>  $markdownFiles
+     * @param  list<list<SplFileInfo>>  $otherFiles  Files of each of the other languages.
      */
-    private function signature(string $sourcePath, array $markdownFiles): string {
+    private function signature(string $sourcePath, array $markdownFiles, array $otherFiles): string {
         $parts = [
             $sourcePath,
             (string) (int) $this->config->get('manual.search.enabled', true),
@@ -331,6 +401,10 @@ final class DocumentScanner {
 
         foreach ($markdownFiles as $file) {
             $parts[] = [$this->relativePath($file), $this->fileVersion($file)];
+        }
+
+        foreach ($otherFiles as $files) {
+            $parts[] = array_map(fn(SplFileInfo $file): array => [$this->relativePath($file), $this->fileVersion($file)], $files);
         }
 
         return sha1(serialize($parts));

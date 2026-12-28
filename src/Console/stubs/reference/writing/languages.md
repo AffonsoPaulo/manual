@@ -82,12 +82,9 @@ If the application sets the language in a middleware of its own, add it to [`mid
 
 You can publish before translating everything. A page without a translation opens in a language that has it, with the menu and the search in that language too.
 
-Links are the exception, because they only look for pages in the same language:
+Links work in the same way. A link to a page that is not translated, also with `doc()` or `doc_public()`, opens the page in a language that has it. When the translation is ready, the same link opens the translation.
 
-- A link from a translated page to one that is not translated does not work, and `manual:build` lists it as broken.
-- `doc()` and `doc_public()` leave the whole page out, and the build fails.
-
-So translate first the pages that others link to.
+`manual:build` lists what is left to translate and does not fail because of it.
 
 ## Images
 

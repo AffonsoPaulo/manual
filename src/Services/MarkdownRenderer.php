@@ -338,7 +338,23 @@ final class MarkdownRenderer {
         }
     }
 
+    /**
+     * A page that is not translated is found in the other languages, where the reader will see it.
+     */
     private function resolveLinkedDocument(ManualManifest $manifest, DocumentDescriptor $document, string $path): ?DocumentDescriptor {
+        $target = $this->linkedDocumentIn($manifest, $document, $path);
+
+        if ($target !== null || $manifest->others === null) {
+            return $target;
+        }
+
+        $target = $this->linkedDocumentIn($manifest->others, $document, $path);
+
+        // The translation may have another file name and the same address.
+        return $target === null ? null : $manifest->documentForRoute($target->routePath) ?? $target;
+    }
+
+    private function linkedDocumentIn(ManualManifest $manifest, DocumentDescriptor $document, string $path): ?DocumentDescriptor {
         $target = $this->resolveRelativePath($document, $path);
 
         if (str_ends_with(strtolower($path), '.md')) {
