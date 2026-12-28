@@ -10,7 +10,7 @@ namespace ServeraCloud\Manual\Support;
 final readonly class Video {
     public const array EXTENSIONS = ['mp4', 'webm', 'ogv', 'mov', 'm4v'];
 
-    private const string FILE = '~\.(?:mp4|webm|ogv|mov|m4v)(?:[?#]|$)~i';
+    private const string FILE = '~^[^?#]*\.(?:mp4|webm|ogv|mov|m4v)(?:[?#]|$)~i';
 
     private function __construct(
         /** Whether it is a file, and not the player of a site. */

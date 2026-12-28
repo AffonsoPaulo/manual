@@ -54,12 +54,12 @@ final readonly class FileCard {
 
         $name = rawurldecode(basename($path));
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-        $extension = preg_match('/^[a-z0-9]{1,5}$/', $extension) === 1 ? $extension : '';
+        $extension = preg_match('/^[a-z0-9]{1,10}$/', $extension) === 1 ? $extension : '';
 
         return new self(
             $url,
             $name === '' ? $host : $name,
-            implode(' · ', array_filter([$extension === '' ? $host : strtoupper($extension), $file === null ? '' : self::size($file['size'])], filled(...))),
+            implode(' · ', array_filter([$extension === '' ? ($file === null ? $host : '') : strtoupper($extension), $file === null ? '' : self::size($file['size'])], filled(...))),
             self::icon($extension),
             $file['opens'] ?? null,
         );

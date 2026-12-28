@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\ManualRepository;
+use ServeraCloud\Manual\Support\EditorLink;
 use ServeraCloud\Manual\Support\PageProblem;
 use ServeraCloud\Manual\Support\Suggestion;
 use ServeraCloud\Manual\Support\Video;
@@ -463,6 +464,52 @@ final class WritingTest extends TestCase {
         $this->assertStringNotContainsString('javascript', app(ManualRepository::class)->page('a')->html);
     }
 
+    public function test_a_video_among_other_things(): void {
+        $this->writeDoc('b.md', '# B');
+        $html = $this->html("| ![a](/a.mp4) | x |\n|---|---|\n\n- ![b](/b.mp4)\n  - sub\n\n[![c](/c.mp4)](/c.mp4)\n\n![d](https://cdn.test/d.png?src=a.mp4)\n\n[!CARDS]\n- ![e](/e.mp4) [Outra](b.md) Texto\n[/CARDS]");
+
+        foreach (['<video src="/a.mp4"', '<video src="/b.mp4"', '<a href="/c.mp4">c</a>', '<img src="https://cdn.test/d.png?src=a.mp4"'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        $this->assertStringNotContainsString('e.mp4', $html);
+        $this->assertMatchesRegularExpression('~href="http://localhost/manual/b".*?Outra.*?Texto~s', $html);
+        $this->assertSame([
+            'line 7: the video "c" appears as a link, because it is not alone. Leave a blank line before and after it.',
+            'line 12: the video "e" does not appear, because a card has a link and shows only images. Put it outside [!CARDS].',
+        ], $this->warnings('index.md'));
+    }
+
+    public function test_what_is_not_an_image_has_a_warning(): void {
+        $this->writeDoc('_files/guia.pdf', '%PDF-1.4');
+        $this->writeDoc('a.md', "![Guia](@file/guia.pdf)\n\n![Som](@media/som.mp3)\n\n[!VIDEO @media/a.mp4]\n\n<video src=\"a.mp4\"></video>");
+
+        $this->assertSame([
+            'line 1: "@file/guia.pdf" is not an image or a video, so it does not appear. Write [!FILE url="@file/guia.pdf" title="…"].',
+            'line 3: "@media/som.mp3" is not an image or a video, so it does not appear. Write [!FILE url="@file/som.mp3" title="…"].',
+            'line 5: there is no block named [!VIDEO]. A video is written like an image: ![What it shows](@media/a.mp4).',
+            'line 7: "<video src="a.mp4">" does not appear, because HTML is removed. Write ![What it shows](@media/tour.mp4).',
+        ], $this->warnings('a.md'));
+    }
+
+    public function test_addresses_that_are_not_text_or_have_sentences(): void {
+        $this->writeDoc('a.md', "![a](@media/caf%E9.png) [b](caf%E9.md) [c](@file/caf%E9.pdf)\n\n[d](<1. Intro.md>) ![e](<@media/2. Tela.png>)");
+
+        $this->get('/manual/a')->assertOk()
+            ->assertSee('Broken link: <code>1. Intro.md</code>', false)
+            ->assertSee('Missing image: <code>@media/2. Tela.png</code>', false);
+        $this->assertSame([], app(ManualRepository::class)->build()['errors']);
+        $this->assertCount(5, $this->warnings('a.md'));
+    }
+
+    public function test_an_empty_editor_is_the_default(): void {
+        $this->writeDoc('a.md', '# A');
+        config()->set('manual.editor', '');
+        $this->app['env'] = 'local';
+
+        $this->assertStringStartsWith('vscode://', (string) EditorLink::to('a.md'));
+        $this->assertSame([], app(ConfigChecker::class)->warnings());
+    }
 
     public function test_marked_lines_of_code(): void {
         $html = $this->html("```php mark=\"1,3-4\" wrap\na\nb\nc\nd\n```\n\n``` mark=9\na\n```\n\n```bash mark=\"x\"\na\n```");

@@ -33,13 +33,14 @@ final class PageChecker {
      * @return list<string>
      */
     public function warnings(DocumentDescriptor $document, ManualManifest $manifest): array {
-        return [
+        // An address such as "caf%E9.png", from a site that is not in UTF-8, has bytes that are not text.
+        return array_map(mb_scrub(...), [
             ...$this->fields->warnings($document, $manifest),
             ...$this->blocks->warnings($document, $manifest),
             ...$this->links($document, $manifest),
             ...$this->images($document),
             ...$this->files($document),
-        ];
+        ]);
     }
 
     /**
@@ -97,7 +98,7 @@ final class PageChecker {
     private function placeOf(string $written, DocumentDescriptor $document): string {
         // The whole address, as in "(guide.md)", "(<my guide.md>)" and "[guide]: guide.md".
         $encoded = implode('/', array_map(rawurlencode(...), explode('/', $written)));
-        $pattern = '~(?:\(|<|\]:[ ]*|=["\']?|#dark=)(?:' . preg_quote($written, '~') . '|' . preg_quote($encoded, '~') . ')(?=[\s)>"\'#?]|$)~mu';
+        $pattern = '~(?:\(|<|\]:[ ]*|=["\']?|#dark=)(?:' . preg_quote($written, '~') . '|' . preg_quote($encoded, '~') . ')(?=[\s)>"\'#?]|$)~m';
         $place = preg_match($pattern, $document->markdown, $matches, PREG_OFFSET_CAPTURE) === 1
             ? $document->placeOf(substr_count($document->markdown, "\n", 0, $matches[0][1]) + 1)
             : null;
@@ -208,7 +209,7 @@ final class PageChecker {
         }
 
         // It has its own warning.
-        $missing = array_values((array) preg_grep('~^@images?/~', $this->renderer->missingImages($document), PREG_GREP_INVERT));
+        $missing = array_values((array) preg_grep('~^@images?/|' . BlockChecker::NOT_AN_IMAGE . '~i', $this->renderer->missingImages($document), PREG_GREP_INVERT));
         $folder = $this->paths->mediaFolder() . '/';
         $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), $this->media->all());
 

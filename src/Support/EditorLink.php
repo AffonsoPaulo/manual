@@ -52,7 +52,7 @@ final class EditorLink {
     }
 
     private static function inEditor(string $path, int $line): ?string {
-        $editor = config('manual.editor') ?? config('app.editor') ?? 'vscode';
+        $editor = config('manual.editor') ?: config('app.editor') ?: 'vscode';
 
         // With Docker, the folder of the application is another one in the computer.
         if (is_array($editor)) {

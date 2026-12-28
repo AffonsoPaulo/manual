@@ -36,8 +36,12 @@ final readonly class PageProblem {
         }
 
         $line = str_starts_with($place, 'line ') ? (int) substr($place, 5) : 0;
+        // An address has no quotes, and may have a sentence in it, as in "1. Intro.md".
+        $next = preg_match('/^(?:broken link|missing|link to a draft|"files\.enabled")/', $warning) === 1
+            ? '(?:Did you mean "|The name of a page |The file exists, |Put it in the folder ")'
+            : '\p{Lu}';
         // The first sentence that ends outside quotes says what is wrong.
-        [$text, $solution] = preg_match('/^((?:[^"]|"[^"]*")+?)\. (?=\p{Lu})(.+)$/su', $warning, $matches) === 1
+        [$text, $solution] = preg_match('/^((?:[^"]|"[^"]*")+?)\. (?=' . $next . ')(.+)$/su', $warning, $matches) === 1
             ? [$matches[1], $matches[2]]
             : [rtrim($warning, '.'), null];
 

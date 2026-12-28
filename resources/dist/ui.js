@@ -702,7 +702,7 @@
 
     /* ── Videos ──────────────────────────────────────────────────────────────── */
     /* Without JavaScript, the player of the browser is used. The one of YouTube and of Vimeo belongs to them. */
-    all('.manual-video > video[controls]').forEach(function (video, number) {
+    function player(video, number) {
         var box    = video.parentNode;
         var wanted = (shell.getAttribute('data-video-controls') || '').split(' ');
         var skip   = 5;
@@ -958,6 +958,11 @@
         });
 
         if (video.error) { fail(); } else { video.addEventListener('error', fail); }
+    }
+
+    all('.manual-video > video[controls]').forEach(function (video, number) {
+        /* With an address that cannot be read, the player of the browser stays. */
+        try { player(video, number); } catch (e) { /* The rest of the page still works. */ }
     });
 
     /* ── Table of contents and last page read ────────────────────────────────── */

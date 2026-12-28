@@ -107,6 +107,13 @@ final class FilesTest extends TestCase {
         ], app(ManualRepository::class)->build()['warnings']['a.md']);
     }
 
+    public function test_a_video_opened_alone_can_play(): void {
+        $this->writeDoc('_files/a.mp4', "\0\0\0\x18ftypmp42\0\0\0\0mp42isom");
+
+        $policy = $this->get('/manual/_files/a.mp4')->assertOk()->headers->get('Content-Security-Policy');
+        $this->assertSame("default-src 'none'; style-src 'unsafe-inline'; media-src 'self'", $policy);
+    }
+
     public function test_a_language_can_have_its_own_file(): void {
         config()->set('manual.languages', ['pt_BR', 'en']);
         $this->writeDoc('_files/a.txt', 'todos');
@@ -133,6 +140,12 @@ final class FilesTest extends TestCase {
         foreach (['_files/tabela%201.csv"', '<strong>tabela 1.csv</strong>', '<span>CSV · 3 KB</span>', 'Baixar</span>', '<strong>Guia &lt;b&gt;</strong>', '<span>PDF · 1,2 MB</span>', 'Abrir</span>', '<span>x.test</span>', '<span>ZIP</span>'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
+
+        // Without a type, the address of the manual itself says nothing.
+        $this->writeDoc('_files/LICENSE', 'abc');
+        $this->writeDoc('_files/b.sqlite', 'abc');
+        $this->writeDoc('b.md', "[!FILE url=\"@file/LICENSE\"]\n\n[!FILE url=\"@file/b.sqlite\"]");
+        $this->get('/manual/b')->assertSee('<span>3 B</span>', false)->assertSee('<span>SQLITE · 3 B</span>', false);
 
         $this->writeDoc('_files/tabela 1.csv', 'a;b');
         $this->get('/manual')->assertSee('CSV · 3 B</span>', false);

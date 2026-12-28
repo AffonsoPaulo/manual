@@ -11,6 +11,7 @@ use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\CommonMark\Node\Block\HtmlBlock;
 use League\CommonMark\Extension\CommonMark\Node\Block\ListBlock;
+use League\CommonMark\Extension\CommonMark\Node\Block\ListItem;
 use League\CommonMark\Extension\CommonMark\Node\Block\ThematicBreak;
 use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
@@ -40,6 +41,9 @@ use ServeraCloud\Manual\Support\Video;
  * Blocks that will not appear as the author expects, with the line of each one.
  */
 final class BlockChecker {
+    /** What an image cannot show, and [!FILE] can. */
+    public const string NOT_AN_IMAGE = '^[^?#]*\.(?:pdf|docx?|odt|xlsx?|ods|csv|pptx?|odp|zip|rar|7z|mp3|wav|m4a|flac)(?:[?#]|$)';
+
     private const array SOURCES = ['sections', 'pages', 'recent'];
 
     private const array CODE_OPTIONS = ['tab', 'mark', 'wrap'];
@@ -92,7 +96,7 @@ final class BlockChecker {
                     $this->misplacedSettings($node),
                     $node->getLevel() === 1 && ++$titles === 2 ? 'a page has only one title with "#". Write the others with "##", or the outline leaves them out.' : null,
                 ],
-                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->videoProblem($node)],
+                $node instanceof Image => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->notAnImage($node), $this->videoProblem($node)],
                 $node instanceof Link => [$this->fileOfTheComputer($node->getUrl()), $this->withoutAddress($node), $this->isEscaped($node->parent(), $lines) ? null : $this->unknownMarker($node), $this->unknownIcon($node)],
                 default => [],
             };
@@ -119,6 +123,7 @@ final class BlockChecker {
             $tag === 'br' && $this->isInCell($node) => 'A table cell has only one line.',
             $tag === 'br' => 'To break the line, end it with "\\".',
             $tag === 'img' => 'Write ![Description](@media/name.png).',
+            $tag === 'video' => 'Write ![What it shows](@media/tour.mp4).',
             $tag === 'table' => 'Write the table with "|", as in Markdown.',
             $tag === 'details' => 'Write [!DETAILS title="Question"] … [/DETAILS].',
             $node instanceof HtmlBlock => 'The text next to it does not appear either. Leave only the text, or put it between backticks to show the tag.',
@@ -499,6 +504,10 @@ final class BlockChecker {
             }
         }
 
+        if ($name === 'video' && $this->blocks->view($name) === null) {
+            return $this->videoBlock(preg_match('~(?:@|https?://|/)[^\s"\'\]]+~', $line, $address) === 1 ? $address[0] : '');
+        }
+
         if (! isset(ManualBlock::OPTIONS[$name]) && $this->blocks->view($name) === null) {
             return null;
         }
@@ -628,6 +637,14 @@ final class BlockChecker {
         };
     }
 
+    private function notAnImage(Image $node): ?string {
+        $url = trim($node->getUrl());
+
+        return preg_match('~' . self::NOT_AN_IMAGE . '~i', $url) === 1
+            ? sprintf('"%s" is not an image or a video, so it does not appear. Write [!FILE url="%s" title="…"].', $url, preg_replace('~^@media/~', '@file/', $url))
+            : null;
+    }
+
     private function videoProblem(Image $node): ?string {
         $url = trim($node->getUrl());
         $title = StringContainerHelper::getChildText($node);
@@ -637,10 +654,27 @@ final class BlockChecker {
             ! Video::isFile($url) && Video::from($url) === null => preg_match('~^https?://(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com)(?:[/?#]|$)~i', $url) === 1
                 ? sprintf('"%s" is not the address of a video. Copy the one of the page that plays it.', $url)
                 : null,
+            $this->isInCard($node) => sprintf('the video "%s" does not appear, because a card has a link and shows only images. Put it outside [!CARDS].', $title ?: $url),
             trim($title) === '' => sprintf('the video has no description, for those who cannot see it. Write ![What it shows](%s).', $url),
             ! ($parent instanceof Paragraph || $parent instanceof TableCell) || $node->previous() !== null || $node->next() !== null => sprintf('the video "%s" appears as a link, because it is not alone. Leave a blank line before and after it.', $title),
             default => null,
         };
+    }
+
+    private function isInCard(Node $node): bool {
+        $item = $node->parent();
+
+        while ($item !== null && ! $item instanceof ListItem) {
+            $item = $item->parent();
+        }
+
+        for ($block = $item; $block !== null; $block = $block->parent()) {
+            if ($block instanceof ManualBlock && $block->name === 'cards') {
+                return $item !== null && $this->hasLink($item);
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -123,7 +123,7 @@ final class ConfigChecker {
 
         $editor = $this->config->get('manual.editor');
 
-        if (is_string($editor) && ! isset(EditorLink::EDITORS[$editor]) && ! str_contains($editor, '{file}')) {
+        if (is_string($editor) && $editor !== '' && ! isset(EditorLink::EDITORS[$editor]) && ! str_contains($editor, '{file}')) {
             $warnings[] = sprintf('there is no editor named "%s"', $editor) . (Suggestion::sentence(Suggestion::closest($editor, array_keys(EditorLink::EDITORS))) ?: sprintf('. Use %s, or an address with "{file}" and "{line}".', implode(', ', array_keys(EditorLink::EDITORS))));
         }
 

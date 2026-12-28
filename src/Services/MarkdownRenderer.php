@@ -382,9 +382,12 @@ final class MarkdownRenderer {
 
             $title = $image->getAttribute('alt');
 
-            if ($parent->tagName === 'a') {
+            // A card has a link of its own, and shows images only.
+            if ($this->isInCardWithLink($image)) {
+                $parent->removeChild($image);
+            } elseif ($parent->tagName === 'a') {
                 $parent->replaceChild($dom->createTextNode($title ?: ManualText::get('video')), $image);
-            } elseif ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td'], strict: true) && $parent->childNodes->length === 1)) {
+            } elseif ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td', 'th'], strict: true) && $this->isAlone($image))) {
                 $parent->replaceChild($raw->node($dom, $this->blocks->video($video, $title)), $image);
             } else {
                 $link = $dom->createElement('a');
@@ -395,6 +398,35 @@ final class MarkdownRenderer {
         }
     }
 
+    private function isInCardWithLink(DOMElement $image): bool {
+        $item = $image->parentNode;
+
+        while ($item instanceof DOMElement && $item->tagName !== 'li') {
+            $item = $item->parentNode;
+        }
+
+        for ($block = $item; $block instanceof DOMElement; $block = $block->parentNode) {
+            if ($block->getAttribute('data-manual-block') === 'cards') {
+                return $item instanceof DOMElement && $item->getElementsByTagName('a')->length > 0;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * In an item of a list, another list may come below.
+     */
+    private function isAlone(DOMElement $image): bool {
+        foreach ($image->parentNode->childNodes ?? [] as $node) {
+            if ($node !== $image && ! ($node instanceof DOMElement ? in_array($node->tagName, ['ul', 'ol'], strict: true) : trim($node->textContent) === '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * An image with a link to itself opens larger. Without JavaScript it is an ordinary link.
      */
@@ -402,7 +434,7 @@ final class MarkdownRenderer {
         foreach ($dom->getElementsByTagName('a') as $link) {
             $image = $link->getElementsByTagName('img')->item(0);
 
-            if ($image === null || trim($link->textContent) !== '') {
+            if ($image === null || trim($link->textContent) !== '' || Video::isFile($image->getAttribute('src'))) {
                 continue;
             }
 

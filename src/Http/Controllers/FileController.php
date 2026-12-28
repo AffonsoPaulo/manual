@@ -36,8 +36,13 @@ final class FileController {
         $headers = ['Content-Type' => $file['type'], 'X-Content-Type-Options' => 'nosniff'];
 
         if (FileLocator::opensInTheBrowser($file['type'], $path)) {
-            // The viewer of PDF files does not work inside a sandbox, and is already isolated from the page.
-            $response = response()->file($file['path'], $file['type'] === 'application/pdf' ? $headers : [...$headers, ...$this->sandbox()]);
+            $response = response()->file($file['path'], [...$headers, ...match (true) {
+                // Its viewer does not work inside a sandbox, and is already isolated from the page.
+                $file['type'] === 'application/pdf' => [],
+                // The player asks for the file again, which a sandbox does not allow.
+                preg_match('~^(?:audio|video)/~', $file['type']) === 1 => ['Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'"],
+                default => $this->sandbox(),
+            }]);
         } else {
             $response = response()->download($file['path'], basename($path), [...$headers, ...$this->sandbox()]);
         }
