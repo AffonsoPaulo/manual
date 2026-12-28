@@ -388,7 +388,7 @@ final class MarkdownRenderer {
             } elseif ($parent->tagName === 'a') {
                 $parent->replaceChild($dom->createTextNode($title ?: ManualText::get('video')), $image);
             } elseif ($parent->tagName === 'figure' || (in_array($parent->tagName, ['li', 'td', 'th'], strict: true) && $this->isAlone($image))) {
-                $parent->replaceChild($raw->node($dom, $this->blocks->video($video, $title)), $image);
+                $parent->replaceChild($raw->node($dom, $this->blocks->video($video, $title, $image->getAttribute('data-subtitles') ?: null)), $image);
             } else {
                 $link = $dom->createElement('a');
                 $link->setAttribute('href', $image->getAttribute('src'));
@@ -671,6 +671,11 @@ final class MarkdownRenderer {
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
         foreach ($this->imageReferences($dom, $document) as [$node, $attribute, , $suffix, $path]) {
             $node->setAttribute($attribute, $this->withSuffix($imageUrlGenerator($path), $suffix));
+            $subtitles = $node->tagName === 'img' ? $this->media->subtitlesOf($path) : null;
+
+            if ($subtitles !== null) {
+                $node->setAttribute('data-subtitles', $imageUrlGenerator($subtitles));
+            }
         }
     }
 

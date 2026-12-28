@@ -56,6 +56,72 @@ final class MediaLocator {
         return str_starts_with($type, Video::isFile($path) ? 'video/' : 'image/') ? ['path' => $file, 'type' => $type] : null;
     }
 
+    /**
+     * The subtitles beside a video, "tour.vtt" for "tour.mp4", which the player asks for.
+     *
+     * @param  string  $path  Relative to the source folder.
+     * @return array{path: string, type: string}|null
+     */
+    public function findSubtitles(string $path): ?array {
+        if (! (bool) $this->config->get('manual.media.enabled', true) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'vtt') {
+            return null;
+        }
+
+        $file = $this->folders->locate($this->paths->mediaFolder(), $path)['file'] ?? null;
+
+        // The file has to start with this word, or browsers ignore it.
+        return $file !== null && is_readable($file) && preg_match('/\A(?:\xEF\xBB\xBF)?WEBVTT(?:[ \t\r\n]|\z)/', (string) file_get_contents($file, length: 16)) === 1
+            ? ['path' => $file, 'type' => 'text/vtt']
+            : null;
+    }
+
+    /**
+     * The subtitles in the language of the page, or the ones that are for every language.
+     *
+     * @param  string  $path  Relative to the source folder.
+     * @return string|null  Relative to the source folder.
+     */
+    public function subtitlesOf(string $path): ?string {
+        $subtitles = Video::isFile($path) ? preg_replace('/\.[^.\/]+$/', '.vtt', $path) : null;
+
+        if ($subtitles === null || $this->findSubtitles($subtitles) === null || ! $this->hasExactName($subtitles)) {
+            return null;
+        }
+
+        $folder = $this->paths->mediaFolder();
+        $root = $this->folders->locate($folder, $subtitles)['root'] ?? null;
+
+        // The ones of a third language would not help.
+        return in_array($root, [$this->paths->sourcePath(), $this->paths->rootPath(), $this->folders->locate($folder, $path)['root'] ?? ''], strict: true) ? $subtitles : null;
+    }
+
+    /**
+     * Subtitles that nobody will see.
+     *
+     * @return list<string>
+     */
+    public function subtitleProblems(): array {
+        $names = (bool) $this->config->get('manual.media.enabled', true) ? $this->all() : [];
+        $videos = array_map(fn(string $name): string => (string) preg_replace('/\.[^.\/]+$/', '', $name), array_filter($names, Video::isFile(...)));
+        $problems = [];
+
+        foreach (preg_grep('/\.(?:vtt|srt)$/i', $names) ?: [] as $name) {
+            $video = substr($name, 0, -4);
+
+            if (! in_array($video, $videos, strict: true)) {
+                $problems[] = sprintf('"%s" has no video with the same name, so it is never shown.', $name);
+            } elseif (str_ends_with(strtolower($name), '.srt')) {
+                if (! in_array($video . '.vtt', $names, strict: true)) {
+                    $problems[] = sprintf('"%s" is not shown, because browsers only read subtitles in ".vtt". Convert the file.', $name);
+                }
+            } elseif ($this->findSubtitles($name) === null) {
+                $problems[] = sprintf('"%s" is not shown, because its first line is not "WEBVTT".', $name);
+            }
+        }
+
+        return $problems;
+    }
+
     public function hasExactName(string $path): bool {
         return $this->folders->hasExactName($this->paths->mediaFolder(), $path);
     }

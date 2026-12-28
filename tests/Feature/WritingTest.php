@@ -1210,7 +1210,7 @@ final class WritingTest extends TestCase {
             '"bars" does not exist in "header". Use split, bar.',
             '"black" does not exist in "theme.mode". Use auto, light, dark.',
             '"copy" does not exist in "page_actions". Use markdown, link, edit.',
-            '"loop" does not exist in "video_controls". Use skip, volume, speed, download, pip, fullscreen.',
+            '"loop" does not exist in "video_controls". Use skip, volume, subtitles, speed, download, pip, fullscreen.',
             '"acent" does nothing in "theme.tokens". Did you mean "accent"?',
             '"--font" does nothing in "theme.tokens". Write the name in lower case and without the dashes at the start.',
             '"mastodon" does not appear in "social". Use github, linkedin, instagram, x, youtube, facebook, or a list with "label", "url" and "icon".',

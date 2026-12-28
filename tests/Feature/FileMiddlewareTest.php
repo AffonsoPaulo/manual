@@ -88,6 +88,14 @@ final class FileMiddlewareTest extends TestCase {
         $this->get('/manual/_media/livre.png')->assertOk();
     }
 
+    public function test_the_subtitles_follow_the_rule_of_the_video(): void {
+        $this->writeDoc('_media/tour.vtt', "WEBVTT\n");
+        $this->get('/manual/_media/tour.vtt')->assertOk();
+
+        $this->writeDoc('_media/index.md', "---\nfiles:\n  tour.mp4: auth\n---\n");
+        $this->get('/manual/_media/tour.vtt')->assertRedirect('/login');
+    }
+
     /**
      * @return array<string, array{string}>
      */

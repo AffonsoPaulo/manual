@@ -684,7 +684,7 @@ final class DocumentScanner {
             return true;
         }
 
-        $extensions = array_map(strtolower(...), (array) $this->config->get('manual.media.extensions', MediaLocator::EXTENSIONS));
+        $extensions = array_map(strtolower(...), [...(array) $this->config->get('manual.media.extensions', MediaLocator::EXTENSIONS), 'vtt']);
 
         return (bool) $this->config->get('manual.media.enabled', true)
             && str_starts_with($routePath, $this->pathResolver->mediaFolder() . '/')

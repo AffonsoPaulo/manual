@@ -106,7 +106,7 @@ final class ManualServiceProvider extends ServiceProvider {
         // Not make(): the shared instance would keep the configuration of the boot for every request of Octane.
         $paths = $this->app->build(ManualPathResolver::class);
         $filesConstraint = (bool) config('manual.files.enabled', true) ? preg_quote($paths->filesFolder(), '#') . '/.+' : null;
-        $mediaExtensions = (array) config('manual.media.extensions', MediaLocator::EXTENSIONS);
+        $mediaExtensions = [...(array) config('manual.media.extensions', MediaLocator::EXTENSIONS), 'vtt'];
 
         $mediaConstraint = preg_quote($paths->mediaFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $mediaExtensions)) . ')';
 

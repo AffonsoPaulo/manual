@@ -46,7 +46,7 @@
     @includeWhen($searchEndpoint, 'manual::partials.search')
     @include('manual::partials.shortcuts')
     <template data-manual-icons>
-        @foreach (['arrow-up', 'check', 'chevron-down', 'copy', 'download', 'file-text', 'hash', 'house', 'maximize', 'minimize', 'pause', 'picture-in-picture-2', 'play', 'rotate-ccw', 'rotate-cw', 'settings', 'volume-2', 'volume-x', 'wrap-text', 'x'] as $icon)
+        @foreach (['arrow-up', 'captions', 'check', 'chevron-down', 'copy', 'download', 'file-text', 'hash', 'house', 'maximize', 'minimize', 'pause', 'picture-in-picture-2', 'play', 'rotate-ccw', 'rotate-cw', 'settings', 'volume-2', 'volume-x', 'wrap-text', 'x'] as $icon)
         {!! ManualIcon::svg($icon, 'manual-icon manual-icon-' . $icon) !!}
         @endforeach
     </template>

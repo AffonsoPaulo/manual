@@ -213,9 +213,47 @@ final class FilesTest extends TestCase {
         $this->artisan('manual:build')->doesntExpectOutputToContain('no light version')->assertSuccessful();
     }
 
+    public function test_a_video_can_have_subtitles(): void {
+        $video = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Console/stubs/reference/en/_media/how-to-search.mp4');
+        config()->set('manual.languages', ['pt_BR', 'en', 'es']);
+        config()->set('manual.media.extensions', ['mp4']);
+
+        foreach (['tour', 'raro', 'outro', 'so-es'] as $name) {
+            $this->writeDoc('_media/' . $name . '.mp4', $video);
+        }
+
+        $this->writeDoc('_media/tour.vtt', "\xEF\xBB\xBFWEBVTT\n\n00:00.000 --> 00:01.000\nOi");
+        $this->writeDoc('es/_media/tour.vtt', "WEBVTT\n\n00:00.000 --> 00:01.000\nHola");
+        $this->writeDoc('es/_media/so-es.vtt', "WEBVTT\n");
+        $this->writeDoc('_media/raro.vtt', 'Oi');
+        $this->writeDoc('_media/outro.srt', 'Oi');
+        $this->writeDoc('_media/sozinho.vtt', "WEBVTT\n");
+
+        foreach (['pt_BR', 'en', 'es'] as $language) {
+            $this->writeDoc($language . '/index.md', "# A\n\n![T](@media/tour.mp4)\n\n![R](@media/raro.mp4)\n\n![S](@media/so-es.mp4)");
+        }
+
+        $page = (string) $this->get('/manual')->getContent();
+        $this->assertStringContainsString('<track kind="captions" src="http://localhost/manual/_media/tour.vtt?manual_language=pt_BR" srclang="pt-BR" label="Legendas">', $page);
+        // "raro" is not valid, and "so-es" is for another language.
+        $this->assertSame(1, substr_count($page, '<track'));
+
+        $this->get('/manual/_media/tour.vtt?manual_language=en')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString('text/vtt', (string) $this->get('/manual/_media/tour.vtt?manual_language=en')->headers->get('Content-Type'));
+        $this->assertStringContainsString('Hola', $this->get('/manual/_media/tour.vtt?manual_language=es')->streamedContent());
+        $this->get('/manual/_media/raro.vtt')->assertNotFound();
+        $this->get('/manual/_media/outro.srt')->assertNotFound();
+
+        $this->artisan('manual:build')
+            ->expectsOutputToContain('"_media/raro.vtt" is not shown, because its first line is not "WEBVTT".')
+            ->expectsOutputToContain('"_media/outro.srt" is not shown')
+            ->expectsOutputToContain('"_media/sozinho.vtt" has no video with the same name')
+            ->doesntExpectOutputToContain('"_media/tour.vtt"');
+    }
+
     public function test_the_controls_of_the_videos_can_be_chosen(): void {
         $this->writeDoc('index.md', '# A');
-        $this->get('/manual')->assertSee('data-video-controls="skip volume speed download pip fullscreen"', false);
+        $this->get('/manual')->assertSee('data-video-controls="skip volume subtitles speed download pip fullscreen"', false);
 
         config()->set('manual.video_controls', ['fullscreen', 'speed', 'loop']);
         $this->get('/manual')->assertSee('data-video-controls="speed fullscreen"', false);

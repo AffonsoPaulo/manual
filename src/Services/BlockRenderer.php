@@ -120,8 +120,8 @@ final class BlockRenderer {
         ]);
     }
 
-    public function video(Video $video, string $title): string {
-        return $this->html('manual::partials.video', ['video' => $video, 'title' => $title ?: ManualText::get('video')]);
+    public function video(Video $video, string $title, ?string $subtitles = null): string {
+        return $this->html('manual::partials.video', ['video' => $video, 'title' => $title ?: ManualText::get('video'), 'subtitles' => $subtitles]);
     }
 
     /**

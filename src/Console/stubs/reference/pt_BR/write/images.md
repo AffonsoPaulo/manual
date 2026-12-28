@@ -39,6 +39,16 @@ Caminhos relativos, como `../_media/busca.webp`, também são aceitos e têm a v
 Se o nome do arquivo tiver espaços, coloque o caminho entre `<` e `>`: `![Busca](<@media/janela de busca.webp>)`.
 [/TIP]
 
+### Imagens de outros lugares
+
+Também funcionam o endereço de uma imagem em outro site e o caminho de um arquivo da pasta `public` da aplicação, que começa com uma barra:
+
+```md
+![Painel de vendas](https://example.com/painel.png)
+
+![Logo da empresa](/img/logo.png)
+```
+
 ## Legenda
 
 Escreva a legenda entre aspas, depois do caminho:
@@ -148,18 +158,46 @@ Se a sua aplicação define uma *Content Security Policy*, libere `https://www.y
 
 Também funcionam o endereço completo de um arquivo de vídeo em outro site e o caminho de um arquivo da pasta `public` da aplicação, como `/videos/emitir.mp4`. Vídeos grandes ficam melhor fora do repositório, em um desses lugares ou no YouTube e no Vimeo.
 
+### Legendas no vídeo
+
+Com legendas, quem não ouve ou assiste sem som também acompanha o vídeo. Salve um arquivo `.vtt` com o mesmo nome do vídeo, na mesma pasta:
+
+```
+docs/manual/
+└── _media/
+    ├── como-buscar.mp4
+    └── como-buscar.vtt
+```
+
+O arquivo começa com `WEBVTT`. Depois vem cada fala, com o início e o fim em minutos, segundos e milésimos:
+
+```
+WEBVTT
+
+00:00.000 --> 00:01.000
+Pressione Ctrl + K em qualquer página.
+
+00:01.000 --> 00:02.200
+A janela de busca abre com sugestões.
+```
+
+A página não muda, e o player ganha um botão para mostrar as legendas. Experimente no [vídeo acima](#vídeos). A escolha do leitor vale para todos os vídeos do manual.
+
+Se você já tem as legendas em `.srt`, converta para `.vtt`. Muitos editores de vídeo exportam nos dois formatos.
+
 ### Controles do vídeo
 
 O player segue as cores do manual e vem com todos os controles. Para esconder algum, tire-o da lista `video_controls`, no `config/manual.php`. Assim, por exemplo, ficam de fora o download e o picture-in-picture:
 
 ```php
-'video_controls' => ['skip', 'volume', 'speed', 'fullscreen'],
+'video_controls' => ['skip', 'volume', 'subtitles', 'speed', 'fullscreen'],
 ```
 
 | Valor | Controle |
 |---|---|
 | `'skip'` | Botões que voltam e avançam 5 segundos. As setas do teclado fazem o mesmo e continuam funcionando sem eles |
 | `'volume'` | Som e volume |
+| `'subtitles'` | Botão das [legendas](#legendas-no-vídeo), nos vídeos que têm uma |
 | `'speed'` | Velocidade, na engrenagem |
 | `'download'` | Baixar o vídeo, na engrenagem |
 | `'pip'` | Picture-in-picture, na engrenagem: o vídeo continua em uma janela pequena, sobre as outras. Só aparece nos navegadores que têm esse recurso |
@@ -194,6 +232,8 @@ Nas páginas, o endereço é o mesmo em todos os idiomas. Quem lê em espanhol v
 ```
 
 A descrição e a legenda ficam na página, então são traduzidas com ela. Os botões do player seguem o idioma da [interface](../style/texts.md).
+
+Se só as legendas mudam, o vídeo pode ser o mesmo: deixe-o na raiz e coloque as traduzidas na pasta do idioma, como `es/_media/como-buscar.vtt`.
 
 Para um vídeo do YouTube ou do Vimeo, use em cada página o endereço do vídeo naquele idioma.
 

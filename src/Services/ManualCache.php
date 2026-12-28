@@ -18,7 +18,7 @@ final class ManualCache {
     /**
      * Bump whenever the shape of a cached payload changes.
      */
-    private const string FORMAT = '34';
+    private const string FORMAT = '35';
 
     /** @var list<string>|null Keys to be remembered together, while there are more to come. */
     private ?array $pending = null;

@@ -882,6 +882,14 @@
         var volume   = range('videoVolume', 1);
         var back     = control('rotate-ccw', function () { seek(video.currentTime - skip); });
         var forward  = control('rotate-cw', function () { seek(video.currentTime + skip); });
+        /* Drawn here, because the ones of the browser would be under the controls. */
+        var track    = has('subtitles') && video.textTracks[0];
+        var cues     = create('div', { 'class': 'manual-video-cues' });
+        var words    = track && control('captions', function () {
+            store.set('subtitles', words.getAttribute('aria-pressed') === 'true' ? null : 'on');
+            /* The choice is for every video. */
+            all('.manual-video > video').forEach(function (other) { other.dispatchEvent(new Event('manual-subtitles')); });
+        });
         var speeds   = [0.75, 1, 1.25, 1.5, 2].map(function (rate) {
             var input = create('input', { type: 'radio', name: 'video-speed-' + number, value: rate });
             input.addEventListener('change', function () { video.playbackRate = rate; });
@@ -906,7 +914,7 @@
             play, has('skip') && back, has('skip') && forward, time,
             slider(position, function (part) { return clock(part * total()); }), end,
             has('volume') && create('div', { 'class': 'manual-video-sound' }, [sound, slider(volume, function (part) { return Math.round(part * 100) + '%'; })]),
-            settings.lastChild.firstChild && settings, has('fullscreen') && screen
+            words, settings.lastChild.firstChild && settings, has('fullscreen') && screen
         ]);
 
         function move() {
@@ -947,20 +955,33 @@
             fill(volume, silent ? 0 : video.volume, 1);
         }
 
+        function caption() {
+            var on = store.get('subtitles') === 'on';
+            track.mode = on ? 'hidden' : 'disabled';
+            words.setAttribute('aria-pressed', String(on));
+            speak();
+        }
+
+        function speak() {
+            cues.replaceChildren.apply(cues, Array.prototype.map.call((track.mode === 'hidden' && track.activeCues) || [], function (cue) {
+                return create('span', {}, cue.getCueAsHTML());
+            }));
+        }
+
         function pace() {
             speeds.forEach(function (input) { input.checked = Number(input.value) === video.playbackRate; });
         }
 
         function fail() {
             box.setAttribute('data-failed', '');
-            [start, length, bar].forEach(function (part) { part.remove(); });
+            [start, length, cues, bar].forEach(function (part) { part.remove(); });
             box.appendChild(create('span', { role: 'status' }, text('videoError')));
         }
 
         video.removeAttribute('controls');
         video.setAttribute('playsinline', '');
         video.disablePictureInPicture = !has('pip');
-        [start, length, bar].forEach(function (part) { box.appendChild(part); });
+        [start, length, cues, bar].forEach(function (part) { box.appendChild(part); });
         state();
         hear();
         pace();
@@ -972,6 +993,16 @@
             part[0].classList.add('manual-video-skip');
         });
         closeOutside(settings);
+
+        if (track) {
+            show(words, 'captions', text('videoSubtitles'));
+            caption();
+            track.addEventListener('cuechange', speak);
+            video.addEventListener('manual-subtitles', caption);
+            /* On the iPhone, the whole screen has only the video. */
+            video.addEventListener('webkitbeginfullscreen', function () { if (track.mode === 'hidden') { track.mode = 'showing'; } });
+            video.addEventListener('webkitendfullscreen', caption);
+        }
 
         start.addEventListener('click', function () { box.setAttribute('data-started', ''); toggle(); play.focus({ preventScroll: true }); });
         /* What closes the settings, or brings the controls back with a finger, does only that. */

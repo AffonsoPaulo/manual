@@ -211,7 +211,7 @@ final class PageChecker {
         // It has its own warning.
         $missing = array_values((array) preg_grep('~^@images?/~', $this->renderer->missingImages($document), PREG_GREP_INVERT));
         $folder = $this->paths->mediaFolder() . '/';
-        $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), $this->media->all());
+        $names = $missing === [] ? [] : array_map(fn(string $path): string => '@media/' . substr($path, strlen($folder)), preg_grep('/\.(?:vtt|srt)$/i', $this->media->all(), PREG_GREP_INVERT) ?: []);
 
         return array_map(function(string $written) use ($document, $names): string {
             $place = $this->placeOf($written, $document) . ': ' . $written;

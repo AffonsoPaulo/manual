@@ -44,7 +44,7 @@ final class FileController {
     private function file(Request $request): Response {
         $image = $request->route('path');
         $path = (string) ($image ?? $request->route('file'));
-        $file = ($image === null ? $this->files->find($path) : $this->media->find($path)) ?? abort(404);
+        $file = ($image === null ? $this->files->find($path) : $this->media->find($path) ?? $this->media->findSubtitles($path)) ?? abort(404);
         $headers = ['Content-Type' => $file['type'], 'X-Content-Type-Options' => 'nosniff'];
 
         if (FileLocator::opensInTheBrowser($file['type'], $path)) {

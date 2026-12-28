@@ -834,6 +834,12 @@ figure > .manual-video { margin: 0; }
 
 .manual-video[data-started] > :is(.manual-video-start, .manual-video-length), .manual-video:not([data-started]) > .manual-video-bar { opacity: 0; visibility: hidden; }
 .manual-video[data-started] > .manual-video-start { scale: 1.3; }
+/* What is said, above the controls while they are there. */
+.manual-video-cues { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; justify-items: center; gap: 4px; font-size: 15px; line-height: 1.45; text-align: center; pointer-events: none; transition: bottom var(--medium) var(--ease); }
+.manual-video-cues > span { padding: 3px 11px; border-radius: 7px; background: rgb(0 0 0 / .76); color: #fff; white-space: pre-line; }
+.manual-video[data-started]:is(:not([data-idle]), :has(> .manual-video-bar :focus-visible)) > .manual-video-cues { bottom: 68px; }
+.manual-video:fullscreen > .manual-video-cues { font-size: 24px; }
+.manual-video-bar [aria-pressed="true"] { color: var(--accent); }
 /* At once, to receive the focus. */
 .manual-video[data-started] > .manual-video-bar { transition: opacity var(--medium); }
 .manual-video[data-idle] > .manual-video-bar:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
@@ -1123,6 +1129,7 @@ figure > .manual-video { margin: 0; }
 @media (max-width: 600px) {
     .manual-video-sound > .manual-video-slider { display: none; }
     .manual-video-bar { left: 8px; right: 8px; bottom: 8px; }
+    .manual-video-cues { font-size: 13px; }
     .manual-video-time ~ .manual-video-time { display: none; }
     .manual-video-panel { bottom: calc(100% + 11px); gap: 8px; padding: 8px 10px 10px; }
     .manual-video-panel legend { padding-bottom: 3px; }
@@ -1210,7 +1217,7 @@ a, button, .manual-card-icon, .manual-nav-icon, .manual-article a[data-manual-zo
     :root { color-scheme: light !important; }
     body, .manual-main { background: none; }
     .manual-topbar, .manual-strip, .manual-sidebar, .manual-outline, .manual-page-side, .manual-page-footer, .manual-problems,
-    .manual-skip-link, .manual-toast, .manual-code-button, .manual-video-bar, .manual-video-start, .manual-video-length, .manual-heading-anchor, .manual-tabs-list { display: none !important; }
+    .manual-skip-link, .manual-toast, .manual-code-button, .manual-video-bar, .manual-video-start, .manual-video-length, .manual-video-cues, .manual-heading-anchor, .manual-tabs-list { display: none !important; }
     .manual-main::before, .manual-main::after, .manual-tabs::before { display: none !important; }
     .manual-shell, .manual-page, :root[data-width] .manual-page-with-side { display: block; padding: 0; }
     .manual-main { margin: 0 !important; container-type: normal; }

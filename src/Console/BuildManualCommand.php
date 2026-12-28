@@ -9,6 +9,7 @@ use ServeraCloud\Manual\Services\ConfigChecker;
 use ServeraCloud\Manual\Services\DocumentScanner;
 use ServeraCloud\Manual\Services\FileRules;
 use ServeraCloud\Manual\Services\ManualPathResolver;
+use ServeraCloud\Manual\Services\MediaLocator;
 use ServeraCloud\Manual\Services\ManualRepository;
 use ServeraCloud\Manual\Support\ManualLanguages;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -23,7 +24,7 @@ final class BuildManualCommand extends Command {
 
     private bool $hasWarnings = false;
 
-    public function handle(ManualRepository $manual, ManualPathResolver $paths, ConfigChecker $config, FileRules $rules, DocumentScanner $scanner): int {
+    public function handle(ManualRepository $manual, ManualPathResolver $paths, ConfigChecker $config, FileRules $rules, DocumentScanner $scanner, MediaLocator $media): int {
         $languages = ManualLanguages::all();
         $status = self::SUCCESS;
         $this->hasWarnings = false; // Tests call the command more than once.
@@ -63,6 +64,10 @@ final class BuildManualCommand extends Command {
                 $kind === 'errors' ? $this->error(OutputFormatter::escape($message)) : $this->warn($message);
                 $status = $kind === 'errors' ? self::FAILURE : $status;
             }
+        }
+
+        foreach ($media->subtitleProblems() as $message) {
+            $this->warn($message);
         }
 
         $this->reportFiles($results, $rules, $paths, $scanner->middlewareOfTheManual() ?: []);

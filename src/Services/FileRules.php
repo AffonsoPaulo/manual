@@ -9,6 +9,7 @@ use ServeraCloud\Manual\Exceptions\InvalidFrontMatterException;
 use ServeraCloud\Manual\Exceptions\ManualException;
 use ServeraCloud\Manual\Exceptions\UnreadableDocumentException;
 use ServeraCloud\Manual\Support\ManualLanguages;
+use ServeraCloud\Manual\Support\Video;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -178,8 +179,11 @@ final class FileRules {
                 }
 
                 foreach ($read['files'] as $name => $rule) {
-                    // The version for the dark theme follows the light one.
-                    if (in_array(self::fold((string) $name), [$file, preg_replace('/\.dark(\.[^.]+)$/', '$1', $file)], strict: true)) {
+                    $name = self::fold((string) $name);
+
+                    // The version for the dark theme follows the light one, and the subtitles follow the video.
+                    if (in_array($name, [$file, preg_replace('/\.dark(\.[^.]+)$/', '$1', $file)], strict: true)
+                        || (Video::isFile($name) && preg_replace('/\.[^.]+$/', '.vtt', $name) === $file)) {
                         $rules[] = $rule;
                     }
                 }

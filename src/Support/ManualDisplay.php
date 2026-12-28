@@ -18,7 +18,7 @@ final class ManualDisplay {
     ];
 
     /** Of the video player, besides play and the line of time. */
-    public const array VIDEO_CONTROLS = ['skip', 'volume', 'speed', 'download', 'pip', 'fullscreen'];
+    public const array VIDEO_CONTROLS = ['skip', 'volume', 'subtitles', 'speed', 'download', 'pip', 'fullscreen'];
 
     /** Network => name and icon. */
     public const array NETWORKS = [
