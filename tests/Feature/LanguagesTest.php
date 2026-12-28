@@ -138,8 +138,8 @@ final class LanguagesTest extends TestCase {
 
         app()->setLocale('en');
         $this->artisan('manual:init', ['--reference' => true])->assertSuccessful();
-        $this->assertFileExists($this->docsPath . '/en/writing/languages.md');
-        $this->assertStringContainsString('# Vários idiomas', $this->readDoc('pt_BR/writing/languages.md'));
+        $this->assertFileExists($this->docsPath . '/en/organize/languages.md');
+        $this->assertStringContainsString('# Vários idiomas', $this->readDoc('pt_BR/organize/languages.md'));
         $this->artisan('manual:build')->doesntExpectOutputToContain('Broken link')->assertSuccessful();
     }
 

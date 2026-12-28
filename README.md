@@ -24,7 +24,7 @@ php artisan manual:init
 Open `/manual`. That is all: styles, scripts and fonts are served by the package.
 
 > [!IMPORTANT]
-> **The manual is public by default.** To restrict it, [add `auth` to `middleware`](src/Console/stubs/reference/en/customizing/integration.md#restrict-the-access).
+> **The manual is public by default.** To restrict it, [add `auth` to `middleware`](src/Console/stubs/reference/en/connect/access.md).
 
 ## A page
 
@@ -84,7 +84,7 @@ return [
 ];
 ```
 
-These are examples: every key is optional. See [all of them](src/Console/stubs/reference/en/reference/configuration.md).
+These are examples: every key is optional. See [all of them](src/Console/stubs/reference/en/options/configuration.md).
 
 ## Deploy
 
@@ -98,36 +98,48 @@ Checks every page, lists broken links, missing images and pages without a transl
 
 Also in [Brazilian Portuguese](src/Console/stubs/reference/pt_BR/index.md).
 
-**Getting started**
+**Create the manual**
 
-- [Installation](src/Console/stubs/reference/en/getting-started/installation.md)
-- [Your first manual](src/Console/stubs/reference/en/getting-started/first-manual.md), a tutorial from the first page to the deploy
+- [Installation](src/Console/stubs/reference/en/create/installation.md)
+- [Your first manual](src/Console/stubs/reference/en/create/first-manual.md), a tutorial from the first page to the check before publishing
 
-**Writing**
+**Write the pages**
 
-- [Markdown](src/Console/stubs/reference/en/writing/markdown.md): callouts, code, tables and tasks
-- [Front matter](src/Console/stubs/reference/en/writing/front-matter.md): title, position, address and visibility of a page
-- [Organizing pages](src/Console/stubs/reference/en/writing/organizing.md): sections, order and addresses
-- [Links](src/Console/stubs/reference/en/writing/links.md) and [images](src/Console/stubs/reference/en/writing/images.md)
-- [Several languages](src/Console/stubs/reference/en/writing/languages.md)
+- [Text, code and tables](src/Console/stubs/reference/en/write/markdown.md)
+- [Links](src/Console/stubs/reference/en/write/links.md)
+- [Images](src/Console/stubs/reference/en/write/images.md)
+- [Page settings](src/Console/stubs/reference/en/write/page-settings.md): summary, position, address and visibility
 
-**Customizing**
+**Organize the content**
 
-- [Appearance](src/Console/stubs/reference/en/customizing/appearance.md): logo, colors, fonts, CSS and JavaScript
-- [Views](src/Console/stubs/reference/en/customizing/views.md)
-- [Interface texts](src/Console/stubs/reference/en/customizing/texts.md) and translations
-- [Integration](src/Console/stubs/reference/en/customizing/integration.md): access, address and links with the application
+- [Menu and sections](src/Console/stubs/reference/en/organize/sections.md)
+- [Page addresses](src/Console/stubs/reference/en/organize/addresses.md)
+- [Several languages](src/Console/stubs/reference/en/organize/languages.md)
 
-**Production**
+**Make it yours**
 
-- [Deploy and cache](src/Console/stubs/reference/en/production/deploy.md)
-- [Troubleshooting](src/Console/stubs/reference/en/production/troubleshooting.md)
+- [Colors, fonts and logo](src/Console/stubs/reference/en/style/appearance.md)
+- [CSS and JavaScript](src/Console/stubs/reference/en/style/css-and-scripts.md)
+- [Screens](src/Console/stubs/reference/en/style/screens.md): footer and Blade views
+- [Interface texts](src/Console/stubs/reference/en/style/texts.md) and translations
 
-**Reference**
+**Connect to the application**
 
-- [Configuration](src/Console/stubs/reference/en/reference/configuration.md)
-- [Commands](src/Console/stubs/reference/en/reference/commands.md)
-- [Search index](src/Console/stubs/reference/en/reference/search-index.md)
+- [Who can read](src/Console/stubs/reference/en/connect/access.md)
+- [Address and folder of the manual](src/Console/stubs/reference/en/connect/location.md)
+- [Between the manual and the application](src/Console/stubs/reference/en/connect/links.md)
+- [Search](src/Console/stubs/reference/en/connect/search.md)
+
+**Publish and maintain**
+
+- [Publish](src/Console/stubs/reference/en/publish/deploy.md)
+- [Cache](src/Console/stubs/reference/en/publish/cache.md)
+- [Common problems](src/Console/stubs/reference/en/publish/troubleshooting.md)
+
+**Every option**
+
+- [Configuration](src/Console/stubs/reference/en/options/configuration.md)
+- [Commands](src/Console/stubs/reference/en/options/commands.md)
 
 To read these pages in the package itself, run `php artisan manual:init --reference` in a test application.
 

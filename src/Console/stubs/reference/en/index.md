@@ -1,30 +1,36 @@
 ---
 title: Manual
-description: Turn a folder of Markdown files into a searchable documentation site inside your Laravel application.
+description: Turn a folder of Markdown files into a documentation site inside your Laravel application.
 order: 0
 key: home
 ---
 
 # Manual
 
-You write `.md` files in `docs/manual`. The package turns them into a site at `/manual`, with navigation, search and themes, and updates it when you save a file.
+With this package, the documentation lives next to the code. You write Markdown files in a folder of the application, and they become a site with a menu, a search, light and dark themes and links between the pages.
 
-**New here?** [Install the package](getting-started/installation.md) and follow [Your first manual](getting-started/first-manual.md). It takes a few minutes.
+For example, create the file `docs/manual/invoices/issue-an-invoice.md`:
 
-## Find what you need
+```md
+# Issue an invoice
 
-| I want to… | Read |
-|---|---|
-| Format text, code, tables and callouts | [Markdown](writing/markdown.md) |
-| Set the title, position or address of a page | [Front matter](writing/front-matter.md) |
-| Arrange pages in sections | [Organizing pages](writing/organizing.md) |
-| Link to another page, or to a screen of the application | [Links](writing/links.md) |
-| Add screenshots | [Images](writing/images.md) |
-| Write in more than one language | [Several languages](writing/languages.md) |
-| Use my own colors, fonts and logo | [Appearance](customizing/appearance.md) |
-| Change the structure of the screens | [Views](customizing/views.md) |
-| Change or translate the interface texts | [Interface texts](customizing/texts.md) |
-| Restrict access, or change the address | [Integration](customizing/integration.md) |
-| Publish to production | [Deploy and cache](production/deploy.md) |
-| Fix something that is not working | [Troubleshooting](production/troubleshooting.md) |
-| Look up a setting, command or field | [Configuration](reference/configuration.md), [Commands](reference/commands.md), [Search index](reference/search-index.md) |
+Open **Orders**, choose the order and select **Issue invoice**.
+```
+
+Save it, and the page is already at `/manual/invoices/issue-an-invoice`, inside the "Invoices" section of the menu and available in the search. You do not register routes, compile anything or maintain a list of pages.
+
+## Where to start
+
+If the package is not installed yet, go to [Installation](create/installation.md). It takes one command and a few minutes.
+
+Then follow [Your first manual](create/first-manual.md). You will build a small but complete manual, and go through almost everything the package does.
+
+From there, the sections follow the life of a manual, in the order you usually need them:
+
+1. **[Write the pages](write/index.md)**: format the text, create links and add images.
+2. **[Organize the content](organize/index.md)**: group the pages in sections, choose addresses and offer more than one language.
+3. **[Make it yours](style/index.md)**: use your colors, your logo and your words.
+4. **[Connect to the application](connect/index.md)**: decide who can read and take people from a screen to its explanation.
+5. **[Publish and maintain](publish/index.md)**: go online safely and solve problems.
+
+You can read from beginning to end, with the links at the foot of each page. If you already know the package and only want the name of an option, go straight to [Every option](options/index.md).

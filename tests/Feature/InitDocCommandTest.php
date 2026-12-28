@@ -79,8 +79,8 @@ final class InitDocCommandTest extends TestCase {
         yield 'portuguese' => ['pt_BR', [], 'guia/como-escrever.md'];
         yield 'english' => ['en', [], 'guide/writing-pages.md'];
         yield 'language without a starter' => ['fr', [], 'guide/writing-pages.md'];
-        yield 'reference in portuguese' => ['pt_BR', ['--reference' => true], 'customizing/appearance.md'];
-        yield 'reference in english' => ['en', ['--reference' => true], 'customizing/appearance.md'];
+        yield 'reference in portuguese' => ['pt_BR', ['--reference' => true], 'style/appearance.md'];
+        yield 'reference in english' => ['en', ['--reference' => true], 'style/appearance.md'];
     }
 
     /**
@@ -93,8 +93,8 @@ final class InitDocCommandTest extends TestCase {
         foreach (['en', 'pt_BR'] as $language) {
             foreach ($this->files->allFiles($folder . $language) as $file) {
                 $text = $file->getContents();
-                preg_match_all('/^(?:order|key): .*|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^> \[!\w+\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
-                $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = $matches[0];
+                preg_match_all('/^(?:order|key)(?=:)|^#+(?= )|^ *`{3,}\w*|^\|(?: `[^`]+`)?|^> \[!\w+\]|^(?:-|\d+\.)(?= )/m', $text, $matches);
+                $structure[$language][str_replace('\\', '/', $file->getRelativePathname())] = [...$matches[0], ...preg_grep('/^(?:order|key): /', explode("\n", explode("\n---\n", $text)[0]))];
             }
 
             ksort($structure[$language]);
@@ -117,14 +117,42 @@ final class InitDocCommandTest extends TestCase {
 
         foreach (['en', 'pt_BR'] as $language) {
             $folder = $package . '/src/Console/stubs/reference/' . $language;
-            preg_match_all('/^\| `([a-z_.]+)` \|/m', explode('`html_input`', $this->files->get($folder . '/reference/configuration.md'))[0], $listed);
-            $this->assertEqualsCanonicalizing(array_diff($settings, ['cache_store', 'cache_ttl']), $listed[1]);
+            preg_match_all('/^\| `([a-z_.]+)` \|/m', $this->files->get($folder . '/options/configuration.md'), $listed);
+            $this->assertEqualsCanonicalizing($settings, $listed[1]);
 
-            $appearance = $this->files->get($folder . '/customizing/appearance.md');
+            $appearance = $this->files->get($folder . '/style/appearance.md');
 
             foreach ($tokens as $token) {
                 $value = isset($token[4]) ? $token[4] : "['{$token[2]}', '{$token[3]}']";
                 $this->assertMatchesRegularExpression('/^    \'' . $token[1] . '\' +=> [\'"]?' . preg_quote($value, '/') . '[\'"]?,$/m', $appearance);
+            }
+        }
+    }
+
+    /**
+     * A table says that an option exists. The reader also needs to see it in use.
+     */
+    public function test_the_reference_shows_every_setting_and_page_field_in_an_example(): void {
+        $package = dirname(__DIR__, 2);
+        $environment = ['locale' => 'MANUAL_LOCALE', 'edit_url' => 'MANUAL_EDIT_URL', 'cache_store' => 'MANUAL_CACHE_STORE'];
+
+        foreach (['en', 'pt_BR'] as $language) {
+            $examples = '';
+
+            foreach ($this->files->allFiles($package . '/src/Console/stubs/reference/' . $language) as $file) {
+                preg_match_all('/^(`{3,})\w*\n(.*?)^\1$/ms', $file->getContents(), $blocks);
+                $examples .= implode("\n", $blocks[2]);
+            }
+
+            foreach (require $package . '/config/manual.php' as $key => $value) {
+                foreach (is_array($value) && $value !== [] && ! array_is_list($value) ? array_keys($value) : [$key] as $name) {
+                    $written = isset($environment[$name]) ? $environment[$name] . '=' : "'{$name}' => ";
+                    $this->assertStringContainsString($written, $examples, $language);
+                }
+            }
+
+            foreach (['title', 'description', 'order', 'hidden', 'slug', 'url', 'key'] as $field) {
+                $this->assertMatchesRegularExpression('/^' . $field . ': /m', $examples, $language);
             }
         }
     }

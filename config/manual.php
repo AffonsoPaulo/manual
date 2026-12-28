@@ -51,7 +51,7 @@ return [
 
         // CSS custom properties, without the leading dashes. Use a pair for different light and dark values:
         // 'accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif', 'content-max' => '800px'
-        // Every token is listed in the reference (Appearance) and at the top of layout.css.
+        // Every token is listed in the reference (Colors, fonts and logo) and at the top of layout.css.
         'tokens' => [],
     ],
 

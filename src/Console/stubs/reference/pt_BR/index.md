@@ -1,30 +1,36 @@
 ---
 title: Manual
-description: Transforme uma pasta de arquivos Markdown em um site de documentação com busca, dentro da sua aplicação Laravel.
+description: Transforme uma pasta de arquivos Markdown em um site de documentação dentro da sua aplicação Laravel.
 order: 0
 key: home
 ---
 
 # Manual
 
-Você escreve arquivos `.md` em `docs/manual`. O pacote os transforma em um site em `/manual`, com navegação, busca e temas, e atualiza tudo quando você salva um arquivo.
+Com este pacote, a documentação mora junto do código. Você escreve arquivos Markdown em uma pasta da aplicação, e eles viram um site com menu, busca, tema claro e escuro e links entre as páginas.
 
-**É a sua primeira vez aqui?** [Instale o pacote](getting-started/installation.md) e siga [Seu primeiro manual](getting-started/first-manual.md). Leva poucos minutos.
+Por exemplo, crie o arquivo `docs/manual/notas/emitir-uma-nota.md`:
 
-## Encontre o que você precisa
+```md
+# Emitir uma nota
 
-| Quero… | Leia |
-|---|---|
-| Formatar textos, códigos, tabelas e avisos | [Markdown](writing/markdown.md) |
-| Definir o título, a posição ou o endereço de uma página | [Dados da página](writing/front-matter.md) |
-| Organizar as páginas em seções | [Organizar as páginas](writing/organizing.md) |
-| Criar um link para outra página ou para uma tela da aplicação | [Links](writing/links.md) |
-| Colocar capturas de tela | [Imagens](writing/images.md) |
-| Escrever em mais de um idioma | [Vários idiomas](writing/languages.md) |
-| Usar minhas cores, letras e logo | [Aparência](customizing/appearance.md) |
-| Mudar a estrutura das telas | [Views](customizing/views.md) |
-| Mudar ou traduzir os textos da interface | [Textos da interface](customizing/texts.md) |
-| Restringir o acesso ou mudar o endereço | [Integração](customizing/integration.md) |
-| Publicar em produção | [Deploy e cache](production/deploy.md) |
-| Resolver algo que não funciona | [Solução de problemas](production/troubleshooting.md) |
-| Consultar uma configuração, um comando ou um campo | [Configuração](reference/configuration.md), [Comandos](reference/commands.md), [Índice de busca](reference/search-index.md) |
+Abra **Pedidos**, escolha o pedido e selecione **Emitir nota**.
+```
+
+Salve, e a página já está em `/manual/notas/emitir-uma-nota`, dentro da seção "Notas" do menu e disponível na busca. Você não registra rotas, não compila nada e não mantém uma lista de páginas.
+
+## Por onde começar
+
+Se o pacote ainda não está instalado, vá para [Instalação](create/installation.md). Leva um comando e poucos minutos.
+
+Depois, siga [Seu primeiro manual](create/first-manual.md). Você vai montar um manual pequeno, mas completo, e passar por quase tudo o que o pacote faz.
+
+A partir daí, as seções acompanham a vida de um manual, na ordem em que você costuma precisar delas:
+
+1. **[Escrever as páginas](write/index.md)**: formatar o texto, criar links e incluir imagens.
+2. **[Organizar o conteúdo](organize/index.md)**: agrupar as páginas em seções, escolher endereços e oferecer mais de um idioma.
+3. **[Deixar com a sua cara](style/index.md)**: usar suas cores, seu logo e suas palavras.
+4. **[Ligar à aplicação](connect/index.md)**: decidir quem pode ler e levar as pessoas de uma tela para a explicação dela.
+5. **[Publicar e manter](publish/index.md)**: colocar no ar com segurança e resolver problemas.
+
+Você pode ler do começo ao fim, com os links no pé de cada página. Se já conhece o pacote e só quer lembrar o nome de uma opção, vá direto para [Todas as opções](options/index.md).
