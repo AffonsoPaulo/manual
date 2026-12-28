@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualIcon;
+use ServeraCloud\Manual\Support\ManualText;
 use ServeraCloud\Manual\Support\RawHtml;
 use Throwable;
 
@@ -75,8 +76,6 @@ final class MarkdownRenderer {
         private readonly ConfigRepository $config,
     ) {
         $this->highlighter = new Highlighter();
-        // Guessing among every language is slow and unpredictable.
-        $this->highlighter->setAutodetectLanguages(['bash', 'css', 'ini', 'javascript', 'json', 'php', 'sql', 'xml', 'yaml']);
     }
 
     public function render(DocumentDescriptor $document, ManualManifest $manifest, Closure $urlGenerator, ?Closure $imageUrlGenerator = null): string {
@@ -111,6 +110,7 @@ final class MarkdownRenderer {
         }
 
         $this->decorateLinks($dom, $raw);
+        $this->markSteps($container);
         $this->blocks->renderAll($dom, $raw, $document, $manifest, $urlGenerator, $imageUrlGenerator);
 
         BlockRenderer::forgetPages($container);
@@ -152,7 +152,7 @@ final class MarkdownRenderer {
             $head = $dom->createElement('div');
             $head->setAttribute('class', 'manual-code-head');
             $name = $dom->createElement('span');
-            $name->appendChild($dom->createTextNode($wrapper->getAttribute('data-tab') ?: self::LANGUAGE_NAMES[strtolower((string) $written)] ?? (string) $written));
+            $name->appendChild($dom->createTextNode($wrapper->getAttribute('data-tab') ?: $this->languageName($written ?? 'text')));
             $head->appendChild($name);
             $wrapper->appendChild($head);
             $wrapper->appendChild($pre);
@@ -200,24 +200,28 @@ final class MarkdownRenderer {
         return $next instanceof DOMElement ? $next : null;
     }
 
+    private function languageName(string $written): string {
+        return in_array(strtolower($written), ['plain', 'text', 'txt'], strict: true)
+            ? ManualText::get('code_text')
+            : self::LANGUAGE_NAMES[strtolower($written)] ?? $written;
+    }
+
     /**
      * @return string|null  The language used, or null when the code was left as plain text.
      */
     private function highlight(DOMDocument $dom, DOMElement $code, ?string $written): ?string {
-        $language = $written === null ? null : strtolower($written);
+        $language = strtolower($written ?? 'text'); // Guessing the language gives random colors to the output of a command.
 
-        if ($language !== null && array_key_exists($language, self::LANGUAGES)) {
+        if (array_key_exists($language, self::LANGUAGES)) {
             $language = self::LANGUAGES[$language];
+        }
 
-            if ($language === null) {
-                return null;
-            }
+        if ($language === null) {
+            return null;
         }
 
         try {
-            $result = $language === null
-                ? $this->highlighter->highlightAuto($code->textContent)
-                : $this->highlighter->highlight($language, $code->textContent);
+            $result = $this->highlighter->highlight($language, $code->textContent);
             $fragment = $dom->createDocumentFragment();
 
             // Control characters are not valid XML; such blocks stay without highlighting.
@@ -427,6 +431,50 @@ final class MarkdownRenderer {
                 $paragraph->setAttribute('class', 'manual-actions');
             }
         }
+    }
+
+    /**
+     * Two or more headings such as "## 1. Install" are steps: each one is grouped with the text that follows it.
+     */
+    private function markSteps(DOMElement $container): void {
+        $steps = array_filter(
+            iterator_to_array($container->childNodes, preserve_keys: false),
+            fn(DOMNode $node): bool => $node->nodeName === 'h2' && preg_match('/^\d+\. \S/', $node->textContent) === 1,
+        );
+
+        if (count($steps) < 2) {
+            return;
+        }
+
+        foreach ($steps as $heading) {
+            $text = $heading->firstChild;
+
+            if (! $text instanceof DOMText || ! preg_match('/^(\d+)\.\s+/', $text->data, $matches)) {
+                continue; // The number is inside another element.
+            }
+
+            $text->data = substr($text->data, strlen($matches[0]));
+            $number = $this->element($container, 'span', 'manual-step-number');
+            $number->appendChild(new DOMText($matches[1]));
+            $heading->insertBefore($number, $text);
+            $step = $this->element($container, 'div', 'manual-step');
+            $container->insertBefore($step, $heading);
+
+            do {
+                $next = $step->nextSibling;
+
+                if ($next !== null) {
+                    $step->appendChild($next);
+                }
+            } while ($step->nextSibling !== null && ! in_array($step->nextSibling->nodeName, ['h1', 'h2'], strict: true));
+        }
+    }
+
+    private function element(DOMElement $parent, string $name, string $class): DOMElement {
+        $element = $parent->appendChild(new DOMElement($name));
+        $element->setAttribute('class', $class);
+
+        return $element;
     }
 
     private function isInCards(DOMNode $node): bool {
