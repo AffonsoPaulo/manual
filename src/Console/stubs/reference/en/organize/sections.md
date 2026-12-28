@@ -73,6 +73,17 @@ order: 1
 > [!NOTE]
 > The number can have any number of digits. Without the dot it is part of the name, so `2024-report.md` and `404-error.md` stay as they are.
 
+## Choose a color for a section
+
+Set `color` in the `index.md` of the section. The names `violet`, `teal`, `pink`, `orange`, `green` and `slate` are ready to use, and you can add yours:
+
+```php
+'section_colors' => true,
+'theme' => [
+    'colors' => ['finance' => ['#0f766e', '#2dd4bf']],
+],
+```
+
 ## Guide the reading
 
 At the foot of each page, the *Previous* and *Next* links follow the order of the menu and go from one section to the next. Someone who is learning can read the manual from beginning to end, so think of the order as that of a course. [Hidden](../write/page-settings.md#hide-a-page) pages are skipped.

@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Data;
 use Illuminate\Support\Str;
 use ServeraCloud\Manual\Support\FileLabel;
 use ServeraCloud\Manual\Support\NumberedName;
+use ServeraCloud\Manual\Support\SectionColor;
 
 final class NavigationNode {
     public ?DocumentDescriptor $indexDocument = null;
@@ -56,6 +57,40 @@ final class NavigationNode {
         }
 
         return $node;
+    }
+
+    /**
+     * The color of the closest section that has a valid one, from this one up.
+     *
+     * @param  list<string>  $segments
+     * @return array{string, string}|null
+     */
+    public function colorOf(array $segments): ?array {
+        $color = null;
+        $node = $this;
+
+        foreach ($segments as $segment) {
+            $node = $node->children[$segment] ?? null;
+
+            if ($node === null) {
+                break;
+            }
+
+            $color = $node->color() ?? $color;
+        }
+
+        return $color;
+    }
+
+    /**
+     * @return array{string, string}|null
+     */
+    public function color(): ?array {
+        return SectionColor::resolve($this->indexDocument?->frontMatter['color'] ?? null);
+    }
+
+    public function icon(): ?string {
+        return $this->indexDocument?->frontMatter['icon'] ?? null;
     }
 
     public function label(): string {

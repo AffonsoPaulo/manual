@@ -73,6 +73,17 @@ order: 1
 > [!NOTE]
 > O número pode ter quantos dígitos você quiser. Sem o ponto, ele faz parte do nome, por isso `2024-relatorio.md` e `404-erro.md` ficam como estão.
 
+## Escolher a cor de uma seção
+
+Defina `color` no `index.md` da seção. Os nomes `violet`, `teal`, `pink`, `orange`, `green` e `slate` já vêm prontos, e você pode criar os seus:
+
+```php
+'section_colors' => true,
+'theme' => [
+    'colors' => ['financeiro' => ['#0f766e', '#2dd4bf']],
+],
+```
+
 ## Guiar a leitura
 
 No pé de cada página, os links *Anterior* e *Próxima* seguem a ordem do menu e passam de uma seção para a outra. Quem está aprendendo pode ler o manual do começo ao fim, então pense na ordem como a de um curso. As páginas [escondidas](../write/page-settings.md#esconder-uma-página) são puladas.

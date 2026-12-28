@@ -27,6 +27,7 @@ final class ManualRepository {
         private readonly ManualCache $cache,
         private readonly SearchIndexer $searchIndexer,
         private readonly PortableUrls $portableUrls,
+        private readonly PageFieldChecker $fieldChecker,
         private readonly ConfigRepository $config,
     ) {
     }
@@ -106,18 +107,20 @@ final class ManualRepository {
     /**
      * Validates every document of the current language and warms the cache.
      *
-     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, errors: list<DocumentError>, routes: array<string, string>}
+     * @return array{documents: int, visible_documents: int, cached_pages: int, search_documents: int, broken_links: array<string, list<string>>, missing_images: array<string, list<string>>, warnings: array<string, list<string>>, errors: list<DocumentError>, routes: array<string, string>}
      */
     public function build(): array {
         $manifest = $this->scanner->scanPortable();
         $brokenLinks = [];
         $missingImages = [];
+        $warnings = [];
         $imagesEnabled = (bool) $this->config->get('manual.images.enabled', true);
 
         foreach ($manifest->documents as $document) {
             $this->portableHtml($document, $manifest);
             $brokenLinks[$document->relativePath] = $this->renderer->brokenLinks($document, $manifest);
             $missingImages[$document->relativePath] = $imagesEnabled ? $this->renderer->missingImages($document) : [];
+            $warnings[$document->relativePath] = $this->fieldChecker->warnings($document);
         }
 
         $searchEnabled = (bool) $this->config->get('manual.search.enabled', true);
@@ -129,6 +132,7 @@ final class ManualRepository {
             'search_documents' => $searchEnabled ? count($manifest->visibleDocuments) : 0,
             'broken_links' => array_filter($brokenLinks),
             'missing_images' => array_filter($missingImages),
+            'warnings' => array_filter($warnings),
             'errors' => $manifest->errors,
             'routes' => array_map(fn(DocumentDescriptor $document): string => $document->relativePath, $manifest->documentsByRoute),
         ];

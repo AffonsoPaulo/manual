@@ -83,6 +83,12 @@ final class BuildManualCommand extends Command {
             }
         }
 
+        foreach ($result['warnings'] as $document => $messages) {
+            foreach ($messages as $message) {
+                $this->warn(sprintf('%s: %s', $document, $message));
+            }
+        }
+
         if ($result['missing_images'] !== []) {
             $this->warn(sprintf('Only images inside "%s" are served, and upper and lower case letters must match.', $imagesPath));
         }

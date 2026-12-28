@@ -49,11 +49,19 @@ return [
         // Path inside public/ or URL of a logo. null uses the default mark.
         'logo' => null,
 
+        // Named colors for the sections, used in their index.md as "color: finance". One color is adjusted to each
+        // theme, and a pair is used as it is: 'finance' => ['#0f766e', '#2dd4bf'], 'support' => '#b45309'
+        // violet, teal, pink, orange, green and slate are ready to use.
+        'colors' => [],
+
         // CSS custom properties, without the leading dashes. Use a pair for different light and dark values:
         // 'accent' => ['#0f766e', '#2dd4bf'], 'font' => 'Inter, sans-serif', 'content-max' => '800px'
         // Every token is listed in the reference (Colors, fonts and logo) and at the top of layout.css.
         'tokens' => [],
     ],
+
+    // true lets each section have the "color" of its index.md. false uses the main color in the whole manual.
+    'section_colors' => true,
 
     'assets' => [
         // Turn off to replace every bundled style and script with your own.

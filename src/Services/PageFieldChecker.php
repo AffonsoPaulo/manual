@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ServeraCloud\Manual\Services;
+
+use ServeraCloud\Manual\Data\DocumentDescriptor;
+use ServeraCloud\Manual\Support\ManualIcon;
+use ServeraCloud\Manual\Support\SectionColor;
+
+/**
+ * Fields that never break a page, but do nothing with the value they have.
+ */
+final class PageFieldChecker {
+    /**
+     * @return list<string>
+     */
+    public function warnings(DocumentDescriptor $document): array {
+        $fields = $document->frontMatter;
+        $warnings = [];
+
+        if (isset($fields['icon']) && ! ManualIcon::exists($fields['icon'])) {
+            $warnings[] = sprintf('there is no icon named "%s". The names are in https://lucide.dev/icons.', $fields['icon']);
+        }
+
+        if (isset($fields['color'])) {
+            $color = $fields['color'];
+
+            if (! $document->isIndex || $document->directorySegments === []) {
+                $warnings[] = '"color" only works in the index.md of a folder.';
+            } elseif (SectionColor::resolve($color) === null) {
+                $warnings[] = is_string($color) && str_starts_with($color, ' ')
+                    ? sprintf('put quotes around each color in "color:%s". Without them, YAML reads the # as a comment.', $color)
+                    : sprintf('the color %s is not valid, so the section uses the main one.', json_encode($color, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR));
+            }
+        }
+
+        if (isset($fields['layout']) && ! ($document->isIndex && $document->directorySegments === [])) {
+            $warnings[] = '"layout: home" only works in the index.md at the root of the manual.';
+        }
+
+        return $warnings;
+    }
+}

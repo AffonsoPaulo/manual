@@ -69,7 +69,9 @@ Nas tabelas abaixo, o nome de cada grupo vem antes do ponto: `theme.logo` é a c
 | `theme.mode` | `'auto'`, `'light'` ou `'dark'` | `'auto'` | [Tema inicial](../style/appearance.md#escolher-entre-claro-e-escuro). `'auto'` segue o sistema da pessoa |
 | `theme.toggle` | `true` ou `false` | `true` | [Botão de tema](../style/appearance.md#escolher-entre-claro-e-escuro) |
 | `theme.logo` | Caminho dentro de `public/`, endereço ou `null` | `null` | [Logo](../style/appearance.md#usar-o-seu-logo). `null` usa o símbolo padrão |
+| `theme.colors` | `'nome' => 'cor'` ou `'nome' => ['claro', 'escuro']` | `[]` | Cores com nome para as seções |
 | `theme.tokens` | `'token' => 'valor'` ou `'token' => ['claro', 'escuro']` | `[]` | [Cores, letras e medidas](../style/appearance.md#tokens) |
+| `section_colors` | `true` ou `false` | `true` | Cor de cada seção, definida com `color` no `index.md` dela |
 | `assets.enabled` | `true` ou `false` | `true` | [Estilos e scripts do pacote](../style/css-and-scripts.md#começar-do-zero) |
 | `assets.css` | Lista de caminhos dentro de `public/` ou endereços | `[]` | [Seus estilos](../style/css-and-scripts.md#incluir-um-arquivo-css) |
 | `assets.js` | Lista de caminhos dentro de `public/` ou endereços | `[]` | [Seus scripts](../style/css-and-scripts.md#incluir-um-script) |

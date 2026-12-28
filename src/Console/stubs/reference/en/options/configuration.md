@@ -69,7 +69,9 @@ In the tables below, the name of each group comes before the dot: `theme.logo` i
 | `theme.mode` | `'auto'`, `'light'` or `'dark'` | `'auto'` | [Starting theme](../style/appearance.md#choose-between-light-and-dark). `'auto'` follows the system of the person |
 | `theme.toggle` | `true` or `false` | `true` | [Theme button](../style/appearance.md#choose-between-light-and-dark) |
 | `theme.logo` | Path inside `public/`, address or `null` | `null` | [Logo](../style/appearance.md#use-your-logo). `null` uses the default symbol |
+| `theme.colors` | `'name' => 'color'` or `'name' => ['light', 'dark']` | `[]` | Named colors for the sections |
 | `theme.tokens` | `'token' => 'value'` or `'token' => ['light', 'dark']` | `[]` | [Colors, fonts and measures](../style/appearance.md#tokens) |
+| `section_colors` | `true` or `false` | `true` | Color of each section, set with `color` in its `index.md` |
 | `assets.enabled` | `true` or `false` | `true` | [Styles and scripts of the package](../style/css-and-scripts.md#start-from-scratch) |
 | `assets.css` | List of paths inside `public/` or addresses | `[]` | [Your styles](../style/css-and-scripts.md#add-a-css-file) |
 | `assets.js` | List of paths inside `public/` or addresses | `[]` | [Your scripts](../style/css-and-scripts.md#add-a-script) |
