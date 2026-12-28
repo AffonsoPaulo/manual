@@ -134,7 +134,8 @@ final class UnusualContentTest extends TestCase {
         $this->get('/manual/p')->assertOk();
         $this->get('/manual/p')->assertOk()->assertSee('data-page-markdown', false);
 
-        $this->assertLessThan(8, microtime(true) - $start);
+        // About 4 seconds, 8 on the slow computers of GitHub, and more than 19 when the time grows with the square.
+        $this->assertLessThan(16, microtime(true) - $start);
     }
 
     private function page(string $markdown): string {
