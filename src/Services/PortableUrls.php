@@ -7,6 +7,7 @@ namespace ServeraCloud\Manual\Services;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\UrlGenerator;
+use ServeraCloud\Manual\Support\ManualUrl;
 
 /**
  * Keeps cached content independent of the host that produced it.
@@ -35,6 +36,18 @@ final class PortableUrls {
         // Also drops the root, scheme and route generator memoized for the real origin.
         $generator->setRequest($request);
         $generator->useOrigin('http://' . self::PLACEHOLDER_HOST);
+
+        return $generator;
+    }
+
+    /**
+     * For the screens of the application, which are not in the domain of the manual.
+     */
+    public function applicationGenerator(): UrlGenerator {
+        $origin = ManualUrl::application('');
+        $generator = clone $this->urlGenerator;
+        $generator->setRequest(Request::create($origin));
+        $generator->useOrigin(rtrim($origin, '/'));
 
         return $generator;
     }
@@ -79,6 +92,7 @@ final class PortableUrls {
         return [
             $this->urlGenerator->formatScheme(),
             $urls->to('/'),
+            ManualUrl::domain() === null ? '' : ManualUrl::application(''),
             ...array_values(array_map(fn(Route $route): string => $urls->format($root, '/' . $route->uri(), $route), $routes)),
         ];
     }

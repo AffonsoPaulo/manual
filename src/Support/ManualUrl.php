@@ -29,6 +29,34 @@ final class ManualUrl {
     }
 
     /**
+     * The only domain where the manual opens, or null when it opens in every one of the application. A value that is
+     * not a domain counts as none, and "manual:build" says so.
+     */
+    public static function domain(): ?string {
+        $written = config('manual.domain');
+        $domain = is_string($written) ? strtolower(preg_replace('~^https?://|/$~i', '', trim($written)) ?? '') : '';
+
+        return preg_match('/^(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)*$/D', $domain) === 1 ? $domain : null;
+    }
+
+    /**
+     * Whether every unknown address below the manual is a missing page. Without a prefix and a domain of its own, it
+     * may be of the application.
+     */
+    public static function isApart(): bool {
+        return self::prefix() !== '' || self::domain() !== null;
+    }
+
+    /**
+     * A screen of the application. In a domain of its own, the manual is not where the application is.
+     */
+    public static function application(string $path): string {
+        return self::domain() === null || url()->isValidUrl($path)
+            ? url($path)
+            : rtrim((string) config('app.url'), '/') . '/' . ltrim($path, '/');
+    }
+
+    /**
      * An address copied with the prefix of the manual, such as "/manual/guide", without it.
      */
     public static function withoutPrefix(string $path): string {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace ServeraCloud\Manual;
 
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ServeraCloud\Manual\Console\BuildManualCommand;
@@ -106,12 +109,21 @@ final class ManualServiceProvider extends ServiceProvider {
 
         $imageConstraint = preg_quote($paths->imagesFolder(), '#') . '/.*\.(' . implode('|', array_map($this->caseInsensitivePattern(...), $imagesExtensions)) . ')';
 
-        // Public files of the package itself: no session, no authentication.
-        Route::get(ltrim($prefix . '/_manual/assets/{file}', '/'), AssetController::class)
+        $domain = ManualUrl::domain();
+        $assets = ltrim($prefix . '/_manual/assets/{file}', '/');
+
+        // Public files of the package itself: no session, no authentication. In every domain, because a view of the
+        // application may use them, and fonts do not open from another one.
+        Route::get($assets, AssetController::class)
             ->where('file', ManualAssets::FILE_PATTERN)
             ->name('manual.asset');
 
-        Route::middleware([...(array) config('manual.middleware', ['web']), SetManualLanguage::class])
+        if ($domain !== null) {
+            // Otherwise the route of the pages would answer first.
+            Route::domain($domain)->get($assets, AssetController::class)->where('file', ManualAssets::FILE_PATTERN);
+        }
+
+        ($domain === null ? Route::getFacadeRoot() : Route::domain($domain))->middleware([...(array) config('manual.middleware', ['web']), SetManualLanguage::class])
             ->as('manual.')
             ->group(function () use ($prefix, $searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
                 $register = function () use ($searchEnabled, $searchEndpoint, $imagesEnabled, $imageConstraint, $filesConstraint): void {
@@ -145,6 +157,27 @@ final class ManualServiceProvider extends ServiceProvider {
 
                 Route::prefix($prefix)->group($register);
             });
+
+        if ($domain !== null) {
+            $this->putFirst($domain);
+        }
+    }
+
+    /**
+     * The "/" of the application answers in every domain, and Laravel 12 stops at the first route that fits.
+     */
+    private function putFirst(string $domain): void {
+        $routes = Route::getRoutes();
+
+        // The ones of "route:cache" were put in order when it ran.
+        if (! $routes instanceof RouteCollection) {
+            return;
+        }
+
+        [$ours, $others] = Collection::make($routes->getRoutes())->partition(fn(RoutingRoute $route): bool => $route->getDomain() === $domain);
+        $ordered = new RouteCollection();
+        $ours->concat($others)->each($ordered->add(...));
+        Route::setRoutes($ordered);
     }
 
     /**

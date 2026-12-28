@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use ServeraCloud\Manual\Support\ManualAssets;
 use ServeraCloud\Manual\Support\ManualDisplay;
+use ServeraCloud\Manual\Support\ManualUrl;
 use ServeraCloud\Manual\Support\Suggestion;
 
 /**
@@ -91,6 +92,12 @@ final class ConfigChecker {
             if (is_string($middleware) && ! $this->fields->middlewareExists(explode(':', $middleware, 2)[0])) {
                 $warnings[] = sprintf('there is no middleware named "%s", so no page opens.', $middleware);
             }
+        }
+
+        $domain = $this->config->get('manual.domain');
+
+        if (filled($domain) && ManualUrl::domain() === null) {
+            $warnings[] = sprintf('%s is not a domain, so the manual opens in every one. Write only the name, such as "help.example.com".', $this->written($domain));
         }
 
         $view = $this->config->get('manual.view');

@@ -565,6 +565,8 @@ final class MarkdownRenderer {
                 $node->setAttribute('data-broken-link', '');
             } elseif ($this->isMissing($path, $document, $manifest)) {
                 $node->setAttribute('data-broken-link', '');
+            } elseif ($this->isElsewhere($path, $manifest)) {
+                $node->setAttribute('href', ManualUrl::application($node->getAttribute('href')));
             }
         }
 
@@ -674,18 +676,42 @@ final class MarkdownRenderer {
     }
 
     /**
-     * The application may have a route of its own below the prefix of the manual.
+     * Whether an address such as "/orders" is of the application, and the manual is in a domain of its own.
+     */
+    private function isElsewhere(string $path, ManualManifest $manifest): bool {
+        if (ManualUrl::domain() === null || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            return false;
+        }
+
+        $prefix = ManualUrl::prefix();
+
+        if ($prefix !== '') {
+            return ! str_starts_with($path . '/', '/' . $prefix . '/');
+        }
+
+        $route = ManualPathResolver::normalizeRoutePath($path);
+
+        // "_files" and the other folders of the manual.
+        return $route !== '' && ! str_starts_with($route, '_')
+            && $manifest->documentForPublicPath($route) === null
+            && $manifest->documentMovedFrom($route) === null;
+    }
+
+    /**
+     * The application may have a route of its own below the prefix of the manual, but not in the domain of the manual.
      */
     private function isOfTheApplication(string $address): bool {
+        $domain = ManualUrl::domain();
+
         try {
-            $request = Request::create($address);
+            $request = Request::create('http://' . ($domain ?? 'localhost') . $address);
         } catch (BadRequestException) {
             return false; // With a "\" or a space at the end.
         }
 
         // Not match(), which would write the parameters of this address in the route of the current request.
         [$last, $first] = Collection::make($this->router->getRoutes()->get('GET'))->partition(fn(Route $route): bool => $route->isFallback);
-        $route = $first->concat($last)->first(fn(Route $route): bool => $route->matches($request));
+        $route = $first->concat($last)->first(fn(Route $route): bool => ($domain === null || $route->getDomain() === $domain) && $route->matches($request));
 
         return $route !== null && $route->getName() !== 'manual.document';
     }

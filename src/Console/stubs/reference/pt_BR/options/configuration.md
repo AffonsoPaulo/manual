@@ -42,6 +42,7 @@ Nas tabelas a seguir, o ponto separa o grupo da chave: `theme.logo` é a chave `
 |---|---|---|---|
 | `source_path` | Caminho | `'docs/manual'` | [Pasta dos arquivos](../connect/location.md#pasta-dos-arquivos) |
 | `route_prefix` | Texto ou `''` | `'manual'` | [URL do manual](../connect/location.md#url-do-manual) |
+| `domain` | Domínio ou `null` | `MANUAL_DOMAIN` | [Domínio próprio](../connect/location.md#usar-um-domínio-próprio). `null` abre em todos os da aplicação |
 | `middleware` | Lista de middlewares | `['web']` | [Controle de acesso](../connect/access.md) |
 
 ## Interface

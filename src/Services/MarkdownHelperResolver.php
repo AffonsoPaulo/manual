@@ -209,7 +209,9 @@ final class MarkdownHelperResolver {
     }
 
     private function resolveNamedRoute(string $routeName, string $expression, string $documentPath): string {
-        if ($this->router->getRoutes()->getByName($routeName) === null) {
+        $route = $this->router->getRoutes()->getByName($routeName);
+
+        if ($route === null) {
             throw new NamedRouteNotFoundException(sprintf(
                 'The Laravel route "%s" referenced by "{{ %s }}" in "%s" does not exist.',
                 $routeName,
@@ -219,7 +221,9 @@ final class MarkdownHelperResolver {
         }
 
         try {
-            return $this->portableUrls->generator()->route($routeName);
+            $isElsewhere = ManualUrl::domain() !== null && $route->getDomain() === null;
+
+            return ($isElsewhere ? $this->portableUrls->applicationGenerator() : $this->portableUrls->generator())->route($routeName);
         } catch (Throwable $exception) {
             throw new InvalidMarkdownHelperException(sprintf(
                 'The Markdown helper "{{ %s }}" in "%s" could not be resolved: %s',

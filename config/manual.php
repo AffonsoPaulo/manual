@@ -9,6 +9,10 @@ return [
     // Base URL of the manual. An empty string serves it at the application root.
     'route_prefix' => 'manual',
 
+    // Domain of its own, such as 'help.example.com'. null opens the manual in every domain of the application.
+    // To open it at the root of that domain, leave route_prefix empty.
+    'domain' => env('MANUAL_DOMAIN'),
+
     // Middleware of the whole manual, which is public by default. Add 'auth' (or any other) to restrict it.
     // To restrict only a section or a page, write "middleware" at the top of its file.
     'middleware' => ['web'],

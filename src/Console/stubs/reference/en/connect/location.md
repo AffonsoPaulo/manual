@@ -1,5 +1,5 @@
 ---
-description: Move your manual away from /manual and keep its files wherever you like.
+description: Move your manual to another path or domain and keep its files wherever you like.
 order: 2
 icon: map-pin
 ---
@@ -31,6 +31,44 @@ If your app exists only to serve the documentation, leave the prefix empty:
 Your manual is now at `/`. Your app's own routes still take priority, and the manual handles everything else. In a new project, that means you'll need to remove the `/` route that comes in `routes/web.php`.
 
 URLs that don't match any page show your app's 404 page. In this mode, routes defined with `Route::fallback()` are no longer called.
+
+## Give your manual its own domain
+
+To open your manual at an address of its own, such as `help.example.com`, set the domain in your `.env` file:
+
+```env
+MANUAL_DOMAIN=help.example.com
+```
+
+`route_prefix` still applies. Leave it empty to open the manual at the root of the domain:
+
+| `route_prefix` | `domain` | Page URL |
+|---|---|---|
+| `'manual'` | `null` | `example.com/manual/invoices` |
+| `''` | `'help.example.com'` | `help.example.com/invoices` |
+| `'manual'` | `'help.example.com'` | `help.example.com/manual/invoices` |
+
+The domain has to point to the same app, both in your DNS and in your web server, and it needs an `https` certificate. The manual no longer opens on your other domains, and the old URL doesn't redirect.
+
+Links to your app's screens, including the ones in `links`, now use `APP_URL`, so make sure it holds your app's real URL.
+
+### Stay signed in across domains
+
+If your manual [requires a login](access.md), share the session with your app. In your `.env` file, set the main domain with a dot in front:
+
+```env
+SESSION_DOMAIN=.example.com
+```
+
+With an empty prefix, the login screen also has to open on your app's domain, because the manual's domain only has manual pages. In `bootstrap/app.php`:
+
+```php
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->redirectGuestsTo(fn () => config('app.url') . '/login');
+})
+```
+
+After signing in, readers go back to the page they were trying to open.
 
 ## Files folder
 

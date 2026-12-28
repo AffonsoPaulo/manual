@@ -42,6 +42,7 @@ In the tables below, a dot separates the group from the key: `theme.logo` is the
 |---|---|---|---|
 | `source_path` | Path | `'docs/manual'` | [Files folder](../connect/location.md#files-folder) |
 | `route_prefix` | Text or `''` | `'manual'` | [Manual URL](../connect/location.md#manual-url) |
+| `domain` | Domain or `null` | `MANUAL_DOMAIN` | [Its own domain](../connect/location.md#give-your-manual-its-own-domain). `null` opens it on every domain of your app |
 | `middleware` | List of middleware | `['web']` | [Access control](../connect/access.md) |
 
 ## Interface

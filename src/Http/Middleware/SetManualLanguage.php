@@ -40,10 +40,10 @@ final class SetManualLanguage {
     }
 
     /**
-     * Without a prefix the manual receives every unknown address, and those get the 404 page of the application.
+     * Without a prefix or a domain the manual receives every unknown address, and those get the 404 page of the application.
      */
     private function belongsToManual(string $path): bool {
-        if ($path === '' || ManualUrl::prefix() !== '') {
+        if ($path === '' || ManualUrl::isApart()) {
             return true;
         }
 

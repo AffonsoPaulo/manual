@@ -80,9 +80,9 @@ final class DocumentController extends Controller {
     private function notFound(Request $request, ManualRepository $manual, string $path): Response {
         $isHome = $path === '';
 
-        // Without a prefix this route catches every unknown URL of the application,
+        // Without a prefix or a domain this route catches every unknown URL of the application,
         // so the 404 page of the application is shown.
-        if ($request->expectsJson() || (! $isHome && ManualUrl::prefix() === '')) {
+        if ($request->expectsJson() || (! $isHome && ! ManualUrl::isApart())) {
             abort(404);
         }
 
