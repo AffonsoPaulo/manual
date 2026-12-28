@@ -10,6 +10,7 @@ use DOMElement;
 use DOMNode;
 use DOMText;
 use Highlight\Highlighter;
+use Illuminate\Support\Str;
 use ServeraCloud\Manual\Data\DocumentDescriptor;
 use ServeraCloud\Manual\Data\ManualManifest;
 use ServeraCloud\Manual\Support\ManualText;
@@ -212,11 +213,33 @@ final class MarkdownRenderer {
             $target = $this->resolveLinkedDocument($manifest, $document, $path);
 
             if ($target !== null) {
-                $node->setAttribute('href', $urlGenerator($target->routePath) . $suffix);
+                $node->setAttribute('href', $urlGenerator($target->routePath) . $this->toExistingSection($target, $suffix));
             } elseif (str_ends_with(strtolower($path), '.md')) {
                 $node->setAttribute('data-broken-link', '');
             }
         }
+
+        foreach ($dom->getElementsByTagName('a') as $link) {
+            if (str_starts_with($link->getAttribute('href'), '#')) {
+                $link->setAttribute('href', $this->toExistingSection($document, $link->getAttribute('href')));
+            }
+        }
+    }
+
+    /**
+     * GitHub and editors keep the accents in the address of a section, as in "#instalação". The same link works here.
+     *
+     * @param  string  $suffix  Query and fragment of a link.
+     */
+    private function toExistingSection(DocumentDescriptor $document, string $suffix): string {
+        [$query, $fragment] = array_pad(explode('#', $suffix, 2), 2, '');
+        $written = rawurldecode($fragment);
+        $anchor = Str::slug($written);
+        $anchors = array_column($document->headings, 'anchor');
+
+        return ! in_array($written, $anchors, strict: true) && in_array($anchor, $anchors, strict: true)
+            ? $query . '#' . $anchor
+            : $suffix;
     }
 
     private function rewriteImageSources(DOMDocument $dom, DocumentDescriptor $document, Closure $imageUrlGenerator): void {
@@ -242,7 +265,7 @@ final class MarkdownRenderer {
 
             if ($target === null && str_ends_with(strtolower($path), '.md')) {
                 $broken[] = $path;
-            } elseif ($target !== null && ! $this->hasSection($target, $suffix)) {
+            } elseif ($target !== null && ! $this->hasSection($target, $this->toExistingSection($target, $suffix))) {
                 $broken[] = $path . rawurldecode($suffix);
             }
         }
@@ -250,7 +273,7 @@ final class MarkdownRenderer {
         foreach ($dom->getElementsByTagName('a') as $link) {
             $reference = $link->getAttribute('href');
 
-            if (str_starts_with($reference, '#') && ! $this->hasSection($document, $reference)) {
+            if (str_starts_with($reference, '#') && ! $this->hasSection($document, $this->toExistingSection($document, $reference))) {
                 $broken[] = rawurldecode($reference);
             }
         }

@@ -34,7 +34,7 @@ final class ContentEdgeCasesTest extends TestCase {
         $this->writeDoc('b.md', "# B\n\n## Código\n\n##### Fundo\n\n## 日本");
         $this->writeDoc('a.md', "# A\n\n## Aqui\n\n[1](b.md#codigo) [2](b.md#fundo) [3](b.md#日本) [4](#aqui) [5](b.md?x=1#codigo) [6](b.md#) [7](b) [8](https://x.dev/#y)\n\n[a](b.md#código) [b](b#nada) [c](#nada) [d](c.md#x)");
 
-        $this->assertSame(['a.md' => ['b.md#código', 'b#nada', 'c.md', '#nada']], app(ManualRepository::class)->build()['broken_links']);
+        $this->assertSame(['a.md' => ['b#nada', 'c.md', '#nada']], app(ManualRepository::class)->build()['broken_links']);
     }
 
     public function test_links_to_the_title_of_the_page_have_a_target(): void {
@@ -255,5 +255,14 @@ final class ContentEdgeCasesTest extends TestCase {
         clearstatcache();
 
         return app(ManualRepository::class)->page('page')->html;
+    }
+
+    public function test_links_to_sections_may_keep_the_accents_as_on_github(): void {
+        $this->writeDoc('guia.md', "# Guia\n\n## Instalação & uso\n\n[aqui](#instalação--uso)");
+        $this->writeDoc('index.md', "# Início\n\n[a](guia.md#instalação--uso) [b](guia.md#instalacao-uso) [c](guia.md#não-existe)");
+
+        $this->get('/manual')->assertSee('/manual/guia#instalacao-uso">a<', false)->assertSee('/manual/guia#instalacao-uso">b<', false);
+        $this->get('/manual/guia')->assertSee('href="#instalacao-uso">aqui<', false);
+        $this->assertSame(['index.md' => ['guia.md#não-existe']], app(ManualRepository::class)->build()['broken_links']);
     }
 }
